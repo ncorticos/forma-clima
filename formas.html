@@ -1,5 +1,179 @@
 <!doctype html><html lang="pt-PT"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij48cmVjdCB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgcng9IjQ1IiBmaWxsPSIjMGIwYjBiIi8+PGVsbGlwc2UgY3g9IjEyOCIgY3k9IjEyOCIgcng9IjEwNiIgcnk9IjMwIiBmaWxsPSJub25lIiBzdHJva2U9IiNjZWU0OWYiIHN0cm9rZS13aWR0aD0iMTQiIHRyYW5zZm9ybT0icm90YXRlKC01MCAxMjggMTI4KSIvPjxlbGxpcHNlIGN4PSIxMjgiIGN5PSIxMjgiIHJ4PSIxMDYiIHJ5PSI0MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjY2VlNDlmIiBzdHJva2Utd2lkdGg9IjE0IiB0cmFuc2Zvcm09InJvdGF0ZSgtMTcgMTI4IDEyOCkiLz48ZWxsaXBzZSBjeD0iMTI4IiBjeT0iMTI4IiByeD0iMTA2IiByeT0iNDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2NlZTQ5ZiIgc3Ryb2tlLXdpZHRoPSIxNCIgdHJhbnNmb3JtPSJyb3RhdGUoMTcgMTI4IDEyOCkiLz48ZWxsaXBzZSBjeD0iMTI4IiBjeT0iMTI4IiByeD0iMTA2IiByeT0iNTYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2NlZTQ5ZiIgc3Ryb2tlLXdpZHRoPSIxNCIgdHJhbnNmb3JtPSJyb3RhdGUoNTAgMTI4IDEyOCkiLz48L3N2Zz4="><title>Forma e clima · Implantação</title>
-<style>
+<style>body .play23,body main #lab button.play23[data-story],body main #historic button.play23[data-story]{display:block;background:#d2ed99!important;color:#141813!important;border:0!important;padding:10px 15px;margin:12px auto;font:500 14px Inter,Arial;cursor:pointer}
+#film23{background:#161913;color:#eef3e7;padding:clamp(12px,2.4vw,32px);width:min(94vw,1040px);max-width:96vw;max-height:94dvh;border:1px solid #536044;box-sizing:border-box;font:15px/1.5 Inter,Arial,sans-serif;overflow:auto}
+#film23::backdrop{background:#070906dc}
+#film23 header,#film23 .ctrl23{position:static;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:none;padding:0;margin:0;height:auto;border:0;justify-content:flex-start}
+#film23 header{justify-content:space-between;flex-wrap:nowrap}
+#film23 h2,#film23 h3{margin:4px 0 12px;color:#fff;letter-spacing:-.045em;font:450 clamp(22px,2.5vw,36px)/1.08 Inter,Arial;border:0;padding:0}
+#film23 small,#film23 strong{color:#d2ed99;font-weight:500}
+#film23 .frame23{display:grid;grid-template-columns:1.75fr 1fr;align-items:center;gap:24px;margin:14px 0}
+#film23 .scene23{display:flex;flex-direction:column;align-items:center;justify-content:center;height:min(46vh,445px);background:#f4f6ed;color:#111;min-width:0}
+#film23 .scene23>*{width:96%;height:95%;min-height:0;object-fit:contain;background:none;pointer-events:none}
+#film23 .scene23 .sun23{height:28%;flex-shrink:0}
+#film23 p{color:#d4daca;margin:10px 0}
+#film23 .steps23{display:flex;flex-wrap:wrap;gap:4px;margin:16px 0}
+#film23 button{background:#2b3026;border:0;border-radius:2px;color:#fff;padding:9px 12px;font:500 14px Inter,Arial;cursor:pointer}
+#film23 .steps23 button{flex:auto;font-size:12px;border-top:2px solid #505848}
+#film23 button[aria-pressed=true],#film23 button:hover,#film23 .ctrl23 button:nth-child(2){background:#d2ed99;color:#10120f}
+#film23 button:disabled{opacity:.35}
+#film23 .ctrl23 span{margin-left:auto;font-size:12px;color:#c0cab6}
+@media(max-width:700px){#film23 .frame23{grid-template-columns:1fr;gap:10px}#film23 .scene23{height:29dvh}#film23 .steps23{display:grid;grid-template-columns:1fr 1fr}#film23 p{font-size:14px}#film23 .ctrl23 span{width:100%}}
+@media(prefers-reduced-motion:no-preference){#film23 .glow23{animation:lit23 2s ease-in-out 3 alternate}#film23 .sun23 path,#film23 .scene23 path[stroke="#007885"]{stroke-dasharray:580;animation:draw23 3s ease-out}#film23 .scene23 path[fill="#f8da71"]{animation:light23 2s ease-out}}
+@keyframes lit23{to{fill:#ffbf4c}}@keyframes draw23{from{stroke-dashoffset:580}to{stroke-dashoffset:0}}@keyframes light23{from{opacity:0}}
+@media(prefers-reduced-motion:no-preference){#film23 .sun23 rect{transform-box:fill-box;transform-origin:center bottom;animation:rise23 .9s ease-out}#film23 .sun23 path{stroke-dasharray:100;animation:ray23 1.5s ease-out}}
+@keyframes rise23{from{transform:scaleY(0)}}
+@keyframes ray23{from{stroke-dashoffset:100}}
+</style><script>function play23(o){
+ return '<button type="button" class="play23" data-story="'+encodeURIComponent(JSON.stringify(o))+'">▶ Ver resposta ao clima</button>'
+}
+function story23(o,btn){
+ const f=n=>n.toLocaleString('pt-PT',{maximumFractionDigits:2}),pct=n=>n==null?'fora do domínio':f(n*100)+' %'
+ const {name,typ:t,length:L,width:W,floors:n,lat,place,detail,source}=o
+ const rows=o.atlas?[]:series, temps=rows.map(r=>r[6]).filter(v=>v>=-90&&v<=70)
+ const bins=Array(8).fill(0)
+ for(const r of rows)if(r[21]>0&&r[21]<999&&r[20]>0&&r[20]<=360)bins[Math.round(r[20]/45)%8]++
+ const peak=Math.max(...bins),dir=bins.indexOf(peak),wind=peak?'Vento mais frequente de '+['N','NE','E','SE','S','SO','O','NO'][dir]+' · '+pct(peak/bins.reduce((a,b)=>a+b))+' das horas com direção válida.':'Sem rosa dos ventos nesta vista.'
+ const june=90-Math.abs(lat-23.44),dec=90-Math.abs(lat+23.44)
+ const season='Altura solar ao meio-dia solar em junho e dezembro, nos solstícios. '+(Math.min(june,dec)<0?'Um valor negativo indica Sol abaixo do horizonte.':'Verificar a sombra na fachada conforme o seu azimute.')
+ const weather=temps.length?'Ar exterior na série · '+f(Math.min(...temps))+' a '+f(Math.max(...temps))+' °C. ':''
+ const size=f(L)+' × '+f(W)+' m · '+n+(n===1?' piso':' pisos')
+ const image=k=>'<img alt="Vista do catálogo" src="modelos/'+o.key+'-'+k+'.svg">'
+ const root=o.atlas?btn.parentElement:btn.closest('article')||btn.parentElement
+ const get=sel=>root.querySelector(sel)?.outerHTML.replace(/ hidden(="")?/g,'').replace(/tabindex="0"/g,'')||''
+ const cut=o.key?image('floor0'):get('.art19 svg:last-of-type,figure svg,.views svg')
+ const full=o.key?image('iso'):get('.art19 svg,figure svg,.views svg')||cut
+ const yard=o.voidLinear>0
+ const bars=(labels,values,unit)=>{
+ const range=Math.max(1,...values.map(Math.abs))
+ return '<svg class="sun23" viewBox="0 0 360 86" role="img" aria-label="'+unit+'">'+values.map((v,j)=>{
+ const w=360/labels.length,x=w*(j+.5),h=(unit==='°C'?17:34)*v/range,base=unit==='°C'?36:54
+ return '<g transform="translate('+x+' 0)"><rect x="'+(-w*.32)+'" y="'+(base-Math.max(0,h))+'" height="'+Math.abs(h)+'" width="'+w*.64+'" fill="'+(unit==='°C'?(v<0?'#37769a':'#c97536'):'#227263')+'"/><text y="'+(base-4-Math.max(0,h))+'" text-anchor="middle" font-size="10">'+Math.round(v)+unit+'</text><text y="69" font-size="11" text-anchor="middle">'+labels[j]+'</text></g>'
+ }).join('')+'</svg>'
+ }
+ if(peak)o.rose=bars('N NE E SE S SO O NO'.split(' '),bins.map(x=>100*x/bins.reduce((a,b)=>a+b)),'%')
+ const byMonth=Array.from({length:12},(_,i)=>rows.filter(r=>r[1]===i+1&&r[6]>=-90&&r[6]<=70).map(r=>r[6]))
+ let priority=''
+ if(byMonth.every(a=>a.length)){
+ const means=byMonth.map(a=>a.reduce((x,y)=>x+y)/a.length)
+ o.chart=bars('Jan Fev Mar Abr Mai Jun Jul Ago Set Out Nov Dez'.split(' '),means,'°C')
+ const warm=Math.max(...means),cold=Math.min(...means)
+ const month='janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro'.split(' ')
+ priority='Em '+month[means.indexOf(warm)]+' a média é '+f(warm)+' °C. '+(warm>24?'Estudar sombra e verificar se o ar exterior permite arrefecer.':cold<10?'Verificar se a proteção solar também bloqueia ganhos úteis no mês mais frio.':'Comparar os ganhos solares com as necessidades horárias.')
+ }
+ const moves={
+ Q:'A planta quadrada limita o perímetro para a mesma área retangular. Verificar a luz no núcleo.',
+ B:'As fachadas longas dominam a exposição. Comparar ganhos de manhã e à tarde.',
+ F:'A menor profundidade aproxima o centro das fachadas, com mais superfície de troca.',
+ P:'As fachadas interiores recebem luz do pátio. Os pisos baixos podem ficar em sombra.',
+ C:'O vazio acrescenta fachada. Comparar a sombra no fundo com a luz dos pisos altos.',
+ H:'A abertura estreita limita o céu visível no fundo do poço.',
+ I:'Os vãos concentram-se no pátio. A luz depende da altura das alas opostas.',
+ G:'As palas intercetam sol alto. O sol baixo pode passar sob a galeria.',
+ A:'Os beirais sombreiam os vãos. O pavimento elevado também troca calor com o ar.',
+ D:'A pala protege uma única frente. Verificar o sol rasante nas outras.',
+ R:'Menos vidro pode conter ganhos solares, mas reduz a entrada de luz.',
+ E:'O ar circula sob a laje elevada. No frio, verificar as perdas pelo pavimento.',
+ S:'A encosta elimina uma frente iluminante. Concentrar os espaços de permanência no lado livre.',
+ M:'O terreno reduz a parede exposta e exige vãos acima do solo.',
+ N:'Os peitoris altos e a pequena área de vidro limitam a vista e a luz direta.',
+ T:'A luz entra pelo pátio. A cobertura em contacto com o solo exige drenagem.',
+ J:'A única frente livre condiciona a profundidade iluminada e a renovação do ar.',
+ K:'A luz entra pelas empenas. Verificar a zona central entre ambas.',
+ L:'Uma ala pode sombrear a outra. Verificar o canto interior nas duas estações.',
+ U:'A orientação da abertura condiciona a sombra entre as três alas.',
+ h:'As duas reentrâncias trazem fachada ao centro e podem criar zonas abrigadas.',
+ t:'A ala transversal pode sombrear o encontro com o corpo central.'
+ }
+ const move=moves[t]||((Math.max(L,W)/Math.min(L,W)>2)?'A planta alongada exige verificar a luz no centro, sobretudo se houver empenas cegas.':'Verificar em planta a distância dos compartimentos centrais aos vãos exteriores.')
+ const air='TJK'.includes(t)?'As frentes enterradas limitam os percursos de ar. Verificar admissão e extração nas faces livres.':yard||'ULh'.includes(t)?'O recanto pode abrigar ou reter ar. Confirmar o escoamento entre alas.':'Confirmar vãos operáveis e um percurso livre antes de contar com ventilação cruzada.'
+ const result=o.energy!=null?f(o.energy)+' kWh/m²·ano':o.av!=null?'A/V '+f(o.av)+' m⁻¹':size
+ const steps=[
+ ['Implantação',size,weather+(o.chart?'Médias mensais no gráfico. ':'')+(o.orientation||'Orientação a confirmar no terreno.'),full],
+ ['Forma e terreno',yard?'Vazio '+f(L*o.voidLinear)+' × '+f(W*o.voidLinear)+' m':o.key?'Cobertura · '+f(o.pitch)+'°':f(o.height||3*n)+' m de altura',detail,o.key?image('elev'):cut],
+ ['Sol e sombra',f(june)+'° / '+f(dec)+'°',season+" "+priority,o.key?image('elev'):cut],
+ ['Luz natural',o.sda!=null?'sDA 300/50 · '+pct(o.sda):'Profundidade a verificar',move+(o.sda!=null?' A sDA indica a fração de área com pelo menos 300 lx durante metade das horas avaliadas.':''),o.key?image('plan'):cut],
+ ['Vento e abrigo',peak?'Setor dominante':'Ventilação potencial',wind+' '+air,o.key?image('plan'):full],
+ ['Balanço',result,o.energy!=null?'Conforto adaptativo · '+pct(o.comfort)+'. '+move:o.av!=null?'O fator de forma relaciona a superfície da envolvente com o volume. Compare a exposição com a luz disponível.':move+' Confirmar as condições no lote.',full]]
+ if(o.slim){
+ const old=step20
+ try{
+ steps.length=0
+ for(let i=0;i<6;i++){
+ if(n===1&&(i===1||i===5))continue
+ step20=i
+ const box=document.createElement('div')
+ box.innerHTML=slim20(o.key?bank20[o.key]:undefined)
+ const area=Math.min(2,W*.6)*Math.min(2,L*.22)*(n-1)
+ steps.push([box.querySelectorAll('button')[i].textContent.replace(/^\d+\W+/,''),i?'Laje retirada · '+f(area)+' m²':size,[weather,'',wind+' ',f(june)+'° / '+f(dec)+'° ao meio-dia dos solstícios de junho e dezembro. ','',''][i]+box.querySelector('p').textContent,box.querySelector('svg').outerHTML])
+ }
+ }finally{step20=old}
+ }
+ return steps
+}
+document.addEventListener('click',function(e){
+ const btn=e.target.closest('[data-story]')
+ if(!btn)return
+ const o=JSON.parse(decodeURIComponent(btn.dataset.story))
+ if(!o.atlas){o.place=city;o.lat=latitude}
+ const steps=story23(o,btn),d=document.createElement('dialog')
+ d.id='film23'
+ d.setAttribute('aria-label','Leitura bioclimática')
+ d.innerHTML='<header><div><small></small><h2></h2></div><button aria-label="Fechar">✕</button></header><div class="frame23"><div class="scene23"></div><div class="text23" aria-live="polite"><small></small><h3></h3><strong></strong><p></p></div></div><div class="steps23"></div><div class="ctrl23"><button aria-label="Etapa anterior">←</button><button></button><button aria-label="Etapa seguinte">→</button><span></span></div>'
+ const el=s=>d.querySelector(s)
+ el('header small').textContent=o.place+' · '+o.source
+ el('h2').textContent=o.name
+ const [back,toggle,next]=d.querySelectorAll('.ctrl23 button')
+ let i=0,timer,playing=true
+ const tabs=steps.map(([title],j)=>{
+ const b=document.createElement('button')
+ b.textContent=(j+1)+' · '+title
+ b.onclick=()=>go(j,false)
+ el('.steps23').append(b)
+ return b
+ })
+ function go(j,run){
+ clearTimeout(timer)
+ i=Math.min(steps.length-1,Math.max(0,j))
+ playing=run
+ const [title,metric,text,art]=steps[i]
+ el('.scene23').innerHTML=art
+ if(!o.slim&&((!i&&o.chart)||(i===4&&o.rose)))el('.scene23').insertAdjacentHTML('beforeend',i?o.rose:o.chart)
+ const svg=el('.scene23 svg')
+ if(svg&&!o.slim){
+ svg.removeAttribute('data-move')
+ svg.removeAttribute('role')
+ if(i===3)svg.querySelectorAll('[fill="#ef844b"],[fill="#d2e6df"]').forEach(x=>x.classList.add('glow23'))
+ if(i===1)svg.querySelectorAll('[fill="#d7cdb5"],[fill="#285449"]').forEach(x=>x.classList.add('glow23'))
+ }
+ if(i===2&&!o.slim){
+ const a=90-Math.abs(o.lat-23.44),b=90-Math.abs(o.lat+23.44)
+ el('.scene23').insertAdjacentHTML('beforeend','<svg class="sun23" viewBox="0 0 240 72" aria-label="Alturas solares">'+[a,b].map((h,k)=>'<g transform="translate('+(k*120+15)+' 50)"><path d="M0 0h90" stroke="#71806b"/><g transform="rotate('+(-h)+')"><path d="M0 0h43" stroke="#996315" stroke-width="2"/><circle cx="43" r="5" fill="#e69f29"/></g><text y="17" font-size="11">'+(k?'Dez':'Jun')+' · '+h.toFixed(1)+'°</text></g>').join('')+'</svg>')
+ }
+ if(i===3&&o.atlas){
+ const canvas=btn.parentElement.querySelector('canvas')
+ if(canvas)el('.scene23').innerHTML='<img alt="Autonomia de luz natural do piso selecionado" src="'+canvas.toDataURL()+'">'
+ }
+ el('.text23 small').textContent='0'+(i+1)+' / 0'+steps.length
+ el('h3').textContent=title
+ el('strong').textContent=metric
+ el('p').textContent=text
+ tabs.forEach((b,k)=>b.setAttribute('aria-pressed',k===i))
+ back.disabled=!i;next.disabled=i===steps.length-1
+ toggle.textContent=playing?'Ⅱ Pausa':next.disabled?'↻ Repetir':'▶ Continuar'
+ el('.ctrl23 span').textContent=o.slim?'Ensaio em corte · sem simulação':o.energy!=null?'Resultados do ensaio · '+o.study:'Leitura geométrica · sem simulação térmica'
+ if(run)timer=setTimeout(()=>go(next.disabled?i:i+1,!next.disabled),10000)
+ }
+ back.onclick=()=>go(i-1,false)
+ next.onclick=()=>go(i+1,false)
+ toggle.onclick=()=>go(!playing&&next.disabled?0:i,!playing)
+ el('header button').onclick=()=>d.close()
+ d.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(i+(e.key==='ArrowRight'?1:-1),false)}}
+ const pause=()=>{if(document.hidden&&playing)go(i,false)}
+ document.addEventListener('visibilitychange',pause)
+ d.onclose=()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',pause);d.remove()}
+ document.body.append(d);d.showModal();go(0,true)
+})
+</script><style>
 *{box-sizing:border-box}body{margin:0;color:#163d39;font:15px/1.45 system-ui;background:#f4f4ef}header{background:#113f3e;color:white;display:flex;align-items:center;justify-content:space-between;padding:15px 3vw;gap:12px;flex-wrap:wrap}header b{font-size:20px;letter-spacing:-.7px}small,.k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:650}main{max-width:1460px;margin:auto;padding:2vw}h1{font-size:clamp(25px,3vw,49px);line-height:1.04;letter-spacing:-.055em;margin:.4em 0}h2,h3{letter-spacing:-.035em;margin:8px 0;font-weight:630;line-height:1.15}h2{font-size:27px}h3{font-size:19px}select,button{font:inherit;color:inherit;cursor:pointer;background:white;border:1px solid #cfd8d3;border-radius:7px;padding:9px;max-width:100%}select{width:100%;margin-top:4px}label{flex:1;min-width:145px;font-size:13px;font-weight:550}header select{color:#193d3b;width:auto;min-width:210px;margin:0}section,.row,.meters,.field{display:flex;gap:12px;flex-wrap:wrap}.row{align-items:center;justify-content:space-between}.field{margin-bottom:20px;gap:16px}article,aside,details{border:1px solid #dae1da;border-radius:13px;padding:18px;background:white}article{flex:1;min-width:min(100%,365px)}aside{width:240px;padding:12px}article:first-of-type{border-top:4px solid #197466}article:last-of-type{border-top:4px solid #df7744}.pill{border-radius:4px;padding:4px 8px;background:#e4f0e9;font-size:12px}p{margin:10px 0}small{color:#53716c}header small{color:#c3e3d6}svg,canvas{width:100%;display:block}figure{margin:12px 0;background:#f4f6f3;padding:10px;border-radius:8px}figure>div{flex:1;min-width:125px}figcaption{text-align:center;font-size:11px}canvas{aspect-ratio:1}strong{font-size:22px;display:block;font-weight:640;letter-spacing:-.04em}.meters>div{flex:1;min-width:85px}.meters{border-block:1px solid #dfe6de;padding:12px 0;margin:13px 0}#list button{display:flex;width:100%;align-items:center;gap:5px;border:0;text-align:left;padding:9px;font-size:13px}#list button b{margin-left:auto}#list button:hover,#list button[aria-pressed=true]{background:#e8efea}#list i{display:block;width:8px;height:8px;border-radius:50%;background:#c2d1ca}#list .pareto{background:#087866}.legend{width:130px;height:8px;display:inline-block;background:linear-gradient(90deg,#283854,#2d9294,#f4c572)}details{margin-top:12px}summary{cursor:pointer;font-weight:620}.sub{color:#526a66;font-size:13px}.line{height:6px;border-radius:4px;background:#ebeee9;margin:6px 0 12px}.line i{display:block;background:#21796d;height:100%;border-radius:4px}.alert{background:#fff1df;padding:10px;border-radius:7px;color:#874321}a{color:inherit}#message{font-size:15px;margin-top:16px}#context{max-width:88ch}#compare{max-width:290px}#floor{max-width:155px}@media(max-width:1050px){aside{width:100%;order:3}#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}}@media(max-width:480px){main{padding:10px}article{padding:12px}.meters strong{font-size:19px}label{min-width:130px}.field{gap:9px}figure{padding:5px}}
 </style>
 <style>@font-face{font-family:Inter;src:url(inter.woff2) format('woff2');font-weight:100 900;font-display:swap}body,select,button{font-family:Inter,Arial,sans-serif;font-variant-numeric:tabular-nums}body{background:#f3f4f0;color:#141611}header{background:#0b0b0b;color:#cee49f}header svg{width:210px;height:auto;display:block;background:none}h1,h2{font-weight:590;letter-spacing:-.05em}#list button[aria-pressed=true]{background:#cee49f;color:#151714}a{color:#314e21}</style><style>body header .orbit19{display:inline-flex!important;align-items:center;gap:8px;font:430 clamp(18px,1.65vw,26px)/1 Inter,Arial,sans-serif;letter-spacing:-.065em;text-transform:none;color:#cee49f;white-space:nowrap}body header .orbit19 svg{width:1.75em;height:1.75em;display:block;margin:0;background:none}header a:has(.orbit19){text-decoration:none}</style><header><a href="./"><span class="orbit19"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#cee49f"><ellipse cx="128" cy="128" rx="109" ry="24" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(-54 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="30" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(-36 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="36" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(-18 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="42" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(0 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="48" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(18 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="54" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(36 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="60" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(54 128 128)"/></svg>Forma e Clima</span></a><small>EnergyPlus × Radiance　·　1.6</small><select id="city" aria-label="Local climático"></select></header>
@@ -94,6 +268,7 @@ function card(id,x){
  const delta=n=>(n>0?'+':'')+fmt(n)
  el.insertAdjacentHTML('beforeend','<p style="border-left:3px solid #bd6d36;padding-left:10px"><a target="_blank" rel="noopener" href="'+v[3]+'">'+v[1]+' ↗</a><br>Face a '+label[b.typ]+' · mesmos pisos e eixo<br>'+delta(x.energy-b.energy)+' kWh/m²·ano · sDA '+delta(100*(x.sda-b.sda))+' pp'+(x.comfort==null?'':' · conforto '+delta(100*(x.comfort-b.comfort))+' pp')+'</p>')
  }
+ el.insertAdjacentHTML('beforeend',play23({...x,atlas:true,name:label[x.typ],detail:desc[x.typ],orientation:bearing(x),source:x.kg+' · ensaio',study:D[x.kg].city,place:D[x.kg].city,lat:D[x.kg].lat}))
  draw(el.querySelector('canvas'),x)
  if(trial)$('compare').onchange=e=>{pick=e.target.value;render()}
 }
