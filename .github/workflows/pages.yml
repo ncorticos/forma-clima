@@ -1,0 +1,68 @@
+name: Forma e clima
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      global_catalog:
+        description: Preparar catálogo mundial completo
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: forma-clima-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache/restore@v4
+        if: inputs.global_catalog
+        with:
+          path: epw/*.bin.gz
+          key: tmyx-v2-${{ hashFiles('stations.json', 'prepare_weather.py') }}-${{ github.run_id }}
+          restore-keys: |
+            tmyx-v2-${{ hashFiles('stations.json', 'prepare_weather.py') }}-
+            tmyx-v2-
+      - name: Preparar estações
+        if: inputs.global_catalog
+        run: |
+          python3 prepare_weather.py --global-catalog
+      - uses: actions/cache/save@v4
+        if: always() && !cancelled() && inputs.global_catalog
+        with:
+          path: epw/*.bin.gz
+          key: tmyx-v2-${{ hashFiles('stations.json', 'prepare_weather.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Verificar cobertura
+        if: inputs.global_catalog
+        run: |
+          python3 -c "import json; assert len(json.load(open('tmyx.json'))) >= .95 * len(json.load(open('stations.json'))), 'Cobertura inferior a 95%. Repetir a execução para completar.'"
+      - name: Preparar site estático
+        run: |
+          mkdir public
+          cp index.html *.epw.gz north.json validacao.html patios.html metodo14.md formas.html metodo15.md tmyx.json README.md metodo13.md *-LICENSE.txt normas.md *.csv public/
+          python3 - <<'PY'
+          import json, pathlib, shutil
+          pathlib.Path('public/epw').mkdir()
+          for entry in json.load(open('tmyx.json')):
+              shutil.copyfile('epw/'+entry[2],'public/epw/'+entry[2])
+          PY
+          test "$(du -sb public | cut -f1)" -lt 1000000000
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

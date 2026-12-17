@@ -1,0 +1,41 @@
+# Registo normativo preliminar · 16 dezembro 2026
+
+Âmbito internacional para estudos de forma, energia e ambiente interior. Referências de catálogo identificadas, sem certificação do motor. A data indica a consulta. As edições abaixo são as publicações de base encontradas. Não foi verificada a totalidade das emendas, corrigendas, transições e adoções. Nenhuma está declarada como implementada integralmente.
+
+## ISO · referências de método
+
+| Referência | Aplicação a desenvolver e validar |
+|---|---|
+| [ISO 52000-1:2017](https://www.iso.org/standard/65601.html) | Fronteira de avaliação, usos, energia entregue e exportada |
+| [ISO 52003-1:2017](https://www.iso.org/standard/65662.html) | Indicadores e comparabilidade de resultados |
+| [ISO 52018-1:2017](https://www.iso.org/standard/65701.html) | Indicadores parciais da envolvente e balanço térmico |
+| [ISO 15927-4:2005](https://www.iso.org/standard/41371.html) | Construção e qualidade do ano climático horário. Um EPW não garante este método |
+| [ISO 52010-1:2017](https://www.iso.org/standard/65703.html) | Transformação de dados climáticos e radiação em superfícies inclinadas |
+| [ISO 52016-1:2017](https://www.iso.org/standard/65696.html) | Necessidades, temperatura interior e cargas sensíveis e latentes |
+| [ISO 52016-3:2023](https://www.iso.org/standard/75395.html) | Elementos adaptativos da envolvente |
+| [ISO 52017-1:2017](https://www.iso.org/standard/65698.html) | Procedimentos gerais para cargas e temperaturas |
+| [ISO 52022-1:2017](https://www.iso.org/standard/65785.html) e [52022-3:2017](https://www.iso.org/standard/66488.html) | Combinação entre vidro e proteção solar |
+| [ISO 6946:2017](https://www.iso.org/standard/65708.html) | Resistência térmica e transmitância dos elementos |
+| [ISO 10211:2017](https://www.iso.org/standard/65710.html) | Fluxos nas pontes térmicas |
+| [ISO 13789:2017](https://www.iso.org/standard/65713.html) | Coeficientes de transferência por transmissão e ventilação |
+| [ISO 9972:2015](https://www.iso.org/standard/55718.html) | Ensaio de permeabilidade ao ar. Requer medição |
+| [ISO 17772-1:2017](https://www.iso.org/standard/60498.html) | Parâmetros de ambiente interior por utilização |
+| [ISO 7730:2025](https://www.iso.org/standard/85803.html) | PMV, PPD e desconforto local dentro do domínio aplicável |
+
+## Referências técnicas de utilização internacional
+
+A ASHRAE publica normas de origem norte-americana. Só aplicar os perfis escolhidos, explicitando âmbito, hipóteses e diferenças relativamente à ISO.
+
+- [ASHRAE 169-2021](https://www.ashrae.org/technical-resources/bookstore/weather-data-center) para dados climáticos de projeto. Verificar [adenda a](https://www.ashrae.org/File%20Library/Technical%20Resources/Standards%20and%20Guidelines/Standards%20Addenda/169_2021_a_20251231.pdf). Zonas ASHRAE e Köppen–Geiger têm critérios próprios.
+- [ASHRAE 55-2023](https://www.ashrae.org/technical-resources/bookstore/standard-55-thermal-environmental-conditions-for-human-occupancy) para conforto e aplicabilidade do método adaptativo.
+- [ASHRAE 62.1 e 62.2, edições 2025](https://www.ashrae.org/technical-resources/bookstore/standards-62-1-62-2) para ventilação e qualidade do ar segundo ocupação. A velocidade exterior não demonstra renovação de ar.
+- [ASHRAE 90.1-2025](https://ashrae.org/technical-resources/bookstore/standard-90-1) e [90.2-2024](https://www.ashrae.org/technical-resources/standards-and-guidelines/titles-purposes-and-scopes) como perfis energéticos opcionais, verificando o âmbito residencial.
+- [ASHRAE 140-2023 e adendas](https://www.ashrae.org/technical-resources/standards-and-guidelines/standards-addenda) para ensaios de software. Registar versão e resultados para cada caso. Testar também a interface que gera a geometria.
+
+## Códigos-modelo ICC
+
+[IECC 2024](https://codes.iccsafe.org/content/IECC2024V1.2/index) e [IgCC 2024](https://www.iccsafe.org/products-and-services/i-codes/igcc/) são referências opcionais. A adoção legal depende da jurisdição. Preservar as edições incorporadas por referência em cada código.
+
+## Critério de publicação profissional
+
+Por indicador guardar norma, edição, adenda, cláusula, método escolhido, entradas, origem, unidades, tolerância, caso de teste, versão do motor e responsável de revisão. Estados propostos — identificado, implementado, ensaiado e verificado. Só declarar seguimento de um método após revisão do texto completo e testes de referência. Nunca deduzir aprovação regulamentar local a partir deste registo.

@@ -1,0 +1,31 @@
+﻿Classe;Hipóteses a testar;Verificação;Estado
+Af;Pavilhões estreitos elevados, galerias e cobertura ventilada;Verificar proteção da chuva, humidade e ventilação cruzada.;Hipótese sem validação regional
+Am;Pavilhões estreitos elevados, galerias e cobertura ventilada;Verificar proteção da chuva, humidade e ventilação cruzada.;Hipótese sem validação regional
+Aw;Blocos separados, varandas e espaços exteriores cobertos;Distinguir as necessidades da estação seca e das monções.;Hipótese sem validação regional
+BWh;Tecido compacto, ruas sombreadas e volumes com massa térmica;Verificar amplitude diária e possibilidade de descarga térmica noturna.;Hipótese sem validação regional
+BSh;Tecido compacto, ruas sombreadas e volumes com massa térmica;Verificar amplitude diária e possibilidade de descarga térmica noturna.;Hipótese sem validação regional
+BWk;Volumes compactos com espaço tampão e ganho solar sazonal;Conciliar proteção de inverno com sombra no verão.;Hipótese sem validação regional
+BSk;Volumes compactos com espaço tampão e ganho solar sazonal;Conciliar proteção de inverno com sombra no verão.;Hipótese sem validação regional
+Csa;Blocos em banda, galerias sazonais e pátios protegidos;Comparar ganhos solares de inverno e proteção estival.;Hipótese sem validação regional
+Csb;Blocos em banda, galerias sazonais e pátios protegidos;Comparar ganhos solares de inverno e proteção estival.;Hipótese sem validação regional
+Csc;Blocos em banda, galerias sazonais e pátios protegidos;Comparar ganhos solares de inverno e proteção estival.;Hipótese sem validação regional
+Cfa;Volumes permeáveis ao vento e alpendres profundos;Verificar humidade e risco de sobreaquecimento.;Hipótese sem validação regional
+Cwa;Volumes permeáveis ao vento e alpendres profundos;Verificar humidade e risco de sobreaquecimento.;Hipótese sem validação regional
+Cfb;Banda compacta, coberturas inclinadas e vestíbulos;Testar orientação ao vento e disponibilidade de luz natural.;Hipótese sem validação regional
+Cfc;Banda compacta, coberturas inclinadas e vestíbulos;Testar orientação ao vento e disponibilidade de luz natural.;Hipótese sem validação regional
+Cwb;Banda compacta, coberturas inclinadas e vestíbulos;Testar orientação ao vento e disponibilidade de luz natural.;Hipótese sem validação regional
+Cwc;Banda compacta, coberturas inclinadas e vestíbulos;Testar orientação ao vento e disponibilidade de luz natural.;Hipótese sem validação regional
+Dfa;Blocos compactos, bandas geminadas e jardins de inverno;Comparar proteção do vento, ganhos de inverno e calor estival.;Hipótese sem validação regional
+Dfb;Blocos compactos, bandas geminadas e jardins de inverno;Comparar proteção do vento, ganhos de inverno e calor estival.;Hipótese sem validação regional
+Dwa;Blocos compactos, bandas geminadas e jardins de inverno;Comparar proteção do vento, ganhos de inverno e calor estival.;Hipótese sem validação regional
+Dwb;Blocos compactos, bandas geminadas e jardins de inverno;Comparar proteção do vento, ganhos de inverno e calor estival.;Hipótese sem validação regional
+Dsa;Blocos compactos, bandas geminadas e jardins de inverno;Comparar proteção do vento, ganhos de inverno e calor estival.;Hipótese sem validação regional
+Dsb;Blocos compactos, bandas geminadas e jardins de inverno;Comparar proteção do vento, ganhos de inverno e calor estival.;Hipótese sem validação regional
+Dfc;Núcleo compacto, entrada dupla e anexos tampão;Verificar neve, infiltrações e perdas por transmissão.;Hipótese sem validação regional
+Dfd;Núcleo compacto, entrada dupla e anexos tampão;Verificar neve, infiltrações e perdas por transmissão.;Hipótese sem validação regional
+Dwc;Núcleo compacto, entrada dupla e anexos tampão;Verificar neve, infiltrações e perdas por transmissão.;Hipótese sem validação regional
+Dwd;Núcleo compacto, entrada dupla e anexos tampão;Verificar neve, infiltrações e perdas por transmissão.;Hipótese sem validação regional
+Dsc;Núcleo compacto, entrada dupla e anexos tampão;Verificar neve, infiltrações e perdas por transmissão.;Hipótese sem validação regional
+Dsd;Núcleo compacto, entrada dupla e anexos tampão;Verificar neve, infiltrações e perdas por transmissão.;Hipótese sem validação regional
+ET;Módulos compactos com ligações abrigadas;Exigir estudo de neve, vento, fundações e sazonalidade da ocupação.;Hipótese sem validação regional
+EF;Módulos compactos com ligações abrigadas;Exigir estudo de neve, vento, fundações e sazonalidade da ocupação.;Hipótese sem validação regional
