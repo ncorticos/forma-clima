@@ -1,4 +1,4 @@
-# Forma e clima 1.9
+# Forma e clima 2.0
 
 [Abrir a aplicação no GitHub Pages](https://ncorticos.github.io/forma-clima/)
 
@@ -157,3 +157,11 @@ Radiação apresenta as médias de cobertura e a malha de fachadas por piso no m
 A versão 1.8 substitui o ensaio bidimensional pela análise tridimensional descrita acima.
 
 O comando `node teste-cfd.cjs` verifica o perfil livre, a resposta a obstáculos de 6 e 36 m e a contagem de excedências numa série sintética.
+
+## Maquetas regionais · versão 2.0
+
+A pasta modelos contém quatro vistas SVG para cada um dos 161 arquétipos gerados a partir de [Architecture Advisor PT](https://github.com/ncorticos/architecture-advisor-2-pt) e [Architecture Advisor PL](https://github.com/ncorticos/architecture-advisor-2-pl). São 131 habitações e 30 estruturas de apoio. As plantas e os cortes usam a compartimentação predefinida dos modelos. Os textos de localização polacos podem aparecer em inglês. Os desenhos são exemplos interpretativos e não levantamentos verificados.
+
+O índice local contém 604 entradas de referência. Integra as regras de seleção das duas aplicações, as respetivas listas urbanas, os locais documentados e as coordenadas do índice da Forma e Clima. Algumas regiões são aproximadas pelo ponto de referência regional mais próximo. A pesquisa por proximidade está limitada a 24 km e pode falhar junto a fronteiras. Os desenhos são pedidos individualmente ao servidor. A opção de comparação usa um bloco retangular de cobertura plana, sem transferir os resultados de simulação para o edifício histórico.
+
+A leitura em corte de lotes estreitos segue o método narrow_house_section_design facultado pelo autor, inspirado em @mettle.spaces. A sequência é um ensaio independente de luz zenital, continuidade do vazio, ventilação por efeito de chaminé, proteção de fachada, vista longitudinal e ligação entre pisos. Para uma frase com largura, assume profundidade de 14 m e dois pisos se não especificados. Não calcula caudais ou iluminâncias.
