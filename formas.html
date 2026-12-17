@@ -131,4 +131,4 @@ function render(){
 for(const id of ['city','ground','levels','weight','floor'])$(id).onchange=()=>{if(id!=='floor')pick='';render()}
 $('precedents').innerHTML=Object.values(origins).map(([name,place,detail,url])=>'<p><b>'+name+'</b> · <a href="'+url+'" target="_blank" rel="noopener">'+place+' ↗</a><br>'+detail+'</p>').join('')
 $('reset').onclick=()=>{$('weight').value='score';pick='';render()};render()
-</script></html>
+</script><style>html body{background:#0d0f0c;color:#f4f6ed;font-family:Inter,Arial,sans-serif}body :is(header,main,section,article,.field,.row,.pill,table,details){background:#191c17;color:#f4f6ed;border-color:#404638;border-radius:3px}body :is(h1,h2,h3,a,strong,summary){color:#d2ed99}body :is(p,.sub,small,label){color:#c3cdb9}body :is(button,select,input){background:#d2ed99;color:#111;border-radius:2px}body svg{background:#f4f6ed;color:#141711}body :is(td,th){border-color:#495040}body th{background:#293024;color:white}body aside{background:#191c17}body button .sub,body button small,body button strong{color:#1b2014!important}body .legend span{color:#eee}body button:hover{background:#effbd8;color:#10120f}</style></html>

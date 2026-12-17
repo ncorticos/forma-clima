@@ -48,4 +48,4 @@ function show(){
  el('info').textContent=(['EF','Cwc','Dsd'].includes(k)?'Avisos psicrométricos do motor nesta classe. Interpretar com reserva. ':'')+'Radiação média anual incidente nas paredes do pátio · '+f(x.solar)+' W/m². Nas fachadas exteriores · '+f(x.outer)+' W/m². '+(x.ratio===3?'':'O rácio 1∶3 foi testado apenas com um piso e 25 % de vazio.')
 }
 document.querySelectorAll('select').forEach(t=>t.onchange=show);show()
-</script></html>
+</script><style>html body{background:#0d0f0c;color:#f4f6ed;font-family:Inter,Arial,sans-serif}body :is(header,main,section,article,.field,.row,.pill,table,details){background:#191c17;color:#f4f6ed;border-color:#404638;border-radius:3px}body :is(h1,h2,h3,a,strong,summary){color:#d2ed99}body :is(p,.sub,small,label){color:#c3cdb9}body :is(button,select,input){background:#d2ed99;color:#111;border-radius:2px}body svg{background:#f4f6ed;color:#141711}body :is(td,th){border-color:#495040}body th{background:#293024;color:white}body aside{background:#191c17}body button .sub,body button small,body button strong{color:#1b2014!important}body .legend span{color:#eee}body button:hover{background:#effbd8;color:#10120f}</style></html>

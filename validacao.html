@@ -6,7 +6,7 @@
 <select id=site aria-label="Local"></select><article id=summary></article>
 <h3>Calor e frio anuais · kWh térmicos/m²</h3>
 <select id=scenario aria-label="Cenário"><option>20 % de vidro · sem ganhos internos</option><option>20 % de vidro · ganhos de 5 W/m²</option><option>Área de vidro constante · 58,79 m²</option></select>
-<span style="color:#066959">● Bloco</span>　<strong>● Pátio</strong>　━ Eixo E–O　┄ Eixo N–S
+<span style="color:#62cdbc">● Bloco</span>　<strong style="color:#ff996d">● Pátio</strong>　━ Eixo E–O　┄ Eixo N–S
 <svg id=chart viewBox="0 0 760 305"></svg>
 <div id=notes></div>
 <details open><summary>Condições do ensaio</summary><p>600 m² climatizados num piso de 3 m. O vazio central ocupa 25 % da projeção exterior. O pátio aumenta a envolvente e tem janelas interiores. Climatização ideal entre 18 e 24 °C. Os pontos estão espaçados por categoria. O mínimo da curva selecionada pode diferir da escolha conjunta dos três cenários.</p>
@@ -31,4 +31,4 @@ chart.innerHTML=svg
 notes.innerHTML=(s.kg==='Cwc'?'<p><strong>Ensaio anterior · a referência de pátio não foi confirmada na versão 1.4.</strong> <a href="patios.html#Cwc">Consultar comparação</a></p>':'')+(q.max>10||q.r===10?'<p><strong>Referência incerta · verificar cenários e limites da grelha.</strong></p>':'')+'<p>Carga da referência neste cenário · '+fmt(v[q.i])+' kWh/m². Mínimos brutos do bloco e do pátio · '+fmt(Math.min(...v.slice(0,14)))+' e '+fmt(Math.min(...v.slice(14)))+' kWh/m².</p><p>Desvio aplicado em minutos, de janeiro a dezembro · '+s.shift+'. O erro de fecho é anual e foi verificado com pvlib.</p><p>Sem usar a própria cidade, a previsão passa a '+desc(s.cv)+'. Locais comparáveis · '+s.cv.peers+'.</p>'
 }
 site.onchange=scenario.onchange=show;show()
-</script></html>
+</script><style>html body{background:#0d0f0c;color:#f4f6ed;font-family:Inter,Arial,sans-serif}body :is(header,main,section,article,.field,.row,.pill,table,details){background:#191c17;color:#f4f6ed;border-color:#404638;border-radius:3px}body :is(h1,h2,h3,a,strong,summary){color:#d2ed99}body :is(p,.sub,small,label){color:#c3cdb9}body :is(button,select,input){background:#d2ed99;color:#111;border-radius:2px}body svg{background:#f4f6ed;color:#141711}body :is(td,th){border-color:#495040}body th{background:#293024;color:white}body aside{background:#191c17}body button .sub,body button small,body button strong{color:#1b2014!important}body .legend span{color:#eee}body button:hover{background:#effbd8;color:#10120f}</style></html>
