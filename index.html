@@ -2708,14 +2708,14 @@ function paint17(){
  }
  }
  map3.getSource('sun17').setData({type:'FeatureCollection',features})
- map3.setPaintProperty('buildingStudy','fill-extrusion-color',x?x.cap:'#e87540')
+ map3.setPaintProperty('buildingStudy','fill-extrusion-color',(arch27&&ref11?.arch)?['coalesce',['get','color'],'#e8dcc4']:(x?x.cap:'#e87540'))
  map3.setLayoutProperty('shadow11','visibility',activeDesk===1?'visible':'none')
  map3.setLayoutProperty('cast','visibility',[1,3].includes(activeDesk)?'visible':'none')
  if(activeDesk===4&&wind17)upload17()
  else map3.setLayoutProperty('flow17','visibility','none')
 }
 
-let bld27Mode=false,bldOff27=[0,0],bldDrag27=null,bldEnd27=0
+let bldMarker27=null,bldHandle27=false,bldOff27=[0,0],bldDrag27=null,bldEnd27=0
 let map3=null,mapOK=false,pinPoint=null,clockTimer=null,filterZone=-1,previousToken=-1
 function chooseForm(i){variant11=true;ratio11=null;profile11=null;chosen=i;typePicker.value=i;pair.dataset.focus='';paint()}
 function changeDesk(i){
@@ -3043,13 +3043,13 @@ function openSite(){
  map3.addControl(new maplibregl.NavigationControl())
  map3.on('error',()=>{mapNote.textContent='Cartografia incompleta. Verifique a ligação ao mapa.'})
  map3.on('mousemove',ev=>inspect18((ev.lngLat.wrap().lng-pinPoint[0])*111320*Math.cos(pinPoint[1]*rad),(pinPoint[1]-ev.lngLat.lat)*111320))
- map3.on('click',ev=>{if(activeDesk===3)return;if(Date.now()-bldEnd27<400)return;if(arch27&&map3.getLayer('buildingStudy')&&map3.queryRenderedFeatures(ev.point,{layers:['buildingStudy']}).length)return;pinPoint=ev.lngLat.wrap().toArray();bldOff27=[0,0];refreshDesk()})
+ map3.on('click',ev=>{if(activeDesk===3)return;if(Date.now()-bldEnd27<400||bldHandle27)return;if(arch27&&map3.getLayer('buildingStudy')&&map3.queryRenderedFeatures(ev.point,{layers:['buildingStudy']}).length)return;pinPoint=ev.lngLat.wrap().toArray();bldOff27=[0,0];refreshDesk()})
  map3.on('load',()=>{
  const source=Object.keys(map3.getStyle().sources).find(k=>map3.getStyle().sources[k].type==='vector')
  if(source)map3.addLayer({id:'neighbours',type:'fill-extrusion',source,'source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#bdc4c0','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-opacity':.52}})
  for(const id of ['cast','buildingStudy']){
  map3.addSource(id,{type:'geojson',data:{type:'FeatureCollection',features:[]}})
- map3.addLayer(id==='cast'?{id,source:id,type:'fill',paint:{'fill-color':'#142949','fill-opacity':.38}}:{id,source:id,type:'fill-extrusion',paint:{'fill-extrusion-color':'#e87540','fill-extrusion-height':['get','height'],'fill-extrusion-base':['coalesce',['get','base'],0]}})
+ map3.addLayer(id==='cast'?{id,source:id,type:'fill',paint:{'fill-color':'#142949','fill-opacity':.38}}:{id,source:id,type:'fill-extrusion',paint:{'fill-extrusion-color':['coalesce',['get','color'],'#e87540'],'fill-extrusion-height':['get','height'],'fill-extrusion-base':['coalesce',['get','base'],0]}})
  }
  map3.addSource('range11',{type:'geojson',data:ring11()})
  map3.addLayer({id:'range11',type:'line',source:'range11',paint:{'line-color':'#1378af','line-width':2,'line-dasharray':[4,3]}})
@@ -3066,49 +3066,97 @@ function openSite(){
  })
  }catch{mapNote.textContent='Sem WebGL. Vista local em planta, norte para cima.'}
 }
+function geo27(x,a,l,w){
+ const [lon0,lat0]=pinPoint,u=l*Math.cos(a)-w*Math.sin(a)+bldOff27[0],v=l*Math.sin(a)+w*Math.cos(a)+bldOff27[1]
+ return [lon0+u/111320/Math.max(.001,Math.cos(lat0*rad)),lat0-v/111320]
+}
 function roof27(x,a){
  const ov=roofOv27,r=ARQ27[arch27],n=ov?ov.n:r[7],th=ov?ov.th:r[8]
  if(!n||!th)return []
- const [lon0,lat0]=pinPoint,phi=lat0*rad,L=x.L,W=x.W,N=8,out=[]
- const h=Math.tan(th*rad)*(n===1?W:W/2)
+ const L=x.L,W=x.W,N=14,out=[],h=Math.tan(th*rad)*(n===1?W:W/2)
  for(let k=0;k<N;k++){
   const f=1-(k+.5)/N
-  let l0=-L/2,l1=L/2,w0=-W/2,w1=W/2
+  let l0=-L/2,l1=L/2,w0=-W*f/2,w1=W*f/2
   if(n===1){w0=W/2-W*f;w1=W/2}
-  else{w0=-W*f/2;w1=W*f/2;if(n===4){l0=-L/2+W*(1-f)/2;l1=L/2-W*(1-f)/2}}
+  else if(n===4){l0=-L/2+W*(1-f)/2;l1=L/2-W*(1-f)/2}
   if(l1<=l0)continue
-  const P=[[l0,w0],[l1,w0],[l1,w1],[l0,w1]].map(([l,w])=>{const u=l*Math.cos(a)-w*Math.sin(a)+bldOff27[0],v=l*Math.sin(a)+w*Math.cos(a)+bldOff27[1];return [lon0+u/111320/Math.max(.001,Math.cos(phi)),lat0-v/111320]})
-  out.push({type:'Feature',properties:{base:x.Z+h*k/N,height:x.Z+h*(k+1)/N},geometry:{type:'Polygon',coordinates:[[...P,P[0]]]}})
+  const P=[[l0,w0],[l1,w0],[l1,w1],[l0,w1]].map(([l,w])=>geo27(x,a,l,w))
+  out.push({type:'Feature',properties:{base:x.Z+h*k/N,height:x.Z+h*(k+1)/N,color:'#b5573a'},geometry:{type:'Polygon',coordinates:[[...P,P[0]]]}})
  }
  return out
+}
+function windows27(x,a){
+ const env=archEnv27(x),H=x.Z/x.floors,sill=.9,head=Math.min(H-.35,2.3),wh=head-sill,out=[]
+ if(wh<.5)return out
+ const L=x.L,W=x.W
+ const side=[{c:[0,-W/2],t:[1,0],n:[0,-1]},{c:[L/2,0],t:[0,1],n:[1,0]},{c:[0,W/2],t:[-1,0],n:[0,1]},{c:[-L/2,0],t:[0,-1],n:[-1,0]}]
+ env.faces.forEach((f,i)=>{
+  const s=side[i],Lf=f.length
+  if(f.wwr<.02)return
+  let ww=1.1,n=Math.max(1,Math.round(f.wwr*Lf*H/(wh*ww)))
+  n=Math.min(n,Math.max(1,Math.floor(Lf/(ww+.5))))
+  ww=Math.min(Lf/n-.4,Math.max(.6,f.wwr*Lf*H/(n*wh)))
+  if(ww<.4)return
+  const pitch=Lf/n
+  for(let k=0;k<n;k++){
+   const sc=-Lf/2+pitch*(k+.5)
+   const q=(sv,d)=>[s.c[0]+s.t[0]*sv+s.n[0]*d,s.c[1]+s.t[1]*sv+s.n[1]*d]
+   const P=[q(sc-ww/2,0),q(sc+ww/2,0),q(sc+ww/2,.09),q(sc-ww/2,.09)].map(([l,w])=>geo27(x,a,l,w))
+   for(let fl=0;fl<x.floors;fl++)out.push({type:'Feature',properties:{base:fl*H+sill,height:fl*H+head,color:'#33505f'},geometry:{type:'Polygon',coordinates:[[...P,P[0]]]}})
+  }
+ })
+ return out
+}
+function bld27Marker(x,a){
+ if(!map3||!window.maplibregl)return
+ const R=Math.max(x.L,x.W)/2+6,az=x.az*rad,ll=geo27(x,0,R*Math.sin(az),0)
+ const E=bldOff27[0]+R*Math.sin(az),S=bldOff27[1]-R*Math.cos(az),[lon0,lat0]=pinPoint
+ const hp=[lon0+E/111320/Math.max(.001,Math.cos(lat0*rad)),lat0-S/111320],cp=geo27(x,0,0,0)
+ if(!bldMarker27){
+  const el=document.createElement('div')
+  el.style.cssText='width:26px;height:26px;border-radius:50%;background:#1378af;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.5);cursor:crosshair;display:grid;place-items:center;color:#fff;font:700 10px system-ui'
+  el.title='Arrasta para orientar o edifício'
+  const lab=document.createElement('div')
+  lab.style.cssText='position:absolute;top:-24px;left:50%;transform:translateX(-50%);background:rgba(20,22,24,.85);color:#fff;border-radius:6px;padding:2px 6px;font:600 12px system-ui;white-space:nowrap;pointer-events:none'
+  el.appendChild(lab);el._lab=lab;el.textContent='';el.appendChild(lab)
+  bldMarker27=new maplibregl.Marker({element:el,draggable:true}).setLngLat(hp).addTo(map3)
+  bldMarker27.on('dragstart',()=>{bldHandle27=true})
+  bldMarker27.on('drag',()=>{
+   const p=bldMarker27.getLngLat(),[lo,la]=pinPoint,E=(p.lng-lo)*111320*Math.cos(la*rad),S=(la-p.lat)*111320
+   const az=Math.atan2(E-bldOff27[0],-(S-bldOff27[1]))/rad
+   archAng27(Math.round(az));drawSite()
+  })
+  bldMarker27.on('dragend',()=>{bldHandle27=false;bldEnd27=Date.now();drawSite()})
+ }
+ if(!bldHandle27)bldMarker27.setLngLat(hp)
+ bldMarker27.getElement()._lab.textContent='fachada '+Math.round(x.az)+'°'
+ if(map3.getSource('bldAxis'))map3.getSource('bldAxis').setData({type:'Feature',geometry:{type:'LineString',coordinates:[cp,hp]}})
 }
 function bld27Rot(d){if(!arch27||!ref11)return;archAng27(ref11.az+d);drawSite()}
 function bld27Controls(){
  const cv=map3.getCanvas(),mpe=(ev)=>[(ev.lngLat.lng-pinPoint[0])*111320*Math.cos(pinPoint[1]*rad),(pinPoint[1]-ev.lngLat.lat)*111320]
- map3.on('mouseenter','buildingStudy',()=>{if(arch27)cv.style.cursor='grab'})
- map3.on('mouseleave','buildingStudy',()=>{if(!bldDrag27)cv.style.cursor=''})
- map3.on('mousedown','buildingStudy',ev=>{
-  if(!arch27||!ref11?.arch)return
-  ev.preventDefault();map3.dragPan.disable();map3.dragRotate.disable()
-  const m=mpe(ev);bldDrag27={m0:m,off0:[...bldOff27],rot:bld27Mode||ev.originalEvent.shiftKey||ev.originalEvent.altKey,az0:ref11.az,a0:Math.atan2(m[0]-bldOff27[0],-(m[1]-bldOff27[1]))/rad,raf:0}
-  cv.style.cursor=bldDrag27.rot?'alias':'grabbing'
- })
- map3.on('mousemove',ev=>{
+ const over=pt=>arch27&&map3.getLayer('buildingStudy')&&map3.queryRenderedFeatures(pt,{layers:['buildingStudy']}).length>0
+ map3.on('mousemove',ev=>{if(!bldDrag27)cv.style.cursor=over(ev.point)?'grab':''})
+ const start=ev=>{
+  if(!over(ev.point)||!ref11?.arch)return
+  if(ev.preventDefault)ev.preventDefault()
+  map3.dragPan.disable();map3.dragRotate.disable();map3.touchZoomRotate.disable()
+  bldDrag27={m0:mpe(ev),off0:[...bldOff27]};cv.style.cursor='grabbing'
+ }
+ map3.on('mousedown',start);map3.on('touchstart',start)
+ const move=ev=>{
   const d=bldDrag27;if(!d||d.raf)return
-  const m=mpe(ev),sh=bld27Mode||ev.originalEvent.shiftKey||ev.originalEvent.altKey
-  if(sh!==d.rot){d.rot=sh;d.m0=m;d.off0=[...bldOff27];d.az0=ref11.az;d.a0=Math.atan2(m[0]-bldOff27[0],-(m[1]-bldOff27[1]))/rad;cv.style.cursor=sh?'alias':'grabbing'}
-  d.raf=requestAnimationFrame(()=>{
-   d.raf=0
-   if(d.rot){const an=Math.atan2(m[0]-d.off0[0],-(m[1]-d.off0[1]))/rad;archAng27(d.az0+an-d.a0);drawSite()}
-   else{bldOff27=[d.off0[0]+m[0]-d.m0[0],d.off0[1]+m[1]-d.m0[1]];drawSite()}
-  })
- })
- const end=()=>{if(!bldDrag27)return;bldDrag27=null;bldEnd27=Date.now();map3.dragPan.enable();map3.dragRotate.enable();cv.style.cursor=''}
- map3.on('mouseup',end);window.addEventListener('mouseup',end)
+  const m=mpe(ev);d.raf=requestAnimationFrame(()=>{d.raf=0;bldOff27=[d.off0[0]+m[0]-d.m0[0],d.off0[1]+m[1]-d.m0[1]];drawSite()})
+ }
+ map3.on('mousemove',move);map3.on('touchmove',move)
+ const end=()=>{if(!bldDrag27)return;bldDrag27=null;bldEnd27=Date.now();map3.dragPan.enable();map3.dragRotate.enable();map3.touchZoomRotate.enable();cv.style.cursor=''}
+ map3.on('mouseup',end);map3.on('touchend',end);window.addEventListener('mouseup',end)
+ map3.addSource('bldAxis',{type:'geojson',data:{type:'FeatureCollection',features:[]}})
+ map3.addLayer({id:'bldAxis',type:'line',source:'bldAxis',paint:{'line-color':'#1378af','line-width':2.5,'line-dasharray':[2,2]}})
  const box=document.createElement('div')
  box.style.cssText='position:absolute;left:10px;bottom:34px;display:flex;flex-wrap:wrap;max-width:calc(100% - 70px);gap:6px;align-items:center;white-space:nowrap;background:rgba(20,22,24,.82);color:#e8eef0;border-radius:8px;padding:6px 8px;font:12px system-ui;z-index:3'
- box.innerHTML='<button type=button data-d="-5" title="Rodar 5° para a esquerda" style="padding:4px 8px;font:inherit;font-size:15px">⟲</button><button type=button data-d="5" title="Rodar 5° para a direita" style="padding:4px 8px;font:inherit;font-size:15px">⟳</button><button type=button data-m title="Modo rodar: arrastar o edifício roda-o" style="padding:4px 8px;font:inherit">Rodar</button><button type=button data-c title="Centrar no ponto de projeto" style="padding:4px 8px;font:inherit">Centrar</button><span>Arrasta o edifício · «Rodar» ou Shift para o rodar</span>'
- box.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();if(b.dataset.m!=null){bld27Mode=!bld27Mode;b.style.background=bld27Mode?'#e87540':'';b.style.color=bld27Mode?'#fff':''}else if(b.dataset.c!=null){bldOff27=[0,0];drawSite()}else bld27Rot(+b.dataset.d)}
+ box.innerHTML='<button type=button data-d="-1" title="Rodar 1° para a esquerda" style="padding:4px 8px;font:inherit;font-size:15px">⟲ 1°</button><button type=button data-d="1" title="Rodar 1° para a direita" style="padding:4px 8px;font:inherit;font-size:15px">⟳ 1°</button><button type=button data-c title="Centrar no ponto de projeto" style="padding:4px 8px;font:inherit">Centrar</button><span>Arrasta o edifício para o mover · arrasta o nó azul para o orientar</span>'
+ box.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();if(b.dataset.c!=null){bldOff27=[0,0];drawSite()}else bld27Rot(+b.dataset.d)}
  map3.getContainer().appendChild(box)
 }
 function drawSite(){
@@ -3148,7 +3196,10 @@ function drawSite(){
  return
  }
  const collection=arr=>({type:'FeatureCollection',features:arr.map(p=>({type:'Feature',properties:{height:x.Z},geometry:{type:'Polygon',coordinates:[[...p,p[0]].map(([u,v])=>[lon0+u/111320/Math.max(.001,Math.cos(phi)),lat0-v/111320])]}}))})
- paint17();if(activeDesk===1)shadow11(z,east,north,alpha);const bs=collection(blocks);if(arch27&&ref11?.arch)bs.features.push(...roof27(x,a));map3.getSource('buildingStudy').setData(bs);map3.getSource('cast').setData(collection(shadow))
+ paint17();if(activeDesk===1)shadow11(z,east,north,alpha);const bs=collection(blocks)
+ if(arch27&&ref11?.arch){const wc=/pombalino|gaioleiro/.test(arch27)?'#e2b64b':'#e8dcc4';bs.features.forEach(f=>f.properties.color=wc);bs.features.push(...roof27(x,a));if(cells.length===1)bs.features.push(...windows27(x,a));bld27Marker(x,a)}
+ else if(bldMarker27){bldMarker27.remove();bldMarker27=null}
+ map3.getSource('buildingStudy').setData(bs);map3.getSource('cast').setData(collection(shadow))
 }
 const tools11=document.createElement('aside')
 tools11.id='tools11'
