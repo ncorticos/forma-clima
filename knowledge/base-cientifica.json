@@ -1,0 +1,28 @@
+{
+ "_nota": "Números extraídos de livros (não se guardam os PDF). Cada entrada tem fonte e página. 'wwr' = relação vidro/opaco da fachada, ordem [N,E,S,O]; 'az' = desvio da fachada principal em relação à direção do equador, em graus (negativo = este); 'ratio' = comprimento/largura da planta, no sentido alongado.",
+ "zonas": {
+  "mediterranico": {"koppen":["Csa","Csb"],"fonte":"Hyde 2008, Bioclimatic Housing, cap. 3, Tabelas 3.1–3.3, pp. 126–129",
+   "tipologias":{
+    "isolada":{"ratio":[1,2.5],"az":[-45,45],"wwr":[0.15,0.20,0.30,0.20],"nota":"razão L/W 0,83–2,5"},
+    "banda":{"ratio":[1,2.9],"az":[-20,0],"wwr":[0.175,0.20,0.40,0.20],"nota":"razão 0,35–1,1 lida como 1,0–2,9 no sentido alongado; E–O não indicado (usado o da casa isolada)"},
+    "apartamentos":{"ratio":[1.6,2.5],"az":[-20,0],"wwr":[0.175,0.20,0.40,0.20],"nota":"E–O não indicado (usado o da casa isolada)"}}},
+  "continental_quente":{"koppen":[],"fonte":"Hyde 2008, cap. 4 (Adelaide, hemisfério sul), Tabelas 4.1–4.2, pp. 151–152","tipologias":{"isolada":{"az":[-20,20],"wwr_equador":0.30,"vidro_pavimento":0.20,"nota":"fachada a 15–20° do norte; vidro/opaco 30 % na fachada voltada ao equador; vidro/pavimento 20 %"}}},
+  "subtropical":{"koppen":["Cfa","Cwa"],"fonte":"Hyde 2008, cap. 7 (Brisbane), Tabelas 7.1–7.3, pp. 229–","tipologias":{
+    "isolada":{"ratio":[1,1.2],"az":[-45,45],"wwr_todas":[0.15,0.20],"nota":"razão 0,83–1"},
+    "banda":{"ratio":[1,1.7],"az":[-45,45],"wwr_todas":[0.15,0.20],"nota":"razão 0,6–2"},
+    "apartamentos":{"ratio":[1,1.7],"az":[-45,45],"wwr_todas":[0.15,0.20],"nota":"razão 0,6–2"}}},
+  "quente_humido":{"koppen":["Af","Am","Aw"],"fonte":"Hyde 2008, cap. 8 (Kuala Lumpur), Tabela 8.1, pp. 269–","tipologias":{
+    "isolada":{"ratio":[1,3],"az":[0,0],"wwr_NS":0.30},
+    "banda":{"ratio":[1,3.3],"az":[0,0],"wwr_NS":0.30,"nota":"razão 0,3–1 lida como 1,0–3,3"},
+    "apartamentos":{"ratio":[1.6,2.5],"az":[0,0],"wwr_NS":0.30}}},
+  "quente_arido":{"koppen":["BWh","BWk","BSh","BSk"],"fonte":"Olgyay 1963, Design with Climate, pp. 88–91; Hyde 2008, cap. 5 (Teerão)","ratio":[1,1.3],"nota":"formas cúbicas ou ligeiramente alongadas segundo E–O; eixo E–O no Hyde cap. 5"},
+  "frio":{"koppen":["Dfa","Dfb","Dfc","Dwa","Dwb","Dsa","Dsb","ET"],"fonte":"Olgyay 1963, pp. 88–91","ratio":[1,1.3],"nota":"forma quase quadrada; dois pisos reforçam o cubo"},
+  "temperado":{"koppen":["Cfb","Cfc","Cwb"],"fonte":"Olgyay 1963, pp. 88–91","ratio":[1.3,2.4],"nota":"ótimo 1:1,6 (Nova Iorque: inverno 1,56, verão 1,63); limite 1:2,4; alongado E–O"}
+ },
+ "orientacao":[
+  {"fonte":"Olgyay 1963, pp. 55–58","dado":"Nova Iorque–Nova Jérsia: ótimo 17,5° a este do sul; período de aquecimento 32° a este; Phoenix 25° a este do sul"},
+  {"fonte":"Lechner 2015","dado":"vidro solar funciona bem até 20° a este ou oeste do sul; eixo longo E–O na maioria dos climas; a orientação solar prevalece sobre o vento"},
+  {"fonte":"Brophy e Lewis 2011, Green Vitruvius, secção 3","dado":"espaços de ganho solar a menos de 15° do sul; forma e orientação certas reduzem 20–35 % da energia; relação janela/parede média de 30 % como ponto de partida; em clima quente limitar a janela a cerca de 1/10 da área de pavimento"}
+ ],
+ "vidro_sul_pavimento_lechner":{"fonte":"Lechner 2015, Tab. 7.7a, p. 173","unidade":"% da área de pavimento aquecida","regioes":{"1 Hartford":35,"2 Madison":40,"3 Indianapolis":28,"4 Salt Lake City":26,"5 Ely":23,"6 Medford":24,"7 Fresno":17,"8 Charleston":14,"9 Little Rock":19,"10 Knoxville":18,"11 Phoenix":12,"12 Midland":18,"13 Fort Worth":17,"14 New Orleans":11,"15 Houston":11,"16 Miami":2,"17 Los Angeles":9},"mediterranico":"região 7 (Fresno): 17 %"}
+}
