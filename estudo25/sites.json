@@ -1,0 +1,477 @@
+[
+  {
+    "code": "875820",
+    "city": "Buenos_Aires",
+    "station": "Buenos.Aires-Newbery.Intl.AP",
+    "latitude": -34.5589,
+    "longitude": -58.4197,
+    "KG": "Cfa",
+    "Tground": 18.208,
+    "sha256": "b525cf518264744b26087bc660970ad5a5f939f3c710326a85fba90daba1d733"
+  },
+  {
+    "code": "688170",
+    "city": "Cidade_do_Cabo",
+    "station": "Cape.Town.Portnet",
+    "latitude": -33.9206,
+    "longitude": 18.4431,
+    "KG": "Csb",
+    "Tground": 17.362,
+    "sha256": "66d8df0a62efadfba567d6d1bb5f197929f6903f4dc34560ea8d00a33efb3e87"
+  },
+  {
+    "code": "947680",
+    "city": "Sydney",
+    "station": "Sydney.Obs-Observatory.Hill",
+    "latitude": -33.8608,
+    "longitude": 151.205,
+    "KG": "Cfa",
+    "Tground": 18.437,
+    "sha256": "4269ef2c0da481117b4923cd6425969d58fcd3dd5a0b6204b66f7df2686539c7"
+  },
+  {
+    "code": "486940",
+    "city": "Singapura",
+    "station": "Singapore-Paya.Lebar.AB",
+    "latitude": 1.36,
+    "longitude": 103.91,
+    "KG": "Af",
+    "Tground": 28.497,
+    "sha256": "9993bf91f8e2473128e2a2477b1afac8234e79622f8492696a2a6d346f42e349"
+  },
+  {
+    "code": "484550",
+    "city": "Banguecoque",
+    "station": "Bangkok.Metropolis",
+    "latitude": 13.7264,
+    "longitude": 100.56,
+    "KG": "Aw",
+    "Tground": 29.149,
+    "sha256": "dbd9782a2d3526d452dea413e7c31fb547bfc3495e1a2d26790c8cb4411ad544"
+  },
+  {
+    "code": "411940",
+    "city": "Dubai",
+    "station": "Dubai.Intl.AP",
+    "latitude": 25.255,
+    "longitude": 55.364,
+    "KG": "BWh",
+    "Tground": 29.744,
+    "sha256": "d439839fd4f35b76d1b5604efa2703d5ccab763b5fbe07df042cdff2ebc20191"
+  },
+  {
+    "code": "602300",
+    "city": "Marraquexe",
+    "station": "Marrakesh-Menara.AP",
+    "latitude": 31.607,
+    "longitude": -8.036,
+    "KG": "BSh",
+    "Tground": 20.48,
+    "sha256": "fd4a4e19bd2e8f8bab12a94e4ef9721bb2a22cede79d413eb0321b836a968ae1"
+  },
+  {
+    "code": "085620",
+    "city": "Beja",
+    "station": "Beja",
+    "latitude": 38.0259,
+    "longitude": -7.8676,
+    "KG": "Csa",
+    "Tground": 17.238,
+    "sha256": "ac5c616edc4ad36c64c91c92dd43c627f73fd84732d5cc59477178f9195d99de"
+  },
+  {
+    "code": "085350",
+    "city": "Lisboa",
+    "station": "Lisboa-Geof",
+    "latitude": 38.7192,
+    "longitude": -9.1497,
+    "KG": "Csa",
+    "Tground": 17.201,
+    "sha256": "3f3e2006a47ab25240169720e546d1255eb7fa25f233982bb537893a0b99c46a"
+  },
+  {
+    "code": "082200",
+    "city": "Madrid",
+    "station": "Madrid.WS",
+    "latitude": 40.4517,
+    "longitude": -3.7242,
+    "KG": "BSk",
+    "Tground": 15.281,
+    "sha256": "10868de7346d942fe28a349f0286298dd2b07323ec49cbeba8bf6f75af754e5f"
+  },
+  {
+    "code": "085460",
+    "city": "Porto",
+    "station": "Porto-Serra.do.Pilar",
+    "latitude": 41.1386,
+    "longitude": -8.6025,
+    "KG": "Csb",
+    "Tground": 15.585,
+    "sha256": "14e91a3d38b48b629e1877aabe71c3e172ec6a1c512eae4217ebcfccde2b7ae8"
+  },
+  {
+    "code": "085750",
+    "city": "Bragança",
+    "station": "Braganca.AP",
+    "latitude": 41.86,
+    "longitude": -6.706,
+    "KG": "Csb",
+    "Tground": 12.902,
+    "sha256": "217bf7ce89fd7fbf41a104b8e35731922445c4a8c7d9ef4a64147a8501f75041"
+  },
+  {
+    "code": "715080",
+    "city": "Toronto",
+    "station": "Toronto.City-Univ.of.Toronto",
+    "latitude": 43.6658,
+    "longitude": -79.3953,
+    "KG": "Dfa",
+    "Tground": 9.903,
+    "sha256": "9e0e15456f959766156788224deb83c16fc493b833f04714a8efed5135b72618"
+  },
+  {
+    "code": "037700",
+    "city": "Londres",
+    "station": "London.Wea.Ctr-St.James.Park",
+    "latitude": 51.5049,
+    "longitude": -0.131,
+    "KG": "Cfb",
+    "Tground": 12.048,
+    "sha256": "1ef772ed1a3d61fe99392ec90a9123dee3a160f248839762b1c569450dd32517"
+  },
+  {
+    "code": "014920",
+    "city": "Oslo",
+    "station": "Oslo.Blindern",
+    "latitude": 59.9422,
+    "longitude": 10.72,
+    "KG": "Dfb",
+    "Tground": 7.259,
+    "sha256": "dcdff6df6cf14ce5896680bf6e6321eec6d2c9b3aee6cdec9c383bf4fe8a08ac"
+  },
+  {
+    "code": "010080",
+    "city": "Svalbard",
+    "station": "Svalbard.AP-Longyear",
+    "latitude": 78.246,
+    "longitude": 15.466,
+    "KG": "ET",
+    "Tground": -2.984,
+    "sha256": "48b3978d05d9a38dc3e99ee6b7bc6c260ecfd4a21ef84ef6918a6c801fee6f69"
+  },
+  {
+    "code": "085360",
+    "city": "Lisboa_INETI",
+    "station": "Lisboa",
+    "latitude": 38.73,
+    "longitude": -9.15,
+    "KG": "Csb",
+    "Tground": 16.322,
+    "sha256": "3a1035ec51edff0295979af7da25af1a78bb807d5ecbcc61f23a18fe4a3f922c"
+  },
+  {
+    "code": "545120",
+    "city": "Pequim",
+    "station": "Beijing-Nanyuan.AP",
+    "latitude": 39.783,
+    "longitude": 116.383,
+    "KG": "BSk",
+    "Tground": 13.105,
+    "sha256": "c275cbf4c62281fa38413fae11922865e095826de46178f32502d151d7caacd3"
+  },
+  {
+    "code": "592870",
+    "city": "Guangzhou",
+    "station": "Guangzhou",
+    "latitude": 23.2099,
+    "longitude": 113.4822,
+    "KG": "Cwa",
+    "Tground": 23.339,
+    "sha256": "ba69d3b8bfad9d7fbbcb155464b6f5c7ce17e6b2c1a595b9378a0a622f24b925"
+  },
+  {
+    "code": "837790",
+    "city": "São_Paulo",
+    "station": "Sao.Paulo-Campo.de.Marte.AP",
+    "latitude": -23.509,
+    "longitude": -46.638,
+    "KG": "Cfa",
+    "Tground": 20.381,
+    "sha256": "073024b26b60a6185fc31aa6708dd1842406397f4cfdcba7bfedbca5193d4565"
+  },
+  {
+    "code": "583670",
+    "city": "Xangai",
+    "station": "Shanghai-Hongqiao.Intl.AP",
+    "latitude": 31.198,
+    "longitude": 121.336,
+    "KG": "Cfa",
+    "Tground": 18.236,
+    "sha256": "33ea39d792d895661778ea58f386b72ba4471f875d7c971ffc3cb04299923762"
+  },
+  {
+    "code": "476620",
+    "city": "Tóquio",
+    "station": "Tokyo-Chiyoda",
+    "latitude": 35.6917,
+    "longitude": 139.7511,
+    "KG": "Cfa",
+    "Tground": 16.714,
+    "sha256": "905a07f9f06e615484f3e4e2543704facd0a1eda23bb469d83e16da0af98b91e"
+  },
+  {
+    "code": "722780",
+    "city": "Phoenix",
+    "station": "Phoenix-Sky.Harbor.Intl.AP",
+    "latitude": 33.428,
+    "longitude": -112.004,
+    "KG": "BWh",
+    "Tground": 24.576,
+    "sha256": "4f6da5670d4d2baedc871fd78a6f5d2f3b9a775a4b5d862335466487812e489c"
+  },
+  {
+    "code": "524180",
+    "city": "Dunhuang",
+    "station": "Dunhuang",
+    "latitude": 40.15,
+    "longitude": 94.6833,
+    "KG": "BWk",
+    "Tground": 11.292,
+    "sha256": "981c6bc1c38e196a4e8d7814c5cd112b5f78daec0d81e13747b1a07a89e4205a"
+  },
+  {
+    "code": "948680",
+    "city": "Melbourne",
+    "station": "Melbourne.RO",
+    "latitude": -37.8075,
+    "longitude": 144.97,
+    "KG": "Cfb",
+    "Tground": 15.807,
+    "sha256": "8e8f6fccc18fe8620be4c6d0971db7ded9fef822313b78ced8f026499ea6d41f"
+  },
+  {
+    "code": "719360",
+    "city": "Yellowknife",
+    "station": "Yellowknife.AP",
+    "latitude": 62.4628,
+    "longitude": -114.4403,
+    "KG": "Dfc",
+    "Tground": -2.909,
+    "sha256": "21a5ad7ea769b610618ee5fb1319dd3f3b2e53d731067d4000a9bbaf50b62ba5"
+  },
+  {
+    "code": "833780",
+    "city": "Brasília",
+    "station": "Brasilia-Kubitschek.Intl.AP",
+    "latitude": -15.863,
+    "longitude": -47.913,
+    "KG": "Aw",
+    "Tground": 22.361,
+    "sha256": "af24815d0f72179e8bcbea1a0598c13422902837f0fbb5026708579b9e846cad"
+  },
+  {
+    "code": "430030",
+    "city": "Mumbai",
+    "station": "Mumbai-Shivaji.Intl.AP",
+    "latitude": 19.089,
+    "longitude": 72.868,
+    "KG": "Am",
+    "Tground": 28.036,
+    "sha256": "5e7cdca030958963ab5be12751afe8d0c66b01150450e1059bb7e1b65f044552"
+  },
+  {
+    "code": "567780",
+    "city": "Kunming",
+    "station": "Kunming-Wujiaba.AP",
+    "latitude": 24.992,
+    "longitude": 102.744,
+    "KG": "Cwb",
+    "Tground": 15.784,
+    "sha256": "f0d0c42447bf3dc124d79d96efa594d19f17ea369a15364b5e3f63b595f55666"
+  },
+  {
+    "code": "817300",
+    "city": "Manaus",
+    "station": "Manaus",
+    "latitude": -3.133,
+    "longitude": -60.017,
+    "KG": "Af",
+    "Tground": 27.753,
+    "sha256": "78bd105c41b6bca275b916650928bceb72cef254dc5eab25686bc0bd80b3cbd4"
+  },
+  {
+    "code": "040300",
+    "city": "Reiquiavique",
+    "station": "Reykjavik.AP",
+    "latitude": 64.13,
+    "longitude": -21.941,
+    "KG": "Cfc",
+    "Tground": 5.384,
+    "sha256": "15e52a8639ab40b8badc5b7d1189f39124eb8dd1d61f07050a6048e0ab1b140a"
+  },
+  {
+    "code": "474120",
+    "city": "Sapporo",
+    "station": "Sapporo",
+    "latitude": 43.06,
+    "longitude": 141.3286,
+    "KG": "Dfa",
+    "Tground": 9.562,
+    "sha256": "2c05b5debab28815b853c2ac5c927211a8e6cb23278fd2b9a7530dd5f130abef"
+  },
+  {
+    "code": "725300",
+    "city": "Chicago",
+    "station": "Chicago.OHare.Intl.AP",
+    "latitude": 41.96,
+    "longitude": -87.932,
+    "KG": "Dfa",
+    "Tground": 11.211,
+    "sha256": "03b420856153ee5ff2d7775767ebb0db426613f47c3f59ecc04a2e845d204411"
+  },
+  {
+    "code": "082150",
+    "city": "Navacerrada",
+    "station": "Puerto.Navacerrada",
+    "latitude": 40.7931,
+    "longitude": -4.0106,
+    "KG": "Dsb",
+    "Tground": 11.535,
+    "sha256": "73f9edd15317c08c6e56c8ab53169727c2cc3fd8664a0cf3bee2d33211209a1e"
+  },
+  {
+    "code": "043010",
+    "city": "Cabo_Morris_Jesup",
+    "station": "Cape.Morris.Jesup",
+    "latitude": 83.588,
+    "longitude": -33.296,
+    "KG": "EF",
+    "Tground": -15.295,
+    "sha256": "0a42ca9516b20a7a4cd40e8eda62295a21dc0b4b737207d3a9b34fe6dc4ffe09"
+  },
+  {
+    "code": "890090",
+    "city": "Polo_Sul",
+    "station": "Amundsen.Scott-South.Pole.Stn",
+    "latitude": -90,
+    "longitude": 0,
+    "KG": "EF",
+    "Tground": -47.989,
+    "sha256": "df525d1c38667917067d3b19b8335844756097538ea078e1f39d00763d384785"
+  },
+  {
+    "code": "040630",
+    "city": "Akureyri",
+    "station": "Akureyri",
+    "latitude": 65.6856,
+    "longitude": -18.1002,
+    "KG": "Dsc",
+    "Tground": 2.819,
+    "sha256": "9622afab257cef1acb962bb944b4d72da122cd3be3d93700c82f9b328f194e7d"
+  },
+  {
+    "code": "171650",
+    "city": "Tunceli",
+    "station": "Tunceli",
+    "latitude": 39.117,
+    "longitude": 39.55,
+    "KG": "Dsa",
+    "Tground": 12.229,
+    "sha256": "5307cd483e39fe32d07b8aef7c39570c5918fac3729176aee518da1a595b1a9e"
+  },
+  {
+    "code": "501360",
+    "city": "Mohe",
+    "station": "Mohe",
+    "latitude": 52.9744,
+    "longitude": 122.5108,
+    "KG": "Dwb",
+    "Tground": -2.636,
+    "sha256": "db75be44a93290bd44b8a2b5a87403a3b076131785a5dc912b04eeb492060260"
+  },
+  {
+    "code": "509530",
+    "city": "Harbin",
+    "station": "Harbin",
+    "latitude": 45.934,
+    "longitude": 126.581,
+    "KG": "Dwa",
+    "Tground": 5.374,
+    "sha256": "095556e24c3b66c60f13ce368dc4996f8fb8d36ac98b378844deecea8e045592"
+  },
+  {
+    "code": "515420",
+    "city": "Bayanbulak",
+    "station": "Bayanbulak",
+    "latitude": 43.0333,
+    "longitude": 84.15,
+    "KG": "Dwc",
+    "Tground": -3.764,
+    "sha256": "e89159196e80c4775286a75a57500e290b495888f92def61ce0ac5509380a9ec"
+  },
+  {
+    "code": "242660",
+    "city": "Verkhoyansk",
+    "station": "Verkhoyansk.AP",
+    "latitude": 67.565,
+    "longitude": 133.412,
+    "KG": "Dfd",
+    "Tground": -12.987,
+    "sha256": "86d4b99f02db7f0ca1d00ac4279dd1f2e5f86374f93521408900900552453ef9"
+  },
+  {
+    "code": "245850",
+    "city": "Nera",
+    "station": "Nera",
+    "latitude": 64.55,
+    "longitude": 144.4,
+    "KG": "Dwd",
+    "Tground": -13.376,
+    "sha256": "81368f55876fb3b0d93774d5861496d6a40a9f780ac0e25bb39e4d2f453248d7"
+  },
+  {
+    "code": "990010",
+    "city": "Andes austrais",
+    "station": "ERA5",
+    "latitude": -43.970833,
+    "longitude": -71.270833,
+    "KG": "Csc",
+    "Tground": 5.395,
+    "sha256": "8b3759f92090422b4959b496955cee8851ecda4ac32d3c7a6111f2d1068f5547",
+    "grid": [
+      -44,
+      -71.25
+    ],
+    "elevation": 1089
+  },
+  {
+    "code": "990013",
+    "city": "Altiplano",
+    "station": "ERA5",
+    "latitude": -17.120833,
+    "longitude": -68.995833,
+    "KG": "Cwc",
+    "Tground": 10.037,
+    "sha256": "62275d5668e17416a0e99e4ecd4c8771a6e71501c313dc485aef3881585f6b7a",
+    "grid": [
+      -17,
+      -69
+    ],
+    "elevation": 3861
+  },
+  {
+    "code": "990020",
+    "city": "Sibéria oriental",
+    "station": "ERA5",
+    "latitude": 68.820833,
+    "longitude": 136.429167,
+    "KG": "Dsd",
+    "Tground": -12.445,
+    "sha256": "f3f6f7ff718cf51f3872423d3323153907eca4e3eebf31f29ac2af0b7d522aa8",
+    "grid": [
+      68.75,
+      136.5
+    ],
+    "elevation": 433
+  }
+]
