@@ -1700,6 +1700,7 @@ function archScore27(a,f){
  const aOnly=score11(fam,fl,ideal.angle,a.r).cost,rOnly=score11(fam,fl,a.angle,ideal.r).cost
  const gainA=Math.max(0,100*(1-aOnly/cur)),gainR=Math.max(0,100*(1-rOnly/cur))
  const wm=100*archEnv27(a).wwr
+ const dep=Math.min(a.L,a.W),reach=2*Math.max(1,a.Z/a.floors-0.3)
  const dz=a.az-180,inA=dz>=hy.az[0]-.5&&dz<=hy.az[1]+.5,inR=a.r>=hy.lo-.01&&a.r<=hy.hi+.01,hyA=hy.az[0]<0&&hy.az[1]>0?'±45° do sul':'0° a 20° a este do sul'
  const col=v=>{v=Math.max(0,Math.min(100,v));const h=v>=90?120:v>=60?45+(v-60)*2.5:5+(v-20>0?(v-20)*1:0)*1;return 'hsl('+Math.round(Math.max(5,Math.min(120,h)))+',68%,62%)'}
  const outA=Math.max(0,hy.az[0]-dz,dz-hy.az[1]),outR=Math.max(0,hy.lo-a.r,a.r-hy.hi)
@@ -1709,6 +1710,7 @@ function archScore27(a,f){
  return '<div style="display:flex;flex-wrap:wrap;gap:14px;padding:14px 16px;margin:10px 0;border:1px solid #2c342d;border-radius:6px"><div style="flex:1 1 100%;display:flex;align-items:center;gap:6px;color:#9aa5a9;font-size:13px">Face ao ideal'+info27('Compara a tua configuração com a melhor combinação de orientação e proporção dentro do intervalo do Hyde (2008) para esta tipologia, com a mesma área, pisos e pé-direito. Usa o índice de exposição da app (proxy da energia de aquecimento e arrefecimento, não kWh): 100 % é o ideal, menos é perda. «Corrigir ganha» é o que recuperas se só mudares essa variável para o ideal. Os vãos ainda não entram neste índice, que é pouco sensível em edifícios altos e compactos: por isso a app também mostra se cada variável está dentro do intervalo do Hyde.')+'</div>'+
  row('Desempenho',pct(sc),(inA&&inR?(sc>=99.5?'no ideal':'perdes '+pct(100-sc)+' do ideal'):'perdes '+pct(100-sc)+' no índice de exposição, mas há variáveis fora do intervalo do Hyde'),col(Math.min(sc,cA,cR)))+
  row('Vidro (média das fachadas)',f(wm)+' %','limite 40 % (Vilnius 2014)'+(wm>40?' · acima do limite':' · dentro do limite'),col(wm<=40?100:Math.max(0,100-(wm-40)*3)))+
+ row('Luz natural',f(Math.min(a.L,a.W))+' m de profundidade','alcance por lado '+f(reach)+' m (2 × verga, verga = pé-direito − 0,3 m), '+f(2*reach)+' m com janelas dos dois lados'+(dep>2*reach?' · parte do miolo fica sem luz natural':' · luz natural chega ao centro')+' · Phillips 2004, Cap. 8 do livro',col(dep<=2*reach?100:Math.max(0,100-(dep/(2*reach)-1)*150)))+
  row('Orientação',f(Math.round(a.az))+'°',dtxt+(gainA>=.1?' · corrigir ganha '+pct(gainA):'')+' · '+(inA?'dentro':'fora')+' do intervalo do Hyde ('+hyA+')',col(cA))+
  row('Proporção','1 : '+f(a.r),'ideal 1 : '+f(ideal.r)+(gainR>=.1?' · corrigir ganha '+pct(gainR):'')+' · '+(inR?'dentro':'fora')+' do intervalo do Hyde (1 : '+f(hy.lo)+' a 1 : '+f(hy.hi)+')',col(cR))+'</div>'
 }
