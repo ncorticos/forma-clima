@@ -2715,7 +2715,7 @@ function paint17(){
  else map3.setLayoutProperty('flow17','visibility','none')
 }
 
-let bldMarker27=null,bldHandle27=false,bldOff27=[0,0],bldDrag27=null,bldEnd27=0
+let bldMode27=0,bldMarker27=null,bldOff27=[0,0],bldDrag27=null,bldEnd27=0
 let map3=null,mapOK=false,pinPoint=null,clockTimer=null,filterZone=-1,previousToken=-1
 function chooseForm(i){variant11=true;ratio11=null;profile11=null;chosen=i;typePicker.value=i;pair.dataset.focus='';paint()}
 function changeDesk(i){
@@ -3043,7 +3043,7 @@ function openSite(){
  map3.addControl(new maplibregl.NavigationControl())
  map3.on('error',()=>{mapNote.textContent='Cartografia incompleta. Verifique a ligação ao mapa.'})
  map3.on('mousemove',ev=>inspect18((ev.lngLat.wrap().lng-pinPoint[0])*111320*Math.cos(pinPoint[1]*rad),(pinPoint[1]-ev.lngLat.lat)*111320))
- map3.on('click',ev=>{if(activeDesk===3)return;if(Date.now()-bldEnd27<400||bldHandle27)return;if(arch27&&map3.getLayer('buildingStudy')&&map3.queryRenderedFeatures(ev.point,{layers:['buildingStudy']}).length)return;pinPoint=ev.lngLat.wrap().toArray();bldOff27=[0,0];refreshDesk()})
+ map3.on('click',ev=>{if(activeDesk===3)return;if(Date.now()-bldEnd27<150)return;if(bldMode27){if(!(arch27&&map3.queryRenderedFeatures(ev.point,{layers:['buildingStudy']}).length))bld27Mode(0);return};if(arch27&&map3.getLayer('buildingStudy')&&map3.queryRenderedFeatures(ev.point,{layers:['buildingStudy']}).length)return;pinPoint=ev.lngLat.wrap().toArray();bldOff27=[0,0];refreshDesk()})
  map3.on('load',()=>{
  const source=Object.keys(map3.getStyle().sources).find(k=>map3.getStyle().sources[k].type==='vector')
  if(source)map3.addLayer({id:'neighbours',type:'fill-extrusion',source,'source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#bdc4c0','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-opacity':.52}})
@@ -3107,56 +3107,74 @@ function windows27(x,a){
  })
  return out
 }
+const BLD27_ROT='<svg viewBox="-45 -45 90 90" width="92" height="92" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.55))"><g fill="none" stroke-linecap="round"><path d="M-30,-10A32,32 0 0 1 20,-25" stroke="#1378af" stroke-width="10"/><path d="M30,10A32,32 0 0 1 -20,25" stroke="#1378af" stroke-width="10"/><path d="M-30,-10A32,32 0 0 1 20,-25" stroke="#fff" stroke-width="5"/><path d="M30,10A32,32 0 0 1 -20,25" stroke="#fff" stroke-width="5"/></g><g fill="#fff" stroke="#1378af" stroke-width="3" stroke-linejoin="round"><polygon points="12,-40 34,-20 6,-14"/><polygon points="-12,40 -34,20 -6,14"/></g></svg>'
+const BLD27_MOVE='<svg viewBox="-45 -45 90 90" width="92" height="92" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.55))"><g fill="none" stroke-linecap="round"><path d="M0,-30V30M-30,0H30" stroke="#1378af" stroke-width="10"/><path d="M0,-30V30M-30,0H30" stroke="#fff" stroke-width="5"/></g><g fill="#fff" stroke="#1378af" stroke-width="3" stroke-linejoin="round"><polygon points="0,-42 -10,-28 10,-28"/><polygon points="0,42 -10,28 10,28"/><polygon points="-42,0 -28,-10 -28,10"/><polygon points="42,0 28,-10 28,10"/></g></svg>'
+function bld27Cursor(){
+ const c=map3.getCanvas()
+ c.style.cursor=bldDrag27?(bldMode27===1?'alias':'grabbing'):''
+}
 function bld27Marker(x,a){
  if(!map3||!window.maplibregl)return
- const R=Math.max(x.L,x.W)/2+6,az=x.az*rad,ll=geo27(x,0,R*Math.sin(az),0)
- const E=bldOff27[0]+R*Math.sin(az),S=bldOff27[1]-R*Math.cos(az),[lon0,lat0]=pinPoint
- const hp=[lon0+E/111320/Math.max(.001,Math.cos(lat0*rad)),lat0-S/111320],cp=geo27(x,0,0,0)
+ const cp=geo27(x,0,0,0)
  if(!bldMarker27){
   const el=document.createElement('div')
-  el.style.cssText='width:26px;height:26px;border-radius:50%;background:#1378af;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.5);cursor:crosshair;display:grid;place-items:center;color:#fff;font:700 10px system-ui'
-  el.title='Arrasta para orientar o edifício'
-  const lab=document.createElement('div')
-  lab.style.cssText='position:absolute;top:-24px;left:50%;transform:translateX(-50%);background:rgba(20,22,24,.85);color:#fff;border-radius:6px;padding:2px 6px;font:600 12px system-ui;white-space:nowrap;pointer-events:none'
-  el.appendChild(lab);el._lab=lab;el.textContent='';el.appendChild(lab)
-  bldMarker27=new maplibregl.Marker({element:el,draggable:true}).setLngLat(hp).addTo(map3)
-  bldMarker27.on('dragstart',()=>{bldHandle27=true})
-  bldMarker27.on('drag',()=>{
-   const p=bldMarker27.getLngLat(),[lo,la]=pinPoint,E=(p.lng-lo)*111320*Math.cos(la*rad),S=(la-p.lat)*111320
-   const az=Math.atan2(E-bldOff27[0],-(S-bldOff27[1]))/rad
-   archAng27(Math.round(az));drawSite()
-  })
-  bldMarker27.on('dragend',()=>{bldHandle27=false;bldEnd27=Date.now();drawSite()})
+  el.style.cssText='pointer-events:none;text-align:center;font:600 12px system-ui;color:#fff'
+  bldMarker27=new maplibregl.Marker({element:el}).setLngLat(cp).addTo(map3)
  }
- if(!bldHandle27)bldMarker27.setLngLat(hp)
- bldMarker27.getElement()._lab.textContent='fachada '+Math.round(x.az)+'°'
- if(map3.getSource('bldAxis'))map3.getSource('bldAxis').setData({type:'Feature',geometry:{type:'LineString',coordinates:[cp,hp]}})
+ bldMarker27.setLngLat(cp)
+ const el=bldMarker27.getElement()
+ el.style.display=bldMode27?'block':'none'
+ if(bldMode27){
+  const txt=bldMode27===1?'Arrasta para rodar · fachada '+Math.round(x.az)+'°':'Arrasta para mover'
+  el.innerHTML=(bldMode27===1?BLD27_ROT:BLD27_MOVE)+'<div style="margin-top:-4px;display:inline-block;background:rgba(20,22,24,.85);border-radius:6px;padding:2px 7px;white-space:nowrap">'+txt+'</div>'
+ }
 }
-function bld27Rot(d){if(!arch27||!ref11)return;archAng27(ref11.az+d);drawSite()}
+function bld27Mode(m){bldMode27=m;if(arch27&&ref11?.arch)drawSite()}
 function bld27Controls(){
- const cv=map3.getCanvas(),mpe=(ev)=>[(ev.lngLat.lng-pinPoint[0])*111320*Math.cos(pinPoint[1]*rad),(pinPoint[1]-ev.lngLat.lat)*111320]
- const over=pt=>arch27&&map3.getLayer('buildingStudy')&&map3.queryRenderedFeatures(pt,{layers:['buildingStudy']}).length>0
- map3.on('mousemove',ev=>{if(!bldDrag27)cv.style.cursor=over(ev.point)?'grab':''})
+ const cv=map3.getCanvas(),mpe=ev=>[(ev.lngLat.lng-pinPoint[0])*111320*Math.cos(pinPoint[1]*rad),(pinPoint[1]-ev.lngLat.lat)*111320]
+ const over=pt=>arch27&&ref11?.arch&&map3.getLayer('buildingStudy')&&map3.queryRenderedFeatures(pt,{layers:['buildingStudy']}).length>0
+ const azOf=m=>Math.atan2(m[0]-bldOff27[0],-(m[1]-bldOff27[1]))/rad
+ map3.on('mousemove',ev=>{
+  if(!bldDrag27){const o=over(ev.point);cv.style.cursor=o?(bldMode27===1?'alias':bldMode27===2?'move':'pointer'):'';return}
+  const d=bldDrag27
+  if(!d.moved&&Math.hypot(ev.point.x-d.x0,ev.point.y-d.y0)<5)return
+  if(!d.moved){d.moved=true;if(!bldMode27)bldMode27=2}
+  const m=mpe(ev);if(d.raf)return
+  d.raf=requestAnimationFrame(()=>{d.raf=0
+   if(bldMode27===1)archAng27(Math.round(d.az0+azOf(m)-d.a0))
+   else bldOff27=[d.off0[0]+m[0]-d.m0[0],d.off0[1]+m[1]-d.m0[1]]
+   drawSite()})
+  cv.style.cursor=bldMode27===1?'alias':'grabbing'
+ })
  const start=ev=>{
-  if(!over(ev.point)||!ref11?.arch)return
+  if(!over(ev.point))return
   if(ev.preventDefault)ev.preventDefault()
   map3.dragPan.disable();map3.dragRotate.disable();map3.touchZoomRotate.disable()
-  bldDrag27={m0:mpe(ev),off0:[...bldOff27]};cv.style.cursor='grabbing'
+  bldDrag27={x0:ev.point.x,y0:ev.point.y,moved:false,m0:mpe(ev),off0:[...bldOff27],az0:ref11.az,a0:0}
+  bldDrag27.a0=azOf(bldDrag27.m0)
  }
  map3.on('mousedown',start);map3.on('touchstart',start)
- const move=ev=>{
-  const d=bldDrag27;if(!d||d.raf)return
-  const m=mpe(ev);d.raf=requestAnimationFrame(()=>{d.raf=0;bldOff27=[d.off0[0]+m[0]-d.m0[0],d.off0[1]+m[1]-d.m0[1]];drawSite()})
+ const end=()=>{
+  const d=bldDrag27;if(!d)return
+  bldDrag27=null;bldEnd27=Date.now()
+  map3.dragPan.enable();map3.dragRotate.enable();map3.touchZoomRotate.enable()
+  if(!d.moved)bldMode27=bldMode27===1?2:1
+  drawSite();cv.style.cursor=bldMode27===1?'alias':bldMode27===2?'move':''
  }
- map3.on('mousemove',move);map3.on('touchmove',move)
- const end=()=>{if(!bldDrag27)return;bldDrag27=null;bldEnd27=Date.now();map3.dragPan.enable();map3.dragRotate.enable();map3.touchZoomRotate.enable();cv.style.cursor=''}
  map3.on('mouseup',end);map3.on('touchend',end);window.addEventListener('mouseup',end)
- map3.addSource('bldAxis',{type:'geojson',data:{type:'FeatureCollection',features:[]}})
- map3.addLayer({id:'bldAxis',type:'line',source:'bldAxis',paint:{'line-color':'#1378af','line-width':2.5,'line-dasharray':[2,2]}})
+ window.addEventListener('keydown',e=>{
+  if(!bldMode27||!arch27||!ref11?.arch||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return
+  if(e.key==='Escape'){bld27Mode(0);return}
+  const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!k)return
+  e.preventDefault()
+  if(bldMode27===1)archAng27(ref11.az+(k[0]||-k[1])*(e.shiftKey?5:1))
+  else bldOff27=[bldOff27[0]+k[0]*(e.shiftKey?2:.5),bldOff27[1]+k[1]*(e.shiftKey?2:.5)]
+  drawSite()
+ })
  const box=document.createElement('div')
- box.style.cssText='position:absolute;left:10px;bottom:34px;display:flex;flex-wrap:wrap;max-width:calc(100% - 70px);gap:6px;align-items:center;white-space:nowrap;background:rgba(20,22,24,.82);color:#e8eef0;border-radius:8px;padding:6px 8px;font:12px system-ui;z-index:3'
- box.innerHTML='<button type=button data-d="-1" title="Rodar 1° para a esquerda" style="padding:4px 8px;font:inherit;font-size:15px">⟲ 1°</button><button type=button data-d="1" title="Rodar 1° para a direita" style="padding:4px 8px;font:inherit;font-size:15px">⟳ 1°</button><button type=button data-c title="Centrar no ponto de projeto" style="padding:4px 8px;font:inherit">Centrar</button><span>Arrasta o edifício para o mover · arrasta o nó azul para o orientar</span>'
- box.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();if(b.dataset.c!=null){bldOff27=[0,0];drawSite()}else bld27Rot(+b.dataset.d)}
+ box.style.cssText='position:absolute;left:10px;bottom:34px;display:flex;flex-wrap:wrap;max-width:calc(100% - 70px);gap:8px;align-items:center;background:rgba(20,22,24,.82);color:#e8eef0;border-radius:8px;padding:6px 10px;font:12px system-ui;z-index:3'
+ box.innerHTML='<span>Clica no edifício: 1× roda · 2× move · clica fora para soltar</span><button type=button data-c title="Edifício de volta ao ponto de projeto" style="padding:3px 8px;font:inherit">Centrar</button>'
+ box.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();bldOff27=[0,0];drawSite()}
  map3.getContainer().appendChild(box)
 }
 function drawSite(){
