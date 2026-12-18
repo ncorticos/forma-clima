@@ -9,7 +9,11 @@ Os números do modelo científico vêm dos livros que o Nuno reuniu. Os PDF **n�
 | Olgyay 1963, *Design with Climate* | OCR, pp. 55–58 e 88–91 | proporção ótima 1:1,6 (NY), orientação 17,5° a este do sul |
 | Lechner 2015 | Tab. 7.7a, orientação | vidro a sul % do pavimento por região; ±20° do sul |
 | Brophy e Lewis 2011, *Green Vitruvius* | secção 3 | janela/parede 30 %, ganhos a ±15° do sul, 1/10 em clima quente |
-| DeKay e Brown, Galloway, SBIC, Vilnius, Conceitos Bioclimáticos, Ching, Phillips, Steane, Egan, Fernández-Galiano | por ler | — |
+| Conceitos Bioclimáticos para os Edifícios em Portugal | §1.3 lido | sul melhor no inverno; este/oeste críticos no verão, oeste o pior; pala pequena protege o sul (qualitativo, Lisboa) |
+| Vilnius 2014 | lido | janela/parede global ≤ 40 %; janela/pavimento 20–30 % |
+| SBIC 2007, Galloway 2004, Ching 2014, Phillips 2004 | pesquisados | desenho alongado E–O; vidro a sul > 7 % do pavimento pede massa térmica; sem números novos para o modelo |
+| Steane, Egan, Fernández-Galiano | pesquisados | iluminação, acústica e história: nada aplicável ao modelo de forma |
+| DeKay e Brown 2014 | PDF com tabela de referências danificada | por recuperar (precisa de reparar o PDF) |
 
 ## Como a app usa
 1. Clima do local → grupo Köppen do ensaio EnergyPlus mais próximo (`match25.kg`) → zona (`zone27()`).
