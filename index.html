@@ -46,7 +46,7 @@ function story23(o,btn){
  const image=k=>'<img alt="Vista do catálogo" src="modelos/'+o.key+'-'+k+'.svg">'
  const root=o.atlas?btn.parentElement:btn.closest('article')||btn.parentElement
  const get=sel=>root.querySelector(sel)?.outerHTML.replace(/ hidden(="")?/g,'').replace(/tabindex="0"/g,'')||''
- const cut=o.key?image('floor0'):get('.art19 svg:last-of-type,figure svg,.views svg')
+ const cut=o.key?image('floor0'):get('.section27 figure:last-child svg')||get('.art19 svg:last-of-type,figure svg,.views svg')
  const full=o.key?image('iso'):get('.art19 svg,figure svg,.views svg')||cut
  const yard=o.voidLinear>0
  const bars=(labels,values,unit)=>{
@@ -101,6 +101,7 @@ function story23(o,btn){
  ['Vento e abrigo',peak?'Setor dominante':'Ventilação potencial',wind+' '+air,o.key?image('plan'):full],
  ['Balanço',result,o.energy!=null?'Conforto adaptativo · '+pct(o.comfort)+'. '+move:o.av!=null?'O fator de forma relaciona a superfície da envolvente com o volume. Compare a exposição com a luz disponível.':move+' Confirmar as condições no lote.',full]]
  if(o.envelope){
+ steps[3][3]=get('.section27 figure:first-child svg')||cut
  const e=o.envelope
  steps[2][2]=e.solar+' '+season
  steps[3][1]='sDA 300/50 · '+pct(e.sda)
@@ -199,7 +200,7 @@ body{max-width:1080px;margin:auto;padding:4%;background:#faf9f4;color:#1c302c;fo
 @media(max-width:740px){.atlas21{grid-template-columns:1fr}.sheet21{border:0;padding:0}.ext21 img{height:110px}}
 </style></style>
 <style>#pair[data-focus="1"] .model[data-id="1"],#pair[data-focus="0"] .model[data-id="0"]{border:2px solid teal}#reply{color:#17665b;padding-top:10px}body{font:15px/1.55 system-ui;background:white;color:#14171a}h1,h2{font-family:system-ui;letter-spacing:-.04em}h2{font-size:23px}button{background:#2457c7}b,a{color:#174caa}svg{background:#f5f7f8}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:14px;margin:18px 0}.panel{padding:14px;text-align:left;border:1px solid #dae1e6;background:white;color:#25323d;border-radius:10px}.panel:hover{border-color:#2563eb}.panel svg{height:150px;margin-bottom:8px}summary{cursor:pointer;padding:12px 0}#station,#urban{overflow-wrap:anywhere;margin:10px 0;font-size:14px}#q{width:55%}.clim{display:grid;grid-template-columns:1fr 3fr;gap:15px;align-items:center;font-size:13px}.clim strong,.panel strong{font-size:30px;font-weight:500}.panel{font-size:14px}.panel svg{display:block;margin:10px 0}#station{background:#edf5f2;padding:10px}#urban svg{max-width:230px;display:block} @media(max-width:620px){.clim{display:block}}</style>
-<style>body header .orbit19{display:inline-flex!important;align-items:center;gap:8px;font:430 clamp(18px,1.65vw,26px)/1 Inter,Arial,sans-serif;letter-spacing:-.065em;text-transform:none;color:#cee49f;white-space:nowrap}body header .orbit19 svg{width:1.75em;height:1.75em;display:block;margin:0;background:none}header a:has(.orbit19){text-decoration:none}</style><header><h1><span class="orbit19"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#cee49f"><ellipse cx="128" cy="128" rx="109" ry="24" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(-54 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="30" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(-36 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="36" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(-18 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="42" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(0 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="48" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(18 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="54" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(36 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="60" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(54 128 128)"/></svg>Forma e Clima</span></h1><button id="chat19" type="button" aria-controls="studio" aria-label="Conversa de projeto" aria-expanded="false">Conversa ↗</button><nav aria-label="Estudo"><a data-no="01" href="#lab">Forma</a><a data-no="02" href="#site">Lugar</a><a data-no="03" href="#solarPanel">Radiação</a><a data-no="04" href="#weather">Clima</a><a data-no="05" href="#wind">Vento</a><a data-no="06" href="#params">Parâmetros</a></nav><span>ESTUDO PRÉVIO　 /　2.7.1</span></header>
+<style>body header .orbit19{display:inline-flex!important;align-items:center;gap:8px;font:430 clamp(18px,1.65vw,26px)/1 Inter,Arial,sans-serif;letter-spacing:-.065em;text-transform:none;color:#cee49f;white-space:nowrap}body header .orbit19 svg{width:1.75em;height:1.75em;display:block;margin:0;background:none}header a:has(.orbit19){text-decoration:none}</style><header><h1><span class="orbit19"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#cee49f"><ellipse cx="128" cy="128" rx="109" ry="24" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(-54 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="30" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(-36 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="36" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(-18 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="42" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(0 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="48" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(18 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="54" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(36 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="60" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(54 128 128)"/></svg>Forma e Clima</span></h1><button id="chat19" type="button" aria-controls="studio" aria-label="Conversa de projeto" aria-expanded="false">Conversa ↗</button><nav aria-label="Estudo"><a data-no="01" href="#lab">Forma</a><a data-no="02" href="#site">Lugar</a><a data-no="03" href="#solarPanel">Radiação</a><a data-no="04" href="#weather">Clima</a><a data-no="05" href="#wind">Vento</a><a data-no="06" href="#params">Parâmetros</a></nav><span>ESTUDO PRÉVIO　 /　2.7.2</span></header>
 <div id="skyline"><div><div class="eyebrow">Local do projeto</div><div id="town">A localizar…</div><div id="coords"></div></div><div id="atlas"></div><div id="paths"></div></div>
 <main><style>
 #studio{font:15px/1.5 system-ui;border:1px solid #c9dada;border-radius:16px;margin:18px 0 24px;overflow:hidden}
@@ -1437,7 +1438,7 @@ return function(){
 })()
 
 function home27(a,env){
- if(a.id)return model({...a,env})
+ if(a.id)return model({...a,wing27:true,env})
  // Conventional gable for the illustration only. Keep the study and section untouched.
  const faces=env?.faces??Array.from({length:4},()=>({wwr:.2,depth:0}))
  const rise=.3+4*Math.tan(32*rad)
@@ -1446,27 +1447,71 @@ function home27(a,env){
 function section27(a,env,f){
  if(a.id!==0)return ''
  const ink='#293943',blue='#1369b4',H=a.Z,W=a.W,peak=H+(env?.rise||0)
- const scale=Math.min(232/W,104/peak),u=160-W*scale/2,v=320-u,y=130-H*scale,z=130-peak*scale
- const faces=env?.faces||[],low=y-.3*scale
- const roof=env?.g?[[u,low],[160,z],[v,low]]:env?.rise?[[u,env.down===0?low:z],[v,env.down===2?low:z]]:[[u,y],[v,y]]
- const width=210*a.L/Math.max(a.L,W),depth=210*W/Math.max(a.L,W)
- const house='<svg viewBox="0 0 320 280" role="img" aria-label="Planta cotada"><g transform="translate(160 133)" font-size="15" text-anchor="middle" fill="#24333c"><rect x="'+(-width/2)+'" y="'+(-depth/2)+'" width="'+width+'" height="'+depth+'" fill="white" stroke="#27343c" stroke-width="4"/><path d="M'+(-width/2)+' '+(depth/2+12)+'v9m0 -5h'+width+'m0 -4v9" stroke="#263844" fill="none"/><text y="'+(depth/2+42)+'">'+f(a.L)+' m</text><text x="'+(-width/2-29)+'" y="5" transform="rotate(-90 '+(-width/2-29)+' 5)">'+f(W)+' m</text>'+faces.map((face,k)=>'<g transform="rotate('+(90*k)+')"><path d="M'+(-(k%2?depth:width)*face.wwr)+' '+(-(k%2?width:depth)/2)+'h'+(2*(k%2?depth:width)*face.wwr)+'" stroke="#1369b4" stroke-width="5"/></g>').join('')+'</g></svg>'
- let cut='<svg role="img" aria-label="Corte transversal da proposta" viewBox="0 0 320 180" fill="none" stroke="'+ink+'"><path d="M12 131H308" stroke-width=".6"/><path d="M'+u+' 130V'+y+'H'+v+'V130Z" fill="#fff" stroke-width="1.6"/>'
- if(env?.rise)cut+='<polygon points="'+[[u,y],...roof,[v,y]].join(' ')+'" fill="#e2e6e5"/>'
- cut+='<polyline points="'+roof.join(' ')+'" stroke="'+blue+'" stroke-width="2.4"/>'
- for(let i=0;i<a.floors;i++){
- const h=H*scale/a.floors,t=130-h*i
- cut+='<path d="M'+u+' '+t+'H'+v+'" stroke-width="2"/>'
- for(const [x,k] of [[u,0],[v,2]]){
- const d=(faces[k]?.depth||0)*scale*(k===0?-1:1)
- cut+='<path d="M'+x+' '+(t-.25*h)+'v'+(-.5*h)+'" stroke="'+blue+'" stroke-width="1.6"/>'
- if(d)cut+='<path d="M'+x+' '+(t-.8*h)+'h'+d+'" stroke="'+blue+'" stroke-width="2"/>'
+ const L=a.L
+ function drawing(label,project){
+  let body='',pts=[]
+  const point=p=>{const q=project(...p);pts.push(q);return q.join(',')}
+  function poly(P,fill,line=ink,w=.65){body+='<polygon points="'+P.map(point).join(' ')+'" fill="'+fill+'" stroke="'+line+'" stroke-width="'+w+'" stroke-linejoin="round"/>'}
+  function line(P,col=ink,w=.8){body+='<polyline points="'+P.map(point).join(' ')+'" fill="none" stroke="'+col+'" stroke-width="'+w+'"/>'}
+  function text(P,t){const [x,y]=project(...P);pts.push([x,y]);body+='<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="'+ink+'" font-size="11">'+t+'</text>'}
+  function finish(){
+   const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys)
+   return '<svg viewBox="'+[Math.min(...xs)-25,Math.min(...ys)-16,w+50,h+32].join(' ')+'" role="img" aria-label="'+label+'">'+body+'</svg>'
+  }
+  return {poly,line,text,finish}
  }
+ const faces=env?.faces||[],S=245/(L+.48*W),P=drawing('Planta axonométrica do projeto',(x,y,z)=>[S*(x-.48*y),S*(.32*x+.68*y-z)])
+ const floor=[[0,0],[L,0],[L,W],[0,W]],lift=(p,z)=>[...p,z],slab=.22
+ P.poly(floor.map(([x,y])=>[x+.36,y+.25,-.2]),'#ced5d1','none')
+ P.poly(floor.map(p=>lift(p,0)),'#fff')
+ const h=Math.min(1.25,H/a.floors*.45)
+ for(const i of [0,3,1,2]){
+  const [x,y]=floor[i],[b,c]=floor[(i+1)%4],dx=b-x,dy=c-y,len=Math.hypot(dx,dy)
+  const p=(t,z,d=0)=>[x+dx*t-d*dy/len,y+dy*t+d*dx/len,z]
+  const wall=(l,r,z,g,col)=>P.poly([p(l,z),p(r,z),p(r,g),p(l,g)],col)
+  if(i===1||i===2)wall(0,1,-slab,0,'#aebabc')
+  wall(0,1,0,h,i===0||i===1?'#e1e6e5':'#fff')
+  const n=Math.max(1,Math.min(16,Math.round(len/3.5))),w=faces[i]?.wwr??.2
+  for(let j=0;j<n;j++)wall((j+.5-w)/n,(j+.5+w)/n,h*.3,h,'#9cc4da')
+  P.poly([p(0,h),p(1,h),p(1,h,.23),p(0,h,.23)],'#35444b')
  }
- cut+='<g transform="translate('+(160-W*scale*.22)+' 130) scale('+scale+')" fill="'+ink+'" stroke-width=".13"><circle cy="-1.56" r=".11" stroke="none"/><path d="M0 -1.38V-.8L-.14 0M0 -.8L.14 0M-.18 -.79L0 -1.32L.18 -.79" fill="none"/></g>'
- cut+='<path d="M'+u+' 140v7m0 -3H'+v+'m0 -4v7" stroke-width=".7"/><g stroke="none" fill="'+ink+'" font-size="10" text-anchor="middle"><text x="160" y="160">'+f(W)+' m</text>'
- for(const [x,k] of [[u,0],[v,2]])if(faces[k])cut+='<text x="'+x+'" y="122" transform="translate('+(k===0?-19:19)+' 0)">'+f(faces[k].az)+'°</text>'
- cut+='</g></svg>'
+ P.text([L/2,W+22/S,0],f(L)+' m');P.text([L+26/S,W/2,0],f(W)+' m')
+ const house=P.finish()
+ const K=Math.min(215/W,108/peak),D=Math.min(L,38/K),C=drawing('Corte axonométrico da proposta',(x,y,z)=>[K*(x+y*.85),K*(-z-.48*y)])
+ const path=env?.g?[[0,H+.3],[W/2,peak],[W,H+.3]]:env?.rise?[[0,env.down===0?H+.3:peak],[W,env.down===2?H+.3:peak]]:[[0,H],[W,H]]
+ const back=[[0,0],...path,[W,0]]
+ C.poly(back.map(([x,z])=>[x,D,z]),'#fff')
+ C.poly([[0,0,0],[W,0,0],[W,0,-.22],[0,0,-.22]],'#b9c3c4')
+ C.poly([[W,0,0],[W,D,0],[W,D,-.22],[W,0,-.22]],'#a5b1b2')
+ for(let m=0;m<a.floors;m++){
+  const h=H/a.floors,z=m*h
+  C.poly([[0,0,z],[W,0,z],[W,D,z],[0,D,z]],'#e3e7e5')
+  C.poly([[0,0,z],[0,D,z],[0,D,z+h],[0,0,z+h]],'#d6dedd')
+  C.poly([[W,0,z],[W,D,z],[W,D,z+h],[W,0,z+h]],'#fff')
+  for(const [x,k] of [[0,0],[W,2]]){
+   const t=faces[k]?.depth||0,d=x?t:-t
+   C.poly([[x,0,z+.25*h],[x,.75*D,z+.25*h],[x,.75*D,z+.75*h],[x,0,z+.75*h]],'#b7d9ec',blue)
+   C.line([[x,0,z],[x,0,z+.25*h]],ink,2)
+   C.line([[x,0,z+.75*h],[x,0,z+h]],ink,2)
+   if(t)C.poly([[x,0,z+.8*h],[x+d,0,z+.8*h],[x+d,D,z+.8*h],[x,D,z+.8*h]],blue)
+  }
+  C.line([[0,0,z],[W,0,z]],ink,2)
+ }
+ if(env?.rise)C.poly([[W,0,H],[W,D,H],[W,D,path.at(-1)[1]],[W,0,path.at(-1)[1]]],'#fff')
+ C.line([[0,0,H],[W,0,H]],ink,1.6)
+ for(let i=1;i<path.length;i++){
+  const [x,z]=path[i-1],[b,q]=path[i]
+  C.poly([[x,0,z],[b,0,q],[b,D,q],[x,D,z]],'#e3e8e8')
+  C.line([[x,0,z],[b,0,q]],blue,2.4)
+ }
+ C.line(back.map(([x,z])=>[x,0,z]),ink,1)
+ const p=W*.35
+ C.line([[p-.15,0,0],[p,0,.8],[p,0,1.4],[p,0,.8],[p+.15,0,0]],ink,1.8)
+ C.line([[p-.16,0,.78],[p,0,1.3],[p+.16,0,.78]],ink,1.35)
+ C.poly(Array.from({length:16},(_,i)=>[p+.11*Math.cos(i*Math.PI/8),0,1.59+.11*Math.sin(i*Math.PI/8)]),ink)
+ C.text([W/2,0,-18/K],f(W)+' m')
+ for(const [x,i] of [[0,0],[W,2]])if(faces[i])C.text([x,0,-18/K],f(faces[i].az)+'°')
+ const cut=C.finish()
  return '<div class="section27"><figure inert>'+house+'<figcaption>Planta do projeto · '+f(a.L)+' × '+f(W)+' m<br>Vãos esquemáticos a azul</figcaption></figure><figure>'+cut+'<figcaption>Corte da proposta · '+(env?env.roof+' · '+env.r.slope+'°':'Cobertura plana')+'<br>Altura até ao topo · '+f(peak)+' m</figcaption></figure></div>'
 }
 
@@ -1600,7 +1645,7 @@ function model(x){const nf=x.floors;
  const a=u*c-v*s,b=u*s+v*c,z=h-H/2,k=1
  return x.home27?[a,.34202*b-.93969*z]:[a,.5*b-.8660254*z]
  }
- const corners=[-1,1].flatMap(a=>[-1,1].flatMap(b=>[0,H+(x.env?.rise||0)].map(z=>project([a*x.L/2,b*x.W/2,z]))))
+ const corners=[-1,1].flatMap(a=>[-1,1].flatMap(b=>[0,H+(x.wing27?.32*Math.min(dx,dy):x.env?.rise||0)].map(z=>project([a*x.L/2,b*x.W/2,z]))))
  const limits=i=>[Math.min(...corners.map(p=>p[i])),Math.max(...corners.map(p=>p[i]))]
  const [left,right]=limits(0),[top,bottom]=limits(1),scale=Math.min(286/(right-left),188/(bottom-top))
  function pt(p){let [a,b]=project(p);return [(160+scale*(a-(left+right)/2)).toFixed(2),(113+scale*(b-(top+bottom)/2)).toFixed(2)]}
@@ -1616,8 +1661,24 @@ function model(x){const nf=x.floors;
  const u=i*dx-x.L/2,v=j*dy-x.W/2
  const P=[[u,v],[u+dx,v],[u+dx,v+dy],[u,v+dy]]
  const cap=P.map(p=>[...p,H])
+ if(x.wing27){
+ const rise=.5*Math.min(dx,dy)*Math.tan(32*rad)
+ const center=[u+dx/2,v+dy/2,H+rise]
+ const end=edges.filter(Boolean).length===3
+ for(const k of [0,3,1,2]){
+ const a=cap[k],b=cap[(k+1)%4],gable=end&&!edges[(k+2)%4]
+ const m=[(a[0]+b[0])/2,(a[1]+b[1])/2,H+(!edges[k]||gable?rise:0)]
+ if(gable&&((eyeX-a[0])*(b[1]-a[1])-(eyeY-a[1])*(b[0]-a[0]))>0)roof+=poly([a,b,m],'#fff','#28343c')
+ const colors=['#fafbfa','#d5dfe2','#e1e6e6','#f5f6f4']
+ if(edges[k]&&!gable)roof+=poly([a,b,center],colors[k])
+ else {
+ roof+=poly([a,m,center],colors[(k+3)%4])+poly([m,b,center],colors[(k+1)%4])
+ roof+='<path d="M'+pt(m)+'L'+pt(center)+'" stroke="#445562" stroke-width=".58"/>'
+ }
+ }
+ }
  shade+=poly(P.map(([a,b])=>[a+.085*R*c,b-.085*R*s,0]),'#254841')
- roof+=poly(cap,x.roofTint?.[[i,j]]||x.cap||'#fafbf9',x.roofTint?.[[i,j]]||x.cap||'#fafbf9',1)
+ if(!x.wing27)roof+=poly(cap,x.roofTint?.[[i,j]]||x.cap||'#fafbf9',x.roofTint?.[[i,j]]||x.cap||'#fafbf9',1)
  edges.forEach((visible,k)=>{
  if(!visible)return
  const [a,b]=P[k],[e,f]=P[(k+1)%4],du=e-a,dv=f-b
@@ -1627,7 +1688,7 @@ function model(x){const nf=x.floors;
  const point=(t,z)=>[a+t*du,b+t*dv,z]
  function face(t,r,z,h,col,line){out+=poly([point(t,z),point(r,z),point(r,h),point(t,h)],col,line)}
  if(x.tint){const strips=x.mesh?.[[i,j,k]];if(strips)strips.forEach((floors,b)=>floors.forEach((val,m)=>face(b/strips.length,(b+1)/strips.length,m*H/nf,(m+1)*H/nf,x.color(val))));else face(0,1,0,H,x.tint[k],'#435559');face(0,1,0,H,'none','#52636988');for(let m=1;m<nf;m++)face(0,1,m*H/nf,(m+.014)*H/nf,'#ffffff70');return}
- face(0,1,0,H,lit?'#f6f6f3':'#d3d8d8','#23333d')
+ face(0,1,0,H,k%2?'#fff':lit?'#f6f6f3':'#e5e9e9','#23333d')
  const entry=k===2&&j===ny-1&&i===Math.floor(nx/2)&&length>2.6
  if(entry){
  const w=.95/length,h=Math.min(2.2,H/nf*.87),mid=.5
@@ -1664,7 +1725,7 @@ function model(x){const nf=x.floors;
  roof=''
  const ranges=g?[[-u,0],[0,u]]:[[-u,u]]
  for(const y of [-u,u])if((eyeY-y)*y>0)roof+=poly([[-v,y,H],[v,y,H],[v,y,z(y)],[-v,y,z(y)]],'#c6cdce','#34404a')
- for(const X of [-v,v])if((eyeX-X)*X>0)roof+=poly([[X,-u,H],[X,u,H],[X,u,z(u)],...(g?[[X,0,z(0)]]:[]),[X,-u,z(-u)]],'#e6e8e7','#34404a')
+ for(const X of [-v,v])if((eyeX-X)*X>0)roof+=poly([[X,-u,H],[X,u,H],[X,u,z(u)],...(g?[[X,0,z(0)]]:[]),[X,-u,z(-u)]],'#fff','#34404a')+poly([[X,-u+.02,H],[X,u-.02,H]],'#fff','#fff',1.25)
  for(const [p,q] of ranges.sort((a,b)=>(a[0]-b[0])*eyeY)){
  if((x.home27?.36397:.57735)>c*(z(q)-z(p))/(q-p)){
  const quad=[[-v,p,z(p)],[v,p,z(p)],[v,q,z(q)],[-v,q,z(q)]]
