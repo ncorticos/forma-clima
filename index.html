@@ -1671,7 +1671,7 @@ function archPopCells27(a,env,f,cell){
  finally{area.value=sa;level.value=sl;roofOv27=sr;fixedFloors=ss}
  const dir=v=>({0:'norte',90:'este',180:'sul',270:'oeste'}[Math.round(v/90)%4*90])
  return '<div style="display:flex;align-items:center;gap:6px;margin:18px 0 6px;color:#9aa5a9;font-size:13px">Arquétipo popular, tal como foi construído'+info27('Dados do Architecture Advisor 2: planta, pisos, vãos por fachada, cobertura e orientação tradicional ('+f(r[6])+'°). Serve de referência: o que está acima é o modelo segundo a literatura, que é o que se edita.')+'</div>'+
- '<div class="draft24 views" inert style="margin-bottom:6px">'+archHome27(a2,e2)+'</div>'+
+ '<div class="draft24 views" style="margin-bottom:6px">'+archHome27(a2,e2)+'</div>'+
  '<div class="cells24">'+cell('Implantação · '+f(lf.L*lf.W)+' m²','1 ∶ '+f(rp),f(lf.L)+' × '+f(lf.W)+' m · fachada principal a '+f(r[6])+'°')+
  cell('Fator de forma · A/V',lf.av.toFixed(3).replace('.',',')+' m⁻¹',lf.floors+(lf.floors===1?' piso':' pisos')+' · '+f(lf.Z)+' m até ao teto')+
  cell('Vãos / fachada · WWR',f(e2.wwr*100)+' %',archBd27(e2,f)+' %')+
@@ -1763,19 +1763,25 @@ function archNote27(a,env,f){
  '<p class="summary25">Vãos · '+(sci?'a área total de vidro do arquétipo ('+f(100*env.pop.reduce((q,v,j)=>q+v*env.popLen[j],0)/(2*(env.popLen[0]+env.popLen[1])))+' % da fachada em média) fica na mesma, redistribuída segundo os ensaios EnergyPlus da app para '+src+', usados para todo o país (sul 3 : restantes 1, como no estudo de envolvente). ':'vãos do arquétipo, por fachada. ')+
  'Eixo de menor exposição calculado para este local · '+f(a.optAngle)+'°. Orientação tradicional · fachada principal a '+f(a.arch[6])+'° ('+dir(a.arch[6])+'). Os modelos populares respondem também ao vento, à chuva, ao lote e ao uso: a calibração é uma leitura científica, não uma correção.</p>'+archLit27(a,env,f)+'</details></div>'
 }
-function archHome27(a,env){
+let view27={yaw:51,pitch:20},archRotN27=0,archRot27=[]
+function archHome27(a,env){const k=archRotN27++;archRot27[k]=[a,env];return '<div class="rot27" data-k="'+k+'" title="Arrasta para rodar · duplo clique repõe" style="cursor:grab;touch-action:none;user-select:none">'+archHomeSvg27(a,env)+'</div>'}
+function archRotate27(dy,dp){view27.yaw=(view27.yaw+dy+360)%360;view27.pitch=Math.max(4,Math.min(72,view27.pitch+dp));document.querySelectorAll('.rot27').forEach(e=>{const m=archRot27[+e.dataset.k];if(m)e.innerHTML=archHomeSvg27(m[0],m[1])})}
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('.rot27');if(!el)return;let x=e.clientX,y=e.clientY;el.setPointerCapture(e.pointerId);el.style.cursor='grabbing'
+ const mv=q=>{archRotate27(-(q.clientX-x)*.7,(q.clientY-y)*.35);x=q.clientX;y=q.clientY}
+ const up=()=>{el.style.cursor='grab';el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up)}
+ el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)})
+document.addEventListener('dblclick',e=>{if(e.target.closest&&e.target.closest('.rot27')){view27={yaw:51,pitch:20};archRotate27(0,0)}})
+function archHomeSvg27(a,env){
  const r=a.arch,L=a.L,W=a.W,n=Math.max(1,a.floors),H=a.Z,h=H/n,hu=L/2,hv=W/2
  const th=env.r.slope,rise=env.rise,bei=env.bei,tn=Math.tan(th*rad),N=env.n,pitched=rise>0&&a.id!==2,faces=env.faces
- const theta=51*rad,c=Math.cos(theta),s=Math.sin(theta),top=H+(pitched?rise:0)
- const project=([u,v,z])=>{const p=u*c-v*s,q=u*s+v*c;return [p,.34202*q-.93969*(z-top/2)]}
+ const theta=view27.yaw*rad,c=Math.cos(theta),s=Math.sin(theta),sp=Math.sin(view27.pitch*rad),cp=Math.cos(view27.pitch*rad),top=H+(pitched?rise:0)
+ const project=([u,v,z])=>{const p=u*c-v*s,q=u*s+v*c;return [p,sp*q-cp*(z-top/2)]}
  const E=hu+bei,F=hv+bei,DM=Math.max(1.3,Math.max(L,W)*.09)
- const corners=[-1,1].flatMap(p=>[-1,1].flatMap(q=>[0,top].map(z=>project([p*(E+DM*2.4),q*(F+(q>0?DM*2.4:0)),z]))))
- const lim=i=>[Math.min(...corners.map(p=>p[i])),Math.max(...corners.map(p=>p[i]))]
- const [left,right]=lim(0),[tp,bt]=lim(1),scale=Math.min(286/(right-left),188/(bt-tp))
+ const Rr=Math.hypot(E+DM*1.6,F+DM*1.6),left=-Rr,right=Rr,tp=-(Rr*sp+top*cp/2),bt=Rr*sp+top*cp/2,scale=Math.min(286/(right-left),188/(bt-tp))
  const pt=p=>{const [x,y]=project(p);return [(160+scale*(x-(left+right)/2)).toFixed(2),(113+scale*(y-(tp+bt)/2)).toFixed(2)]}
  const poly=(Q,fill,line='#23333d',w=.55)=>'<polygon points="'+Q.map(pt).join(' ')+'" fill="'+fill+'" stroke="'+line+'" stroke-width="'+w+'" stroke-linejoin="round"/>'
  const path=(Q,col,w)=>'<path d="M'+Q.map(pt).join('L')+'" fill="none" stroke="'+col+'" stroke-width="'+w+'"/>'
- const eye=[s,c,.364]
+ const eye=[s,c,Math.tan(view27.pitch*rad)]
  const front=Q=>{let nx=0,ny=0,nz=0;for(let i=0;i<Q.length;i++){const p=Q[i],q=Q[(i+1)%Q.length];nx+=(p[1]-q[1])*(p[2]+q[2]);ny+=(p[2]-q[2])*(p[0]+q[0]);nz+=(p[0]-q[0])*(p[1]+q[1])}const g=nz<0?-1:1;return (nx*eye[0]+ny*eye[1]+nz*eye[2])*g>0}
  const R0=Math.hypot(L,W)
  const shade=poly([[-hu,-hv],[hu,-hv],[hu,hv],[-hu,hv]].map(([u,v])=>[u+.085*R0*c,v-.085*R0*s,0]),'#254841','none')
@@ -1881,15 +1887,15 @@ function archHome27(a,env){
  const dim=(A,B,txt,dx,dy,an,ext)=>{let o=''
   if(ext)o+=path(ext[0],CK,.4)+path(ext[1],CK,.4)
   return o+path([A,B],CK,.9)+tk(A)+tk(B)+tt([(A[0]+B[0])/2,(A[1]+B[1])/2,(A[2]+B[2])/2],txt,dx,dy,an)}
- const Dd=DM
- out+=dim([-hu,hv+Dd,0],[hu,hv+Dd,0],fm(L),0,12,'middle',[[[-hu,hv,0],[-hu,hv+Dd*1.2,0]],[[hu,hv,0],[hu,hv+Dd*1.2,0]]])
- out+=dim([hu+Dd,-hv,0],[hu+Dd,hv,0],fm(W),9,8,'start',[[[hu,-hv,0],[hu+Dd*1.2,-hv,0]],[[hu,hv,0],[hu+Dd*1.2,hv,0]]])
- out+=dim([-hu-Dd*1.4,hv+Dd*1.4,0],[-hu-Dd*1.4,hv+Dd*1.4,H],fm(H),-8,3,'end',[[[-hu,hv,0],[-hu-Dd*1.6,hv+Dd*1.6,0]],[[-hu,hv,H],[-hu-Dd*1.6,hv+Dd*1.6,H]]])
- if(pitched&&env.r.slope)out+=tt([hu,0,H+rise*.42],'↗ '+fm(env.r.slope).replace(' m','')+'°',5,0,'start')
- const pos=pt([1.7,F+1.15,0])
+ const Dd=DM,su=s>0?1:-1,sv=c>0?1:-1,uh=c>0?-hu:hu,uo=c>0?-1:1
+ out+=dim([-hu,sv*(hv+Dd),0],[hu,sv*(hv+Dd),0],fm(L),0,12,'middle',[[[-hu,sv*hv,0],[-hu,sv*(hv+Dd*1.2),0]],[[hu,sv*hv,0],[hu,sv*(hv+Dd*1.2),0]]])
+ out+=dim([su*(hu+Dd),-hv,0],[su*(hu+Dd),hv,0],fm(W),9*su,8,su>0?'start':'end',[[[su*hu,-hv,0],[su*(hu+Dd*1.2),-hv,0]],[[su*hu,hv,0],[su*(hu+Dd*1.2),hv,0]]])
+ out+=dim([uh+uo*Dd*1.4,sv*(hv+Dd*1.4),0],[uh+uo*Dd*1.4,sv*(hv+Dd*1.4),H],fm(H),-8*(c>0?1:-1),3,c>0?'end':'start',[[[uh,sv*hv,0],[uh+uo*Dd*1.6,sv*(hv+Dd*1.6),0]],[[uh,sv*hv,H],[uh+uo*Dd*1.6,sv*(hv+Dd*1.6),H]]])
+ if(pitched&&env.r.slope)out+=tt([su*hu,0,H+rise*.42],'↗ '+fm(env.r.slope).replace(' m','')+'°',5*su,0,su>0?'start':'end')
+ const pos=pt([su*1.7,sv*(F+1.15),0])
  const figure='<g transform="translate('+pos.join(' ')+') scale('+scale+')" fill="#203443" stroke="#203443" stroke-linecap="round"><ellipse rx=".67" ry=".12" opacity=".16" stroke="none"/><circle cy="-1.37" r=".105" stroke="none"/><path stroke-width=".14" d="M0 -1.17V-.72M-.12 -1.12L-.22 -.73M.12 -1.12L.22 -.73M0 -.73L-.12 -.07M0 -.73L.13 -.07" fill="none"/></g>'
  const north=theta-(a.angle-90)*rad
- return '<svg role="img" aria-label="'+r[0]+' · Architecture Advisor 2" viewBox="0 0 320 226"><g opacity=".15">'+shade+'</g>'+out+figure+'<g transform="translate(22 26)" fill="#183f3b"><path d="M0 -12L-4 6L0 3L4 6Z" transform="rotate('+(Math.atan2(Math.sin(north),.34202*Math.cos(north))/rad)+')"/><text x="-4" y="20" font-size="11">N</text></g></svg>'
+ return '<svg role="img" aria-label="'+r[0]+' · Architecture Advisor 2" viewBox="0 0 320 226"><g opacity=".15">'+shade+'</g>'+out+figure+'<g transform="translate(22 26)" fill="#183f3b"><path d="M0 -12L-4 6L0 3L4 6Z" transform="rotate('+(Math.atan2(Math.sin(north),sp*Math.cos(north))/rad)+')"/><text x="-4" y="20" font-size="11">N</text></g><text x="312" y="220" text-anchor="end" font-size="8" fill="#8a948f">↻ arrasta para rodar</text></svg>'
 }
 function home27(a,env){
  if(a.arch)return archHome27(a,env?.arch?env:archEnv27(a))
@@ -1981,8 +1987,9 @@ function formal24(a){
  const cell=(title,value,detail)=>'<div><small>'+title+'</small><strong>'+value+'</strong><span>'+detail+'</span></div>'
  const envelope=env&&!a.arch?{basis:(env.applied?'Mesma série e geometria':'Analogia')+' · '+env.r.city+' · eixo '+env.r.axis+'°',title:['Compromisso','Ganhos constantes','Uso diurno','Uso residencial'][use26],report:'Cargas sensíveis anuais em kWh/m². Ganhos constantes '+f(env.r.loads[0])+', uso diurno '+f(env.r.loads[1])+', uso residencial '+f(env.r.loads[2])+'.',sda:env.r.sda,solar:(env.faces.some(x=>x.depth)?env.faces.filter(x=>x.depth).map(x=>'Pala de '+f(x.depth)+' m a '+f(x.az)+'°').join(' · '):'Sem palas')+'. '+env.roof+' a '+env.r.slope+'°.'}:null
  const play=play23({envelope,name:plan,typ:['B','P','L','U','h','t'][a.id],length:a.L,width:a.W,height:a.Z,floors:a.floors,av:a.av,source:status,orientation,detail:families[a.id][2]+(env?' · '+env.roof+' a '+env.r.slope+'°. '+env.faces.map(v=>f(v.az)+'° · '+f(100*v.wwr)+' %'+(v.depth?' com pala de '+f(v.depth)+' m':'')).join(' / '):'')})
+ archRotN27=0;archRot27=[]
  host.innerHTML='<article><div class="top24"><div><small>'+status+'</small><h2>'+plan+'</h2></div>'+play+'</div>'+(arch27?archPicker27():'')+options26(a.arch?null:env)+
- '<div class="draft24 views" inert>'+home27(a,env)+compass(a)+'</div><div class="axis24">'+(a.arch?'Eixo '+f(a.angle)+'° · fachada principal a '+f(a.az)+'°'+info27('Norte geográfico. '+(a.sci?'Proporção ajustada à faixa de Olgyay (popular 1:'+f(a.popRatio)+'). ':'Proporção e orientação do arquétipo. ')+'Eixo de menor exposição calculado para este local: '+f(a.optAngle)+'°. Desenho gerado a partir dos dados do arquétipo (Architecture Advisor 2). Área e pisos são editáveis.'):orientation+' · norte geográfico')+'</div>'+
+ '<div class="draft24 views"'+(a.arch?'':' inert')+'>'+home27(a,env)+compass(a)+'</div><div class="axis24">'+(a.arch?'Eixo '+f(a.angle)+'° · fachada principal a '+f(a.az)+'°'+info27('Norte geográfico. '+(a.sci?'Proporção ajustada à faixa de Olgyay (popular 1:'+f(a.popRatio)+'). ':'Proporção e orientação do arquétipo. ')+'Eixo de menor exposição calculado para este local: '+f(a.optAngle)+'°. Desenho gerado a partir dos dados do arquétipo (Architecture Advisor 2). Área e pisos são editáveis.'):orientation+' · norte geográfico')+'</div>'+
  '<div class="cells24">'+cell('Implantação · '+f(floor)+' m²','1 ∶ '+f(a.r),f(a.L)+' × '+f(a.W)+' m'+(a.id?' · limites exteriores':''))+
  cell('Fator de forma · A/V',a.av.toFixed(3).replace('.',',')+' m⁻¹',a.floors+(a.floors===1?' piso':' pisos')+' · '+f(a.Z)+' m até ao teto')+
  cell('Vãos / fachada · WWR',env?f(env.wwr*100)+' %':'20 %',a.arch?archBd27(env,f)+' %':env?f(env.glass)+' m² de vidro · média ponderada':f(.2*walls)+' m² de vidro · hipótese')+
