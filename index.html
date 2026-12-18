@@ -362,14 +362,14 @@ body main #lab .choices26 button{padding:9px 13px;font:500 13px Inter,Arial}
 .bar26 i{display:block;background:#cbe892;height:100%}
 .bar26 b{position:absolute;background:#fff;top:-3px;height:15px;width:2px;box-shadow:0 0 0 1px #23291a}
 @media(max-width:650px){.row26{grid-template-columns:1.5fr 1fr 54px 52px;font-size:12px;gap:6px}.choices26{display:grid;grid-template-columns:1fr 1fr}body main #lab .choices26 button{font-size:12px;padding:8px 4px}}
-</style><div id="formal24"></div><details id="compare24" ontoggle="if(variant11)this.dataset.modified=1"><summary>Comparar com uma variante</summary><div id="explore"><p id="intent"></p><div class="pair" id="pair"></div>
+</style><div id="formal24"></div><details id="compare24" ontoggle="if(variant11)this.dataset.modified=1"><summary id="cmpSum27">Comparar com uma variante</summary><div id="archCmp27" hidden></div><div id="explore"><p id="intent"></p><div class="pair" id="pair"></div>
 <p id="band11"></p><button onclick="save11()" class="reset11">Exportar comparação CSV</button><small>O eixo azul mede-se a partir do norte geográfico. A seta laranja indica a normal de referência. Os desenhos têm escalas próprias. Índice em kWh equivalentes/m² de pavimento por ano. Menor é preferível. Não representa consumo.</small>
 <details><summary>Como foi calculada a referência?</summary>
 <p>Comparamos seis plantas com igual área útil de estudo. Se o programa não indicar pisos, ensaiamos de um a oito. Para cada eixo de 0° a 179°, a cada grau, calculamos o rácio contínuo que minimiza um índice de exposição térmica. Para uma planta retangular, se o custo for a × comprimento + b × largura, o rácio ótimo é b/a para área fixa. A latitude entra na projeção horária do sol nas fachadas, juntamente com a longitude e o fuso do EPW. Usamos o lado maior como comprimento. Exigimos pelo menos 3 m de largura ou de ala como hipótese geométrica. Não existe um rácio nacional.</p>
 <p>A cada hora do EPW, a posição solar depende da latitude, longitude e hora padrão. Estimamos o ganho solar por m² de fachada com 20 % de vidro e fator solar 0,50. Cada fachada acumula o excesso acima de 24 °C e o défice abaixo de 18 °C após ganhos solares, usando U médio de 0,80 W/(m²·K). Cobertura e base somam 0,70 W/(m²·K) com temperatura exterior simplificada. São hipóteses de comparação, sem balanço entre zonas, inércia, ventilação, programa funcional ou ocupação.</p>
 <p>A faixa de 1 % é uma tolerância escolhida para leitura do gráfico. Não é um intervalo estatístico de confiança. O índice favorece formas compactas por construção. Não prevê o benefício microclimático de um pátio. O índice conta as paredes interiores de pátios e reentrâncias sem descontar sombras locais. Esta simplificação pode penalizar as formas reentrantes. Consulte Radiação para a análise com obstáculos da variante. Não há validação de ótimo energético. Uma planta profunda exige estudo de iluminação e ventilação. Sem EPW usamos apenas A/V e um eixo indicativo este–oeste.</p>
 <p>Enquadramento · Olgyay, <i>Design with Climate</i> (1963), p. 89 · <a href="https://doi.org/10.1016/S0360-1323(00)00044-5">Depecker et al.</a> · <a href="https://www.sciencedirect.com/science/article/pii/S0360132305002830">Muhaisen</a>. O índice é uma proposta experimental própria.</p></details>
-</div></details><details id="evidence24"><summary>Efeito dos vãos, da planta e do contacto com o solo</summary><div id="rec15"></div></details><style>
+</div></details><div id="rec15" hidden></div><style>
 #historic{background:#fff;border:1px solid #d5d9d0;border-radius:8px;margin:0 0 24px;padding:20px;scroll-margin-top:94px}
 #historic h3{margin:5px 0;font-size:clamp(20px,2vw,29px);font-weight:550;letter-spacing:-.045em;line-height:1.13}
 #historic small{font-size:12px;color:#535d50;display:block}
@@ -1618,6 +1618,42 @@ function archElev27(a,env,f){
  })
  return '<svg viewBox="0 0 340 '+(rowH*2+2).toFixed(0)+'" style="color:#dfe6dc;max-width:100%" role="img" aria-label="Alçados com as características da tipologia">'+out+'</svg>'
 }
+function archOrig27(){
+ const r=ARQ27[arch27],fam=r[5]==='L'?2:0,A0=area.value,L0=level.value
+ area.value=+(r[1]*r[2]*r[3]*patterns[fam].fraction).toFixed(1);level.value=r[4]
+ try{return score11(fam,r[3],archAngle27(r),Math.max(r[1],r[2])/Math.min(r[1],r[2]))}finally{area.value=A0;level.value=L0}
+}
+function archCompare27(){
+ const box=document.getElementById('archCmp27'),ex=document.getElementById('explore'),sm=document.getElementById('cmpSum27')
+ if(!box||!ex)return
+ if(!arch27||!ref11||!ref11.arch){box.hidden=true;ex.style.display='';if(sm)sm.textContent='Comparar com uma variante';return}
+ box.hidden=false;ex.style.display='none';if(sm)sm.textContent='Comparar com o original'
+ const r=ARQ27[arch27],o=archOrig27(),cu=ref11,f=v=>(+v).toLocaleString('pt-PT',{maximumFractionDigits:2})
+ const ro0=roofOv27;roofOv27=null;let eo;try{eo=archEnv27({...o,arch:r,archKey:arch27,sci:false,angle:archAngle27(r)})}finally{roofOv27=ro0}
+ const ec=archEnv27(cu)
+ const roofTxt=e=>e.roof+(e.r.slope?' '+f(e.r.slope)+'°':'')
+ const rows=[
+  ['Implantação',f(o.W*o.L/1)+' m² · '+f(o.L)+' × '+f(o.W)+' m',f(cu.W*cu.L)+' m² · '+f(cu.L)+' × '+f(cu.W)+' m',null],
+  ['Proporção','1 : '+f(o.r),'1 : '+f(cu.r),null],
+  ['Pisos · pé-direito',o.floors+' · '+f(+r[4])+' m',cu.floors+' · '+f(cu.Z/cu.floors)+' m',null],
+  ['Eixo',f(o.angle)+'°',f(cu.angle)+'°',null],
+  ['Fator de forma A/V',f(o.av)+' m⁻¹',f(cu.av)+' m⁻¹',[o.av,cu.av]],
+  ['Índice de exposição',f(o.cost),f(cu.cost),[o.cost,cu.cost]],
+  ['Calor · fachadas',f(o.hot),f(cu.hot),[o.hot,cu.hot]],
+  ['Frio · fachadas',f(o.cold),f(cu.cold),[o.cold,cu.cold]],
+  ['Vidro (média)',f(100*eo.wwr)+' %',f(100*ec.wwr)+' %',null],
+  ['Cobertura',roofTxt(eo),roofTxt(ec),null]
+ ]
+ const dl=(p)=>{if(!p||!p[0])return '';const d=(p[1]-p[0])/p[0]*100;if(Math.abs(d)<.05)return '<span style="color:#9aa5a9">igual</span>';return '<span style="color:'+(d<0?'#a9d58b':'#e39a64')+'">'+(d>0?'+':'')+f(d)+' % · '+(d<0?'melhor':'pior')+'</span>'}
+ const same=rows.every(x=>x[1]===x[2])
+ const ci=o.cost,cc=cu.cost,dc=(cc-ci)/ci*100
+ box.innerHTML='<p class="summary25">'+(same?'Sem alterações face ao original: este é o arquétipo tal como foi construído.':'O original é o arquétipo popular tal como foi construído ('+r[0]+'). O índice de exposição passa de '+f(ci)+' para '+f(cc)+' ('+(dc>0?'+':'')+f(dc)+' %, '+(Math.abs(dc)<.05?'igual':dc<0?'ganho':'perda')+'). Menor índice é preferível. Não representa consumo.')+'</p>'+
+  '<table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;text-align:left"><thead><tr style="text-align:left;color:#9aa5a9"><th style="width:26%;padding:6px 8px 6px 0;font-weight:400;text-align:left"></th><th style="padding:6px 8px;font-weight:400;text-align:left">Original popular</th><th style="padding:6px 8px;font-weight:400;text-align:left">Atual</th><th style="padding:6px 0 6px 8px;font-weight:400;text-align:left">Diferença</th></tr></thead><tbody>'+
+  rows.map(x=>'<tr style="border-top:1px solid #2c342d"><td style="padding:7px 8px 7px 0;color:#9aa5a9;text-align:left">'+x[0]+'</td><td style="padding:7px 8px;text-align:left">'+x[1]+'</td><td style="padding:7px 8px;text-align:left;'+(x[1]!==x[2]?'color:#d6e8a0':'')+'">'+x[2]+'</td><td style="padding:7px 0 7px 8px;text-align:left">'+dl(x[3])+'</td></tr>').join('')+'</tbody></table>'+
+  '<div style="margin-top:10px"><button type="button" onclick="archReset27()" style="padding:5px 10px;border:1px solid #9aa5a9;border-radius:4px;background:transparent;color:inherit;font:inherit;cursor:pointer">Repor o original</button></div>'
+}
+function archReset27(){const k=arch27;sci27=false;archSet27(k);paint()}
+const paint27=paint;paint=function(){const q=paint27.apply(this,arguments);try{archCompare27()}catch(e){console.error(e)}return q}
 function archPlan27(a,env,f){
  const faces=env.faces,L=a.L,W=a.W,s=68/Math.max(L,W),cx=100,cy=98,names=['N','E','S','O']
  let g='<circle cx="'+cx+'" cy="'+cy+'" r="60" fill="none" stroke="currentColor" stroke-width=".5" opacity=".55"/>'
@@ -1919,7 +1955,7 @@ function compare11(){
  const diagram=home27(x,applied)+compass(x)
  const info=applied?'<div class="summary25">'+env.faces.map(v=>Number(v.az.toFixed(1))+'° · '+Math.round(v.wwr*100)+' %'+(v.depth?' · pala '+fmt(v.depth)+' m':'')).join('　')+'<br>'+env.roof+' '+env.r.slope+'° · '+env.r.city+' · eixo ensaiado '+env.r.axis+'°<br>O índice abaixo mantém 20 % de vidro e cobertura plana.</div>':''
 
- return '<article class="model '+(locked?'fixed11':'trial11')+'"><div class="caption11">'+text+'</div><h3>'+heading+'</h3><div class="views" '+(locked?'inert':'')+'>'+diagram+'</div>'+(!x.id?'<small>Casa ilustrativa inspirada na Villa Savoye · volume, vãos, palas e cobertura do estudo</small>':'')+info+play23({name:families[x.id][0],typ:['B','P','L','U','h','t'][x.id],length:x.L,width:x.W,height:x.Z,floors:x.floors,av:x.av,source:text,orientation:'Eixo '+fmt(x.angle)+'°',detail:families[x.id][2]})+'<div class="spec"><strong>1 : '+x.r.toFixed(2)+'</strong><span>'+fmt(x.L)+' × '+fmt(x.W)+' m</span></div><div class="spec"><b>'+x.floors+(x.floors===1?' piso':' pisos')+' · '+fmt(x.Z)+' m</b><em>Eixo '+x.angle.toFixed(1)+'°</em></div>'+
+ return '<article class="model '+(locked?'fixed11':'trial11')+'"><div class="caption11">'+text+'</div><h3>'+heading+'</h3><div class="views" '+(locked?'inert':'')+'>'+diagram+'</div>'+(!x.id?'<small>Casa ilustrativa · volume, vãos e cobertura do estudo</small>':'')+info+play23({name:families[x.id][0],typ:['B','P','L','U','h','t'][x.id],length:x.L,width:x.W,height:x.Z,floors:x.floors,av:x.av,source:text,orientation:'Eixo '+fmt(x.angle)+'°',detail:families[x.id][2]})+'<div class="spec"><strong>1 : '+x.r.toFixed(2)+'</strong><span>'+fmt(x.L)+' × '+fmt(x.W)+' m</span></div><div class="spec"><b>'+x.floors+(x.floors===1?' piso':' pisos')+' · '+fmt(x.Z)+' m</b><em>Eixo '+x.angle.toFixed(1)+'°</em></div>'+
  row('A/V · m⁻¹',x.av,locked?null:a.av,3)+(met?row('Índice de exposição',x.cost,locked?null:a.cost,2)+row('Calor · fachadas',x.hot,locked?null:a.hot,2)+row('Frio · fachadas',x.cold,locked?null:a.cold,2):'')+
  (locked?'<small>'+x.count.toLocaleString('pt-PT')+' combinações · '+(fixedFloors?'pisos definidos no programa':'1 a 8 pisos')+'</small>':
  '<div class="adjust11"><label>Pisos<input type="number" aria-label="Pisos da variante" min="1" max="8" value="'+nf+'" onchange="if(this.value&&this.checkValidity())setFloor(+this.value)"></label><label>Rácio<input type="number" min="1" step="any" value="'+x.r.toFixed(3)+'" onchange="if(this.checkValidity()&&this.value){ratio11=+this.value;variant11=true;paint()}"></label><label>Eixo °<input type="number" step="any" value="'+x.angle+'" onchange="if(this.value)turn(+this.value)"></label></div><button class="reset11" onclick="resetVariant()">Repor referência</button>')+'</article>'
