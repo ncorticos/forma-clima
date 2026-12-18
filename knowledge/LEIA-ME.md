@@ -17,7 +17,11 @@ Os números do modelo científico vêm dos livros que o Nuno reuniu. Os PDF **n�
 
 | **Livro do Nuno, caps. 3–5** (Google Drive, BSTS Lab) | lidos; caps. 6–10 por ler | Tab. 5: vão por orientação e clima; 15–30° do sul perde <10 %; planta fina ≤6 m; vidro/pavimento 20–30 %; referências usadas em segunda mão |
 
+| Referências do Cap. 5 | Fernandez-Antolin 2019 e Matos 2022 lidos (acesso aberto); Harkouss 2018, Harrouni 2022, Ozarisoy 2021 por ler (pagos ou por pedir) | fator de forma 0,26 melhor que 0,48; WWR 20 % ótimo em Espanha (uniforme); eixo E–O, fachada longa a sul |
+
 Nota: no rascunho do livro há frases marcadas «CLAUDE» sem fonte; não entram na base. A Tab. 5 do livro não cita fonte linha a linha; os valores foram usados como estão e devem ser confirmados. O livro dá abertura operável 10–15 % citando Lechner, mas o Lechner original diz ≥20 %: a rever.
+
+Aviso: a divisão da Tab. 5 por orientação não vem de Fernandez-Antolin 2019 (WWR uniforme); confirmar em Harkouss 2018 / Harrouni 2022.
 
 ## Como a app usa
 1. Clima do local → grupo Köppen do ensaio EnergyPlus mais próximo (`match25.kg`) → zona (`zone27()`).

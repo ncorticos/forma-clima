@@ -362,5 +362,20 @@
     "fonte": "Ching e Shapiro 2014"
    }
   ]
- }
+ },
+ "artigos": [
+  {
+   "fonte": "Fernandez-Antolin et al. 2019, Sustainability 11(18):4816 (acesso aberto)",
+   "dado": "300 simulações EnergyPlus, 5 zonas climáticas espanholas (A4–E1), 3 tipologias multifamiliares: ótimo com fator de forma baixo (0,26 melhor que 0,48) e WWR de 20 %; orientações testadas 0°, 60°, 90°, 120° (eixo E–O a N–S)",
+   "limite": "WWR igual em todas as fachadas (20 %, 21–30 %, 31–40 %), sem divisão por orientação; sem aplicação direta a Portugal"
+  },
+  {
+   "fonte": "Matos, Delgado e Guimarães 2022, Energies 15(7):2572 (acesso aberto)",
+   "dado": "revisão para clima mediterrânico: quanto menor o fator de forma, melhor; planta retangular com eixo longo E–O e fachada longa a sul; fachada sul mais comprida que este/oeste; proteção solar exterior cerca de 70 % mais eficaz que interior; inércia alta reduz necessidades",
+   "limite": "revisão qualitativa, sem tabela numérica por orientação"
+  }
+ ],
+ "avisos": [
+  "A Tab. 5 do livro (vão por orientação, Mediterrânico quente ≤20 % total; S 20–25, N 15–20, E/O ≤10 %) não aparece com essa divisão por orientação em Fernandez-Antolin 2019, que usa WWR uniforme. A divisão é, portanto, uma síntese do livro e deve ser confirmada na fonte (Harkouss 2018, Harrouni 2022)."
+ ]
 }
