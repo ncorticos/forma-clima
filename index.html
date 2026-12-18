@@ -1708,38 +1708,66 @@ function archHome27(a,env){
  rects.forEach(q=>q.dist=(q.u0+q.u1)/2*s+(q.v0+q.v1)/2*c)
  rects.sort((p,q)=>p.dist-q.dist)
  let out=''
+ const cls=archCls27(a.archKey||''),INK='#23333d'
+ const WC={urb:['#efdfb9','#d3c196'],sal:['#fbfaf6','#e1e3e0'],gen:['#f6f6f3','#e1e6e6']}[cls],SC=['#f8f3e4','#dcd5c2'],BL=['#86aac4','#6b8ea8'],GL=['#a9c0cd','#86a0b0']
  for(const q of rects){
   const Q=[[q.u0,q.v0],[q.u1,q.v0],[q.u1,q.v1],[q.u0,q.v1]]
   for(let k=0;k<4;k++){
    if(!q.edges[k])continue
    const [x,y]=Q[k],[e,g]=Q[(k+1)%4],du=e-x,dv=g-y,len=Math.hypot(du,dv)
    if(!((dv*s-du*c)>0))continue
-   const lit=(dv*c+du*s)/len>0,p=(t,z)=>[x+t*du,y+t*dv,z]
-   const face=(t,u,za,zb,col,line='#23333d',w=.5)=>{out+=poly([p(t,za),p(u,za),p(u,zb),p(t,zb)],col,line,w)}
-   face(0,1,0,H,k%2?'#fff':lit?'#f6f6f3':'#e1e6e6')
-   face(0,1,0,.28,lit?'#b9c1c2':'#929c9f','none')
-   const fc=faces[k],wwr=fc.wwr
+   const lit=(dv*c+du*s)/len>0,li=lit?0:1,nx=dv/len,ny=-du/len,p=(t,z)=>[x+t*du,y+t*dv,z],pf=(t,z,o)=>[x+t*du+o*nx,y+t*dv+o*ny,z]
+   const face=(t,u,za,zb,col,line=INK,w=.4)=>{out+=poly([p(t,za),p(u,za),p(u,zb),p(t,zb)],col,line,w)}
+   const fo=(t,u,za,zb,o,col,w=.4)=>{out+=poly([pf(t,za,o),pf(u,za,o),pf(u,zb,o),pf(t,zb,o)],col,INK,w)}
+   face(0,1,0,H,WC[li],INK,.55)
+   if(cls==='sal'){face(0,1,0,.7,lit?'#d4d9db':'#b7bfc2','none');const qw=.28/len;face(0,qw,0,H,BL[li],'none');face(1-qw,1,0,H,BL[li],'none')}
+   else face(0,1,0,.28,lit?'#b9c1c2':'#929c9f','none')
+   if(cls==='urb'){
+    for(let z=0,m=0;z<H-.4;z+=.42,m++){const w=(m%2?.5:.75)/len;face(0,w,z,Math.min(z+.42,H-.36),SC[li],INK,.25);face(1-w,1,z,Math.min(z+.42,H-.36),SC[li],INK,.25)}
+    fo(-.012,1.012,H-.36,H,.16,SC[li],.4)
+   }
+   const fc=faces[k],wwr=fc.wwr,door=fc.j===2
    for(let m=0;m<n;m++){
     const z=m*h
-    if(m)out+=path([p(0,z),p(1,z)],'#8d969b',.45)
+    if(m)out+=path([p(0,z),p(1,z)],'#9a9484',.4)
     if(wwr<.004)continue
-    const units=Math.max(1,Math.round(fc.units*len/fc.length)),wh=.55*h
-    const ww=Math.min(.8/units*len,wwr*len*h/wh/units)
+    const units=Math.max(1,Math.round(fc.units*len/fc.length)),nobre=cls==='urb'&&n>=3&&m===1
+    const wh=nobre?.8*h:cls==='urb'?.62*h:cls==='sal'?.45*h:.55*h
+    const ww=Math.max(.45,Math.min(.8/units*len,wwr*len*h/wh/units))
     for(let j=0;j<units;j++){
-     const t=(j+.5)/units-ww/len/2,u=(j+.5)/units+ww/len/2,i=Math.min(.05,ww/len/5)
-     face(t,u,z+.3*h,z+.3*h+wh,'#34434d','#243644')
-     face(t+i,u-i,z+.3*h+.03,z+.3*h+wh-.03,lit?'#c6d9e3':'#90aabb','none')
-     face(t-.01,u+.01,z+.3*h-.05,z+.3*h,'#fcfff5','#9aa5a0',.3)
+     const cx=(j+.5)/units,t=cx-ww/len/2,u=cx+ww/len/2
+     const isDoor=m===0&&door&&(cls==='urb'?j%2===0:j===Math.floor((units-1)/2))
+     if(isDoor){
+      const dw=Math.min(1.1,ww*1.1)/len,dh=Math.min(.78*h,2.3)
+      if(cls==='urb')face(cx-dw/2-.14/len,cx+dw/2+.14/len,0,dh+.14,SC[li],INK,.35)
+      else if(cls==='sal')face(cx-dw/2-.12/len,cx+dw/2+.12/len,0,dh+.1,BL[li],'none')
+      face(cx-dw/2,cx+dw/2,0,dh,lit?'#6d5f4f':'#554a3d',INK,.4)
+      continue
+     }
+     const zz=z+(nobre?.05*h:.12*h+.18*h),fw=(cls==='urb'?.14:cls==='sal'?.1:.07)/len
+     if(cls==='urb')face(t-fw,u+fw,zz-.1,zz+wh+.3,SC[li],INK,.35)
+     else if(cls==='sal')face(t-fw,u+fw,zz-.08,zz+wh+.18,BL[li],'none')
+     else face(t-fw,u+fw,zz-.05,zz+wh+.1,lit?'#fbfbf8':'#e9ebea',INK,.3)
+     face(t,u,zz,zz+wh,GL[li],INK,.45)
+     out+=path([p(cx,zz),p(cx,zz+wh)],INK,.3)
+     if(wh>1.3)out+=path([p(t,zz+wh*.62),p(u,zz+wh*.62)],INK,.3)
+     if(nobre){
+      const bt=t-.3/len,bu=u+.3/len
+      out+=poly([pf(bt,zz-.05,.4),pf(bu,zz-.05,.4),pf(bu,zz+.05,.4),pf(bt,zz+.05,.4)],SC[li],INK,.35)
+      const nb=Math.max(2,Math.round((bu-bt)*len/.3))
+      for(let q2=0;q2<=nb;q2++){const tt=bt+(bu-bt)*q2/nb;out+=path([pf(tt,zz+.05,.4),pf(tt,zz+.95,.4)],INK,.3)}
+      out+=path([pf(bt,zz+.95,.4),pf(bu,zz+.95,.4)],INK,.55)
+     }
     }
    }
   }
  }
  // Cobertura
- const Le=hu+bei,Fe=hv+bei,ze=H-bei*tn,rc=(f2)=>f2?'#d6d0c6':'#c3bdb2'
+ const Le=hu+bei,Fe=hv+bei,ze=H-bei*tn,rc=(f2)=>f2?'#cf9675':'#b87f60'
  if(!pitched){
   for(const q of rects)out+=poly([[q.u0,q.v0,H],[q.u1,q.v0,H],[q.u1,q.v1,H],[q.u0,q.v1,H]],'#fafbf9','#56665f',.7)
  }else{
-  const gableEnds=(Hh,mono)=>{for(const X of [-hu,hu])if(X*s>0)out+=poly(mono?[[X,-hv,H],[X,hv,H],[X,-hv,H+rise]]:[[X,-hv,H],[X,hv,H],[X,0,H+Hh]],'#fff','#34404a')}
+  const gableEnds=(Hh,mono)=>{for(const X of [-hu,hu])if(X*s>0)out+=poly(mono?[[X,-hv,H],[X,hv,H],[X,-hv,H+rise]]:[[X,-hv,H],[X,hv,H],[X,0,H+Hh]],WC[0],'#34404a')}
   const planes=[]
   if(N===1){
    const z=v=>H+(hv-v)*tn
@@ -1756,7 +1784,17 @@ function archHome27(a,env){
    if(!front(P))continue
    out+=poly(P,rc(P[0][1]<0||P[0][0]>0),'#263239',.65)
    const a0=P[0],a1=P[1],b0=P[3]
-   if(Math.abs(a0[1]-a1[1])<1e-6&&P.length===4){const seams=Math.ceil(2*Le/1.2);for(let m=1;m<seams;m++){const t=m/seams;out+=path([[a0[0]+(a1[0]-a0[0])*t,a0[1],a0[2]],[b0[0]+(P[2][0]-b0[0])*t,b0[1],b0[2]]],'#8d969b',.28)}}
+   if(Math.abs(a0[1]-a1[1])<1e-6&&P.length===4){const seams=Math.ceil(2*Le/1.2);for(let m=1;m<seams;m++){const t=m/seams;out+=path([[a0[0]+(a1[0]-a0[0])*t,a0[1],a0[2]],[b0[0]+(P[2][0]-b0[0])*t,b0[1],b0[2]]],'#8a5a42',.28)}}
+   if(cls==='urb'&&N>=2&&P.length===4&&Math.abs(P[0][1]-P[1][1])<1e-6){
+    const sg=P[0][1]<0?-1:1,U=Math.max(2,Math.min(5,Math.max(...faces.map(v=>v.units))||3)),stepJ=U>3?2:1,f0=.55
+    const z0=ze+f0*(H+rise-ze),v0=sg*Fe*(1-f0)
+    for(let j=0;j<U;j+=stepJ){const u0=-hu+(j+.5)/U*L
+     out+=poly([[u0-.45,v0,z0],[u0+.45,v0,z0],[u0+.45,v0,z0+.95],[u0-.45,v0,z0+.95]],WC[0],INK,.4)+poly([[u0-.28,v0,z0+.2],[u0+.28,v0,z0+.2],[u0+.28,v0,z0+.8],[u0-.28,v0,z0+.8]],GL[0],INK,.35)+poly([[u0-.62,v0,z0+.95],[u0+.62,v0,z0+.95],[u0,v0,z0+1.6]],rc(true),INK,.4)}
+   }
+  }
+  if(cls==='sal'&&N>=2){
+   const u0=N===2?-hu*.35:0,zb=H+rise-.25,zt=H+rise+1
+   out+=poly([[u0-.35,.3,zb],[u0+.35,.3,zb],[u0+.35,.3,zt],[u0-.35,.3,zt]],'#fbfaf6',INK,.4)+poly([[u0+.35,-.3,zb],[u0+.35,.3,zb],[u0+.35,.3,zt],[u0+.35,-.3,zt]],'#e1e3e0',INK,.4)+poly([[u0-.4,-.35,zt],[u0+.4,-.35,zt],[u0+.4,.35,zt],[u0-.4,.35,zt]],'#f2f1ec',INK,.4)
   }
  }
  const pos=pt([1.7,F+1.15,0])
