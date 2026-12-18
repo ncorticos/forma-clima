@@ -1654,44 +1654,7 @@ function archCompare27(){
 }
 function archReset27(){const k=arch27;sci27=false;archSet27(k);paint()}
 const paint27=paint;paint=function(){const q=paint27.apply(this,arguments);try{archCompare27()}catch(e){console.error(e)}return q}
-function archCotas27(a,env,f){
- const L=a.L,W=a.W,H=a.Z,n=Math.max(1,a.floors),h=H/n,pitched=env.rise>0&&a.id!==2,rise=pitched?env.rise:0,bei=pitched?env.bei:0,Nn=env.n
- const I='currentColor',A='#d6e8a0',G='#9aa5a9'
- const ln=(x1,y1,x2,y2,c=I,w=.5,d)=>'<line x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" stroke="'+c+'" stroke-width="'+w+'"'+(d?' stroke-dasharray="'+d+'"':'')+'/>'
- const tx=(x,y,tt,c=I,an='middle',fs=6.4,rot)=>'<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="'+an+'" font-size="'+fs+'" fill="'+c+'"'+(rot?' transform="rotate('+rot+' '+x.toFixed(1)+' '+y.toFixed(1)+')"':'')+'>'+tt+'</text>'
- const tick=(x,y)=>ln(x-2,y+2,x+2,y-2,I,.6)
- const dimH=(x1,x2,y,tt,c=I)=>ln(x1,y,x2,y,c,.5)+tick(x1,y)+tick(x2,y)+tx((x1+x2)/2,y-2.5,tt,c)
- const dimV=(x,y1,y2,tt,c=I,side=1)=>ln(x,y1,x,y2,c,.5)+tick(x,y1)+tick(x,y2)+tx(x+side*3.5,(y1+y2)/2+2.2,tt,c,side>0?'start':'end')
- // planta
- const s=Math.min(104/L,84/W),w=L*s,hh=W*s,cx=72,cy=88,x0=cx-w/2,y0=cy-hh/2
- let g=ln(x0,y0,x0+w,y0,I,1.1)+ln(x0+w,y0,x0+w,y0+hh,I,1.1)+ln(x0+w,y0+hh,x0,y0+hh,I,1.1)+ln(x0,y0+hh,x0,y0,I,1.1)
- if(Nn>=2&&pitched)g+=ln(x0,cy,x0+w,cy,G,.5,'3 2')
- g+=tx(cx,cy+11,f(L*W)+' m² · implantação',I,'middle',6.2)
- g+=ln(x0,y0,x0,y0-12,G,.35)+ln(x0+w,y0,x0+w,y0-12,G,.35)+dimH(x0,x0+w,y0-9,f(L)+' m',A)
- g+=ln(x0+w,y0,x0+w+16,y0,G,.35)+ln(x0+w,y0+hh,x0+w+16,y0+hh,G,.35)+dimV(x0+w+13,y0,y0+hh,f(W)+' m',A,1)
- // norte
- g+='<g transform="translate(18 24) rotate('+(-(a.angle-90))+')"><path d="M0 -12L-3.5 5L0 2.5L3.5 5Z" fill="'+I+'"/></g>'+tx(18,38,'N',I,'middle',6.4)
- g+=tx(cx,y0+hh+14,'eixo '+f(a.angle)+'° · fachada principal a '+f(a.az)+'°',G,'middle',5.8)+tx(cx,10,'Planta',G,'middle',6.4)
- // alçado de empena
- const s2=Math.min(78/W,116/(H+rise+.01)),bx=262,by=162,ww=W*s2,Z=z=>by-z*s2
- let e=ln(bx-24,by,bx+ww+24,by,I,1)
- e+=ln(bx,by,bx,Z(H),I,1)+ln(bx+ww,by,bx+ww,Z(H),I,1)
- for(let m=1;m<n;m++)e+=ln(bx,Z(m*h),bx+ww,Z(m*h),G,.4,'2 1.5')
- if(pitched){
-  const be=bei*s2,pa=Nn===1?[[bx-be,Z(H)],[bx+ww+be,Z(H+rise)]]:[[bx-be,Z(H-bei*Math.tan((env.r.slope||0)*rad))],[bx+ww/2,Z(H+rise)],[bx+ww+be,Z(H-bei*Math.tan((env.r.slope||0)*rad))]]
-  e+='<polyline points="'+pa.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'" fill="none" stroke="'+I+'" stroke-width="1.1" stroke-linejoin="round"/>'+ln(bx,Z(H),bx+ww,Z(H),I,.5)
-  const sl=env.r.slope||0,ax=Nn===1?bx:bx,ay=Z(H),r0=20
-  e+=ln(bx,ay,bx+r0+10,ay,A,.4,'1.5 1.5')+'<path d="M'+(bx+r0)+' '+ay+' A'+r0+' '+r0+' 0 0 0 '+(bx+r0*Math.cos(sl*rad)).toFixed(1)+' '+(ay-r0*Math.sin(sl*rad)).toFixed(1)+'" fill="none" stroke="'+A+'" stroke-width=".7"/>'+tx(bx+r0+4,ay-3,f(sl)+'°',A,'start',6.4)
-  e+=dimV(bx+ww+be+10,Z(H),Z(H+rise),f(rise)+' m',A,1)
- }else e+=ln(bx-2,Z(H),bx+ww+2,Z(H),I,1)
- // cotas verticais
- const xl=bx-18
- for(let m=0;m<n;m++)e+=dimV(xl,Z(m*h),Z((m+1)*h),f(h),G,-1)
- e+=dimV(xl-20,Z(0),Z(H),f(H)+' m',A,-1)
- if(pitched)e+=dimV(bx+ww+(bei*s2)+34,Z(0),Z(H+rise),f(H+rise)+' m',A,1)
- e+=dimH(bx,bx+ww,by+11,f(W)+' m',A)+tx(bx+ww/2-10,10,'Alçado de empena e cobertura',G,'middle',6.4)
- return '<svg viewBox="0 0 400 190" style="color:#dfe6dc;max-width:100%;margin:8px 0;border-radius:6px" role="img" aria-label="Planta e alçado cotados: implantação, altura e inclinação da cobertura"><rect width="400" height="190" fill="#11150f"/>'+g+e+'</svg>'
-}
+function info27(txt){return '<details style="display:inline-block;margin-left:8px;vertical-align:middle"><summary style="cursor:pointer;list-style:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0;width:20px;min-width:20px;height:20px;border:1px solid #7a858a;border-radius:50%;font-size:12px;font-style:italic;color:#7a858a" title="Notas">i</summary><span style="display:block;font-size:12.5px;line-height:1.45;color:#7a858a;max-width:62ch;margin:8px 0">'+txt+'</span></details>'}
 function archLit27(a,env,f){
  const r=a.arch,names=['N','E','S','O'],lat=Math.abs(latitude),aS=90-lat+23.44,aW=90-lat-23.44
  const P=((r[1]*0+1)*0)||(()=>{const h=a.Z/Math.max(1,a.floors);return (.55*h)/Math.tan(aS*rad)})()
@@ -1771,20 +1734,20 @@ function archNote27(a,env,f){
  const elev='<p class="summary25" style="margin-bottom:2px">Alçados · '+(a.arch[0])+' · '+({urb:'cantarias nos cunhais e molduras, cornija, sacadas com gradeamento no andar nobre, águas-furtadas',sal:'paredes caiadas, cunhais e caixilhos pintados, vãos pequenos de uma folha, chaminé, beiral duplo',gen:'caixilhos com peitoril, porta, beiral e cobertura'})[archCls27(a.archKey||'')]+'.</p>'+archElev27(a,env,f)
  const btn=(v,t)=>'<button type="button" onclick="archSci27('+v+')" style="margin-right:6px;padding:4px 9px;border:1px solid #9aa5a9;border-radius:4px;background:'+(sci===v?'#d6e8a0':'transparent')+';color:'+(sci===v?'#11150f':'inherit')+';font:inherit;cursor:pointer">'+t+'</button>'
  const src=env.cal?.city||'Lisboa'
- return '<div class="study25"><h3>Proporção e vãos · cruzamento com a literatura</h3><p class="summary25">'+btn(true,'Calibrado pela literatura')+btn(false,'Arquétipo popular')+'</p>'+ratio+
+ return '<div class="study25"><h3>Alçados</h3><p class="summary25">'+btn(true,'Calibrado pela literatura')+btn(false,'Arquétipo popular')+'</p>'+elev+'<details class="more27" style="margin-top:12px"><summary style="cursor:pointer;color:#9aa5a9">Mais detalhe e fontes</summary>'+ratio+
  '<p class="summary25">Proporção de planta · '+(sci?'popular 1:'+f(pr)+' → adotada 1:'+f(rr)+', mantendo a área de implantação e os pisos; eixo longo a '+f(a.angle)+'° (E–O), fachada principal a '+dir(a.az)+'. ':'arquétipo tal como foi construído, 1:'+f(pr)+'. ')+
  'Referência: Olgyay, <i>Design with Climate</i> (1963): forma alongada segundo E–O, ótimo 1:1,3 (clima seco) a 1:1,6 (temperado), limite de eficiência razoável 1:2,4. Tipologias propositadamente alongadas ficam até ao limite 1:2,4; só o que está abaixo da faixa sobe a 1:1,3. Valores lidos em fontes secundárias, a confirmar no livro; o 1:3 não é ótimo em nenhum clima temperado.</p>'+
- '<div style="display:flex;flex-wrap:wrap;gap:6px">'+archPlan27(a,env,f)+archSection27(a,env,f)+'</div>'+elev+
+ '<div style="display:flex;flex-wrap:wrap;gap:6px">'+archPlan27(a,env,f)+archSection27(a,env,f)+'</div>'+
  '<p class="summary25">Vãos · '+(sci?'a área total de vidro do arquétipo ('+f(100*env.pop.reduce((q,v,j)=>q+v*env.popLen[j],0)/(2*(env.popLen[0]+env.popLen[1])))+' % da fachada em média) fica na mesma, redistribuída segundo os ensaios EnergyPlus da app para '+src+', usados para todo o país (sul 3 : restantes 1, como no estudo de envolvente). ':'vãos do arquétipo, por fachada. ')+
- 'Eixo de menor exposição calculado para este local · '+f(a.optAngle)+'°. Orientação tradicional · fachada principal a '+f(a.arch[6])+'° ('+dir(a.arch[6])+'). Os modelos populares respondem também ao vento, à chuva, ao lote e ao uso: a calibração é uma leitura científica, não uma correção.</p></div>'
+ 'Eixo de menor exposição calculado para este local · '+f(a.optAngle)+'°. Orientação tradicional · fachada principal a '+f(a.arch[6])+'° ('+dir(a.arch[6])+'). Os modelos populares respondem também ao vento, à chuva, ao lote e ao uso: a calibração é uma leitura científica, não uma correção.</p>'+archLit27(a,env,f)+'</details></div>'
 }
 function archHome27(a,env){
  const r=a.arch,L=a.L,W=a.W,n=Math.max(1,a.floors),H=a.Z,h=H/n,hu=L/2,hv=W/2
  const th=env.r.slope,rise=env.rise,bei=env.bei,tn=Math.tan(th*rad),N=env.n,pitched=rise>0&&a.id!==2,faces=env.faces
  const theta=51*rad,c=Math.cos(theta),s=Math.sin(theta),top=H+(pitched?rise:0)
  const project=([u,v,z])=>{const p=u*c-v*s,q=u*s+v*c;return [p,.34202*q-.93969*(z-top/2)]}
- const E=hu+bei,F=hv+bei
- const corners=[-1,1].flatMap(p=>[-1,1].flatMap(q=>[0,top].map(z=>project([p*E,q*F,z]))))
+ const E=hu+bei,F=hv+bei,DM=Math.max(1.3,Math.max(L,W)*.09)
+ const corners=[-1,1].flatMap(p=>[-1,1].flatMap(q=>[0,top].map(z=>project([p*(E+DM*2.4),q*(F+(q>0?DM*2.4:0)),z]))))
  const lim=i=>[Math.min(...corners.map(p=>p[i])),Math.max(...corners.map(p=>p[i]))]
  const [left,right]=lim(0),[tp,bt]=lim(1),scale=Math.min(286/(right-left),188/(bt-tp))
  const pt=p=>{const [x,y]=project(p);return [(160+scale*(x-(left+right)/2)).toFixed(2),(113+scale*(y-(tp+bt)/2)).toFixed(2)]}
@@ -1889,6 +1852,18 @@ function archHome27(a,env){
    out+=poly([[u0-.35,.3,zb],[u0+.35,.3,zb],[u0+.35,.3,zt],[u0-.35,.3,zt]],'#fbfaf6',INK,.4)+poly([[u0+.35,-.3,zb],[u0+.35,.3,zb],[u0+.35,.3,zt],[u0+.35,-.3,zt]],'#e1e3e0',INK,.4)+poly([[u0-.4,-.35,zt],[u0+.4,-.35,zt],[u0+.4,.35,zt],[u0-.4,.35,zt]],'#f2f1ec',INK,.4)
   }
  }
+ // Cotas diretamente no modelo
+ const CK='#1f6f5b',fm=v=>(+v).toLocaleString('pt-PT',{maximumFractionDigits:2})+' m'
+ const tk=P=>{const [x,y]=pt(P);return '<path d="M'+(x-2.2)+' '+(+y+2.2)+'L'+(+x+2.2)+' '+(y-2.2)+'" stroke="'+CK+'" stroke-width=".8"/>'}
+ const tt=(P,txt,dx,dy,an)=>{const [x,y]=pt(P);return '<text x="'+(+x+dx)+'" y="'+(+y+dy)+'" text-anchor="'+an+'" font-size="8.6" font-weight="600" fill="'+CK+'" stroke="#f7f6f0" stroke-width="2.4" paint-order="stroke">'+txt+'</text>'}
+ const dim=(A,B,txt,dx,dy,an,ext)=>{let o=''
+  if(ext)o+=path(ext[0],CK,.4)+path(ext[1],CK,.4)
+  return o+path([A,B],CK,.9)+tk(A)+tk(B)+tt([(A[0]+B[0])/2,(A[1]+B[1])/2,(A[2]+B[2])/2],txt,dx,dy,an)}
+ const Dd=DM
+ out+=dim([-hu,hv+Dd,0],[hu,hv+Dd,0],fm(L),0,12,'middle',[[[-hu,hv,0],[-hu,hv+Dd*1.2,0]],[[hu,hv,0],[hu,hv+Dd*1.2,0]]])
+ out+=dim([hu+Dd,-hv,0],[hu+Dd,hv,0],fm(W),9,8,'start',[[[hu,-hv,0],[hu+Dd*1.2,-hv,0]],[[hu,hv,0],[hu+Dd*1.2,hv,0]]])
+ out+=dim([-hu-Dd*1.4,hv+Dd*1.4,0],[-hu-Dd*1.4,hv+Dd*1.4,H],fm(H),-8,3,'end',[[[-hu,hv,0],[-hu-Dd*1.6,hv+Dd*1.6,0]],[[-hu,hv,H],[-hu-Dd*1.6,hv+Dd*1.6,H]]])
+ if(pitched&&env.r.slope)out+=tt([hu,0,H+rise*.42],'↗ '+fm(env.r.slope).replace(' m','')+'°',5,0,'start')
  const pos=pt([1.7,F+1.15,0])
  const figure='<g transform="translate('+pos.join(' ')+') scale('+scale+')" fill="#203443" stroke="#203443" stroke-linecap="round"><ellipse rx=".67" ry=".12" opacity=".16" stroke="none"/><circle cy="-1.37" r=".105" stroke="none"/><path stroke-width=".14" d="M0 -1.17V-.72M-.12 -1.12L-.22 -.73M.12 -1.12L.22 -.73M0 -.73L-.12 -.07M0 -.73L.13 -.07" fill="none"/></g>'
  const north=theta-(a.angle-90)*rad
@@ -1985,12 +1960,12 @@ function formal24(a){
  const envelope=env&&!a.arch?{basis:(env.applied?'Mesma série e geometria':'Analogia')+' · '+env.r.city+' · eixo '+env.r.axis+'°',title:['Compromisso','Ganhos constantes','Uso diurno','Uso residencial'][use26],report:'Cargas sensíveis anuais em kWh/m². Ganhos constantes '+f(env.r.loads[0])+', uso diurno '+f(env.r.loads[1])+', uso residencial '+f(env.r.loads[2])+'.',sda:env.r.sda,solar:(env.faces.some(x=>x.depth)?env.faces.filter(x=>x.depth).map(x=>'Pala de '+f(x.depth)+' m a '+f(x.az)+'°').join(' · '):'Sem palas')+'. '+env.roof+' a '+env.r.slope+'°.'}:null
  const play=play23({envelope,name:plan,typ:['B','P','L','U','h','t'][a.id],length:a.L,width:a.W,height:a.Z,floors:a.floors,av:a.av,source:status,orientation,detail:families[a.id][2]+(env?' · '+env.roof+' a '+env.r.slope+'°. '+env.faces.map(v=>f(v.az)+'° · '+f(100*v.wwr)+' %'+(v.depth?' com pala de '+f(v.depth)+' m':'')).join(' / '):'')})
  host.innerHTML='<article><div class="top24"><div><small>'+status+'</small><h2>'+plan+'</h2></div>'+play+'</div>'+(arch27?archPicker27():'')+options26(a.arch?null:env)+
- '<div class="draft24 views" inert>'+home27(a,env)+compass(a)+'</div><div class="axis24">'+orientation+' · norte geográfico'+(a.arch?' · Desenho gerado a partir dos dados do arquétipo (Architecture Advisor 2): proporção, vãos por fachada e cobertura. Área e pisos são editáveis.':'')+'</div>'+
+ '<div class="draft24 views" inert>'+home27(a,env)+compass(a)+'</div><div class="axis24">'+(a.arch?'Eixo '+f(a.angle)+'° · fachada principal a '+f(a.az)+'°'+info27('Norte geográfico. '+(a.sci?'Proporção ajustada à faixa de Olgyay (popular 1:'+f(a.popRatio)+'). ':'Proporção e orientação do arquétipo. ')+'Eixo de menor exposição calculado para este local: '+f(a.optAngle)+'°. Desenho gerado a partir dos dados do arquétipo (Architecture Advisor 2). Área e pisos são editáveis.'):orientation+' · norte geográfico')+'</div>'+
  '<div class="cells24">'+cell('Implantação · '+f(floor)+' m²','1 ∶ '+f(a.r),f(a.L)+' × '+f(a.W)+' m'+(a.id?' · limites exteriores':''))+
  cell('Fator de forma · A/V',a.av.toFixed(3).replace('.',',')+' m⁻¹',a.floors+(a.floors===1?' piso':' pisos')+' · '+f(a.Z)+' m até ao teto')+
  cell('Vãos / fachada · WWR',env?f(env.wwr*100)+' %':'20 %',env?f(env.glass)+' m² de vidro · média ponderada':f(.2*walls)+' m² de vidro · hipótese')+
- cell('Cobertura',env?env.roof:'Plana',env?env.r.slope+'° · '+f(floor/Math.cos(env.r.slope*rad))+' m²'+(env.bei?' · beiral '+f(env.bei)+' m':''):f(floor)+' m² · hipótese')+'</div>'+(a.arch?archCotas27(a,env,f)+archLit27(a,env,f)+archNote27(a,env,f):section27(a,env,f)+diagram25(a,test,f))+
- '<p class="ground24">'+(a.arch?'Os resultados EnergyPlus desta app só valem para 600 m², um piso e 3 m. Para os arquétipos usa-se o índice simples de exposição (vidro de 20 % e fator solar 0,50 no cálculo); os vãos reais do arquétipo só entram no desenho e na tabela.'+(a.id===2?'Cobertura da planta em L desenhada plana. ':''):(archLoc27&&!arch27?'Fora de Portugal não há arquétipo do Architecture Advisor 2: mostra-se a geometria genérica. ':''))+' A porta, as caixilharias e a divisão dos vãos são ilustrativas. O cálculo utiliza a área de vidro por orientação. '+(a.id===1?'Pátio central de '+f(a.L/2)+' × '+f(a.W/2)+' m. ':a.id?families[a.id][2]+'. ':'')+'Implantação de referência ao nível do solo. O cálculo inicial da planta usa 20 % de vidro e cobertura plana. A seleção da envolvente é posterior.'+(a.rec?' Rácio selecionado entre sete valores para blocos, com eixos a 0° ou 90°. Pátios sem validação para seleção automática neste método.':'')+'</p></article>'
+ cell('Cobertura',env?env.roof:'Plana',env?env.r.slope+'° · '+f(floor/Math.cos(env.r.slope*rad))+' m²'+(env.bei?' · beiral '+f(env.bei)+' m':''):f(floor)+' m² · hipótese')+'</div>'+(a.arch?archNote27(a,env,f):section27(a,env,f)+diagram25(a,test,f))+
+ '<p class="ground24">'+(a.arch?'Estudo prévio sobre arquétipos populares.'+info27('Os resultados EnergyPlus desta app só valem para 600 m², um piso e 3 m. Para os arquétipos usa-se o índice simples de exposição (vidro de 20 % e fator solar 0,50 no cálculo); os vãos reais do arquétipo só entram no desenho e na tabela. '+(a.id===2?'Cobertura da planta em L desenhada plana. ':'')+'A porta, as caixilharias e a divisão dos vãos são ilustrativas. Implantação de referência ao nível do solo.'):(archLoc27&&!arch27?'Fora de Portugal não há arquétipo do Architecture Advisor 2: mostra-se a geometria genérica. ':'')+' A porta, as caixilharias e a divisão dos vãos são ilustrativas. O cálculo utiliza a área de vidro por orientação. '+(a.id===1?'Pátio central de '+f(a.L/2)+' × '+f(a.W/2)+' m. ':a.id?families[a.id][2]+'. ':'')+'Implantação de referência ao nível do solo. O cálculo inicial da planta usa 20 % de vidro e cobertura plana. A seleção da envolvente é posterior.'+(a.rec?' Rácio selecionado entre sete valores para blocos, com eixos a 0° ou 90°. Pátios sem validação para seleção automática neste método.':''))+'</p></article>'
  const auto=document.getElementById('compare24')
  if(variant11&&!auto.dataset.modified)auto.open=true
  if(!variant11){delete auto.dataset.modified;if(auto.dataset.place!==latitude+'/'+longitude)auto.open=false}
