@@ -1185,6 +1185,7 @@ function best11(id,floors){
  return best
 }
 function recommend11(){
+ archAuto27();if(arch27)return recommendArch27()
  const key=[latitude,longitude,area.value,level.value,mask.value,fixedFloors].join('/')
  if(key===refKey11&&series===savedSeries11)return
  refKey11=key;savedSeries11=series;annual11=climate11()
@@ -1228,6 +1229,7 @@ const lisbon26={"kg":"Csa","axis":90,"lat":38.7192,"city":"Lisboa","code":"11310
 let use26=0
 let match25=null
 function study25(a){
+ if(a.arch)return archEnv27(a)
  if(!match25||series!==match25.series||a.id!==0||Math.abs(latitude)===90)return null
  const {kg,d}=match25
  if(!envelope25[kg])return null
@@ -1437,107 +1439,155 @@ return function(){
 }
 })()
 
-// Casa ilustrativa inspirada na Villa Savoye (Le Corbusier, 1928-31): volume sobre pilotis, fita contínua de janelas,
-// cobertura-jardim com muro curvo do solário. Implantação, pisos, vãos por fachada, palas e tipo de cobertura vêm do estudo.
-function savoye27(a,env){
- const L=a.L,W=a.W,Z=a.Z,n=Math.max(1,a.floors||1),h=Z/n,P=3,slab=.3
- const faces=env?.faces??Array.from({length:4},()=>({wwr:.2,depth:0}))
- const pitched=!!(env&&env.rise>0),g=!!env?.g,rise=pitched?env.rise:0,down=env?.down??0
- const Ht=P+Z,top=Ht+(pitched?rise:2.5)
- const theta=51*rad,c=Math.cos(theta),s=Math.sin(theta)
+// ===== Arquitetura popular portuguesa (Architecture Advisor 2): dados e desenho =====
+// k:[nome,L,D,pisos,pé-direito,forma,rotação da fachada principal,águas,inclinação,beiral,[wwr N,E,S,W],[vãos N,E,S,W],[[local,distrito,lat,lon]]]
+const ARQ27={"md-santana":["Casa de colmo de Santana",7.0,4.5,1,2.0,"rect",180.0,2,60.0,0.3,[0.02,0.16,0.02,0.04],[1,3,1,1],[["Santana","Madeira",32.805,-16.882]]],"md-redonda":["Casa redonda de São Jorge",6.0,5.5,1,2.0,"rect",180.0,3,50.0,0.3,[0.02,0.04,0.12,0.02],[1,1,2,1],[["Santana","Madeira",32.828,-16.905]]],"md-camacha":["Casa de colmo em alvenaria das terras altas (Camacha)",6.0,4.0,1,2.0,"rect",180.0,3,40.0,0.3,[0.02,0.02,0.12,0.04],[1,1,2,1],[["Santa Cruz","Madeira",32.68,-16.845]]],"md-elementar":["Casa elementar térrea da costa sul",7.0,4.5,1,2.2,"rect",170.0,3,20.0,0.3,[0.02,0.02,0.16,0.03],[1,1,3,1],[["Santa Cruz","Madeira",32.652,-16.84]]],"md-doispisos":["Casa elementar de dois pisos dos lombos",7.0,5.0,2,2.2,"rect",160.0,3,25.0,0.6,[0.02,0.05,0.1,0.02],[1,1,2,1],[["Calheta","Madeira",32.755,-17.205]]],"md-curral":["Casa elementar de duas águas do Curral das Freiras",6.0,4.0,2,2.2,"rect",180.0,2,35.0,0.3,[0.02,0.06,0.08,0.02],[1,1,2,1],[["Câmara de Lobos","Madeira",32.72,-16.968]]],"md-salao":["Casa de salão do Porto Santo",8.0,4.0,1,2.4,"L",180.0,2,15.0,0.15,[0.02,0.03,0.12,0.02],[1,1,2,1],[["Porto Santo","Madeira",33.06,-16.335]]],"az-abarracada":["Casa abarracada de São Miguel",6.0,4.0,1,2.2,"rect",180.0,2,45.0,0.15,[0.05,0.02,0.14,0.02],[1,1,3,1],[["Ponta Delgada","Açores",37.89,-25.82]]],"az-empenafachada":["Casa de empena-fachada das Sete Cidades",6.0,8.0,1,2.4,"rect",180.0,2,35.0,0.1,[0.02,0.03,0.16,0.02],[1,1,3,1],[["Ponta Delgada","Açores",37.862,-25.795]]],"az-integrada":["Casa integrada do oriente de São Miguel",7.0,7.0,1,2.4,"rect",180.0,2,30.0,0.1,[0.05,0.02,0.14,0.02],[1,1,3,1],[["Nordeste","Açores",37.83,-25.145]]],"az-mariense":["Casa mariense de Santa Maria",7.0,4.5,1,2.4,"rect",180.0,3,25.0,0.1,[0.02,0.02,0.15,0.02],[1,1,3,1],[["Vila do Porto","Açores",36.985,-25.085]]],"az-terceira":["Casa rural da Terceira (Doze Ribeiras, Ramo Grande)",9.0,5.0,1,2.6,"rect",180.0,2,30.0,0.15,[0.02,0.02,0.15,0.02],[1,1,4,1],[["Angra do Heroísmo","Açores",38.7,-27.33]]],"az-pico":["Casa picarota do Pico",8.0,5.0,2,2.4,"rect",180.0,2,32.0,0.0,[0.02,0.04,0.1,0.02],[1,1,3,1],[["Lajes do Pico","Açores",38.395,-28.255]]],"az-linear":["Casa linear do grupo central",10.0,4.5,1,2.4,"rect",180.0,2,30.0,0.1,[0.02,0.02,0.14,0.02],[1,1,4,1],[["Velas","Açores",38.68,-28.205]]],"az-flores":["Casa mais antiga das Flores",8.0,4.5,1,2.2,"rect",180.0,2,30.0,0.05,[0.02,0.02,0.13,0.02],[1,1,3,1],[["Lajes das Flores","Açores",39.43,-31.255]]],"pt-minho":["Casa de lavoura minhota da ribeira",10.0,7.0,2,2.6,"rect",180.0,3,28.0,0.4,[0.03,0.02,0.1,0.02],[1,1,3,1],[["Ponte de Lima","Viana do Castelo",41.767,-8.583],["Barcelos","Braga",41.532,-8.615],["Santo Tirso","Porto",41.343,-8.478]]],"pt-castro":["Casa de montanha do Minho (Castro Laboreiro, Peneda)",8.0,6.0,2,2.4,"rect",180.0,2,35.0,0.2,[0.02,0.02,0.06,0.02],[1,1,2,1],[["Melgaço","Viana do Castelo",42.03,-8.157],["Terras de Bouro","Braga",41.76,-8.19]]],"pt-tmontes":["Casa transmontana (Terra Fria, Barroso)",7.0,6.0,2,2.4,"rect",180.0,2,32.0,0.25,[0.02,0.02,0.07,0.02],[1,1,2,1],[["Bragança","Bragança",41.806,-6.757],["Montalegre","Vila Real",41.825,-7.79]]],"pt-beira":["Casa serrana da Beira (Gardunha, Estrela, aldeias do xisto)",8.0,6.0,2,2.4,"rect",140.0,2,32.0,0.25,[0.02,0.02,0.08,0.02],[1,1,2,1],[["Fundão","Castelo Branco",40.14,-7.5],["Sabugal","Guarda",40.351,-7.09],["Arganil","Coimbra",40.218,-8.054]]],"pt-gandara":["Casa gandaresa",13.0,10.0,1,2.6,"rect",180.0,2,28.0,0.25,[0.02,0.02,0.14,0.02],[1,1,5,1],[["Vagos","Aveiro",40.555,-8.685],["Mira","Coimbra",40.428,-8.737]]],"pt-murtosa":["Casa de alpendre da Murtosa",10.0,7.0,1,2.6,"rect",180.0,3,25.0,0.3,[0.03,0.02,0.1,0.01],[1,1,3,1],[["Murtosa","Aveiro",40.737,-8.64]]],"pt-tocha":["Casa da Tocha (Gândara, com sobrado)",9.0,6.0,2,2.4,"rect",180.0,2,26.0,0.3,[0.01,0.01,0.09,0.01],[1,1,5,1],[["Cantanhede","Coimbra",40.32,-8.73],["Vagos","Aveiro",40.47,-8.7]]],"pt-sico":["Casa das aldeias de calcário de Sicó",8.0,6.0,2,2.5,"rect",180.0,2,28.0,0.3,[0.01,0.03,0.06,0.01],[1,1,2,1],[["Penela","Coimbra",40.03,-8.39],["Ansião","Leiria",39.91,-8.435]]],"pt-lousa":["Casa de xisto da Serra da Lousã (Gondramaz, Talasnal)",7.0,6.0,2,2.3,"rect",90.0,2,28.0,0.25,[0.01,0.01,0.05,0.01],[1,1,2,1],[["Lousã","Coimbra",40.095,-8.215]]],"pt-xisto-zezere":["Casa de xisto e calhau rolado (Zêzere, Tejo-Ocreza)",8.0,6.0,2,2.4,"rect",180.0,2,26.0,0.25,[0.01,0.01,0.06,0.01],[1,1,3,1],[["Fundão","Castelo Branco",40.01,-7.82]]],"pt-monsanto":["Casa de granito de Monsanto, entre os penedos",6.0,5.0,2,2.3,"rect",180.0,2,28.0,0.2,[0.01,0.01,0.05,0.01],[1,1,2,1],[["Idanha-a-Nova","Castelo Branco",40.039,-7.114]]],"pt-saloia-elementar":["Casa saloia elementar (um corpo, uma porta)",5.0,5.0,1,2.5,"rect",180.0,2,24.0,0.3,[0.0,0.0,0.05,0.0],[1,1,1,1],[["Mafra","Lisboa",38.937,-9.327]]],"pt-saloia-corrida":["Casa saloia de dois pisos corridos",11.0,6.0,2,2.6,"rect",180.0,3,24.0,0.3,[0.03,0.01,0.1,0.01],[1,1,4,1],[["Sintra","Lisboa",38.8,-9.38]]],"pt-beira-alta":["Casa beirã de granito com balcão e alpendre (Tipo A)",8.0,6.0,2,2.5,"rect",180.0,2,28.0,0.35,[0.01,0.02,0.06,0.01],[1,1,2,1],[["Viseu","Viseu",40.657,-7.913],["Trancoso","Guarda",40.779,-7.349]]],"pt-raia-c":["Casa térrea raiana de granito (Tipo C, a norte de Vilar Formoso)",11.0,7.0,1,2.6,"rect",180.0,2,26.0,0.3,[0.01,0.03,0.07,0.01],[1,1,3,1],[["Almeida","Guarda",40.726,-6.906]]],"pt-lajes":["Casa de lajes de granito da Raia (Tipo E — Nave de Haver, Malhada Sorda)",9.0,6.0,2,2.5,"rect",180.0,2,24.0,0.3,[0.01,0.01,0.06,0.01],[1,1,2,1],[["Almeida","Guarda",40.53,-6.89]]],"pt-estrela-xisto":["Casa de xisto de encosta da Estrela (Vasco Esteves de Cima, Casal do Rei)",7.0,6.0,3,2.3,"rect",180.0,1,20.0,0.2,[0.01,0.01,0.05,0.01],[1,1,2,1],[["Seia","Guarda",40.33,-7.77],["Arganil","Coimbra",40.18,-7.9]]],"pt-monte-gordo":["Cabana de colmo dos pescadores de Monte Gordo",6.0,4.0,1,2.2,"rect",180.0,2,40.0,0.3,[0.0,0.0,0.04,0.0],[1,1,1,1],[["Vila Real de Santo António","Faro",37.18,-7.45]]],"pt-carrasqueira":["Cabana de colmo da Carrasqueira (estuário do Sado, Comporta)",6.0,4.0,1,2.2,"rect",180.0,2,45.0,0.3,[0.0,0.0,0.05,0.0],[1,1,2,1],[["Alcácer do Sal","Setúbal",38.4,-8.77]]],"pt-povoa":["Casa de pescadores da Póvoa de Varzim",5.5,11.0,1,2.2,"rect",180.0,2,24.0,0.25,[0.08,0.0,0.12,0.0],[1,1,2,1],[["Póvoa de Varzim","Porto",41.38,-8.762]]],"pt-meia-casa":["Meia-casa dos pescadores de Caminha",3.5,10.0,1,2.4,"rect",180.0,1,18.0,0.2,[0.06,0.0,0.12,0.0],[1,1,2,1],[["Caminha","Viana do Castelo",41.875,-8.84]]],"pt-tavira":["Casa de Tavira de telhados de tesoura — de origem erudita",10.0,5.0,1,3.0,"rect",180.0,3,42.0,0.15,[0.04,0.01,0.14,0.01],[1,1,3,1],[["Tavira","Faro",37.127,-7.649]]],"pt-casa-judeus":["«Casa dos judeus» da Beira (duas portas, oficina e habitação)",5.0,8.0,2,2.6,"rect",180.0,2,26.0,0.25,[0.01,0.0,0.1,0.0],[1,1,3,1],[["Trancoso","Guarda",40.779,-7.349],["Belmonte","Castelo Branco",40.359,-7.349],["Castelo de Vide","Portalegre",39.416,-7.456]]],"pt-moinho-vento":["Moinho de vento de torre fixa",6.0,6.0,2,2.0,"rect",180.0,3,40.0,0.1,[0.0,0.02,0.05,0.02],[1,1,1,1],[["Viana do Castelo","Viana do Castelo",41.75,-8.87],["Penacova","Coimbra",40.27,-8.28],["Ourém","Leiria",39.65,-8.58],["Mafra","Lisboa",38.94,-9.33],["Silves","Faro",37.19,-8.44]]],"pt-moinho-rodizio":["Moinho de água de rodízio",5.0,4.0,1,2.4,"rect",180.0,2,22.0,0.2,[0.0,0.0,0.08,0.0],[1,1,2,1],[["Castro Daire","Viseu",40.9,-7.93],["Arouca","Aveiro",40.93,-8.25],["Castelo Branco","Castelo Branco",39.82,-7.49],["Carrazeda de Ansiães","Bragança",41.24,-7.31]]],"az-moinho":["Moinho de água açoriano com casa do moleiro (Ribeira Grande)",8.0,5.0,2,2.5,"rect",180.0,2,25.0,0.25,[0.01,0.03,0.08,0.0],[1,1,3,1],[["Ribeira Grande","Açores",37.82,-25.52]]],"pt-saloia":["Casa saloia (de um só piso)",9.0,5.0,1,2.6,"rect",180.0,2,25.0,0.3,[0.02,0.02,0.08,0.02],[1,1,2,1],[["Sintra","Lisboa",38.8,-9.38]]],"pt-torreada":["Casa saloia torreada",6.0,6.0,2,2.6,"rect",180.0,3,28.0,0.3,[0.02,0.04,0.08,0.02],[1,1,2,1],[["Loures","Lisboa",38.83,-9.17]]],"pt-alentejo":["Casa térrea do monte alentejano (taipa)",14.0,5.5,1,2.5,"rect",45.0,2,26.0,0.35,[0.02,0.02,0.06,0.02],[1,1,3,1],[["Évora","Évora",38.571,-7.909],["Beja","Beja",38.015,-7.863],["Avis","Portalegre",39.05,-7.89]]],"pt-alg-taipa":["Casa rural algarvia — a «casa rural pura» (taipa, pedra ou tijolo)",8.0,5.5,1,2.4,"rect",180.0,2,14.0,0.25,[0.02,0.02,0.07,0.02],[1,1,2,1],[["Aljezur","Faro",37.317,-8.803]]],"pt-alg-acoteia":["Casa algarvia de platibanda e açoteia — tipo tardio, de transição (c. 1875–1930)",8.0,8.0,1,2.8,"rect",180.0,1,15.0,0.1,[0.02,0.02,0.12,0.02],[1,1,3,1],[["Loulé","Faro",37.14,-8.02]]],"pt-alg-serra":["Casa serrana do Caldeirão — células de uma água",7.0,4.5,1,2.2,"rect",180.0,1,16.0,0.15,[0.02,0.02,0.06,0.02],[1,1,1,1],[["Alcoutim","Faro",37.47,-7.47]]],"pt-ribatejo":["Casa ribatejana",11.0,4.5,1,2.4,"rect",180.0,2,20.0,0.2,[0.02,0.02,0.2,0.02],[1,1,6,1],[["Almeirim","Santarém",39.21,-8.63]]],"pt-setubal":["Casa da península de Setúbal",12.0,5.0,1,2.3,"L",180.0,2,20.0,0.25,[0.02,0.02,0.03,0.02],[1,1,1,1],[["Sesimbra","Setúbal",38.444,-9.1]]],"pt-avieiro":["Casa avieira em palafita (Tejo)",7.0,4.0,1,2.4,"rect",180.0,2,25.0,0.3,[0.02,0.02,0.12,0.02],[1,1,3,1],[["Cartaxo","Santarém",39.16,-8.79],["Azambuja","Lisboa",39.07,-8.87]]],"pt-avieiro-alv":["Casa avieira com parte em alvenaria (Tejo)",7.0,4.0,1,2.4,"rect",180.0,2,25.0,0.3,[0.02,0.02,0.12,0.02],[1,1,3,1],[["Cartaxo","Santarém",39.16,-8.79]]],"pt-palheiro":["Casa de madeira do litoral (palheiro)",8.0,5.0,1,2.4,"rect",180.0,2,28.0,0.3,[0.02,0.04,0.12,0.02],[1,1,3,1],[["Ílhavo","Aveiro",40.6,-8.75],["Mira","Coimbra",40.43,-8.8],["Marinha Grande","Leiria",39.87,-8.97]]],"pt-costa-nova":["Palheiro da Costa Nova (Ílhavo, Aveiro)",7.0,9.0,1,2.6,"rect",90.0,2,30.0,0.3,[0.05,0.04,0.12,0.02],[1,2,3,1],[["Ílhavo","Aveiro",40.613,-8.752]]],"pt-alpendrada":["Casa alpendrada (Leiria)",10.0,5.0,1,2.6,"rect",180.0,2,25.0,0.3,[0.05,0.02,0.12,0.02],[1,1,3,1],[["Leiria","Leiria",39.744,-8.807]]],"pt-povoado":["Casa urbana alentejana — linear, de dois pisos (A1c)",6.0,10.0,2,2.6,"rect",180.0,2,26.0,0.35,[0.05,0.02,0.06,0.02],[1,1,1,1],[["Estremoz","Évora",38.843,-7.587],["Serpa","Beja",37.944,-7.598],["Castelo de Vide","Portalegre",39.416,-7.456]]],"pt-alg-pescadores":["Casa de pescadores algarvia (Olhão, Fuzeta)",5.5,11.0,1,3.0,"rect",180.0,0,0.0,0.0,[0.02,0.02,0.25,0.02],[1,1,3,1],[["Olhão","Faro",37.026,-7.841]]],"pt-rib-vila":["Casa térrea de aldeia do Ribatejo (Bairro)",14.0,7.0,1,2.8,"rect",180.0,2,28.0,0.3,[0.04,0.02,0.28,0.02],[1,1,6,1],[["Torres Novas","Santarém",39.48,-8.54]]],"pt-ale-a1a":["Casa urbana alentejana — linear, térrea (A1a)",6.0,10.0,1,2.8,"rect",180.0,2,26.0,0.35,[0.05,0.02,0.08,0.02],[1,1,2,1],[["Moura","Beja",38.14,-7.449]]],"pt-ale-c1":["Casa urbana alentejana — frente larga, duas câmaras a tardoz (C1)",8.0,7.0,1,2.8,"rect",180.0,2,26.0,0.35,[0.04,0.02,0.07,0.02],[1,1,2,1],[["Serpa","Beja",37.944,-7.598],["Arronches","Portalegre",39.12,-7.29]]],"pt-ale-b2":["Casa urbana alentejana — curta, ao longo da rua (B2)",9.0,4.5,1,2.8,"rect",180.0,2,26.0,0.35,[0.02,0.02,0.1,0.02],[1,1,3,1],[["Moura","Beja",38.14,-7.449],["Borba","Évora",38.806,-7.456]]],"pt-ale-d":["Casa urbana abastada alentejana (D)",12.0,14.0,2,3.0,"rect",180.0,3,24.0,0.35,[0.06,0.02,0.12,0.02],[1,1,4,1],[["Estremoz","Évora",38.843,-7.587],["Serpa","Beja",37.944,-7.598]]],"pt-monte-patio":["Monte alentejano de pátio (monte fechado)",20.0,14.0,1,2.6,"rect",180.0,2,26.0,0.35,[0.02,0.02,0.03,0.02],[1,1,1,1],[["Moura","Beja",38.2,-7.4],["Reguengos de Monsaraz","Évora",38.42,-7.53]]],"pt-pinhal":["Casa de aldeia do Pinhal Interior (Lousã, Miranda do Corvo)",8.0,6.0,2,2.4,"rect",160.0,2,30.0,0.3,[0.02,0.03,0.08,0.02],[1,1,2,1],[["Miranda do Corvo","Coimbra",40.093,-8.333],["Vila de Rei","Castelo Branco",39.675,-8.15]]],"pt-candeeiros":["Casa calcária das Serras de Aire e Candeeiros",9.0,6.0,1,2.5,"rect",150.0,2,24.0,0.35,[0.0,0.03,0.08,0.01],[1,1,3,1],[["Porto de Mós","Leiria",39.54,-8.7],["Alcanena","Santarém",39.46,-8.67]]],"pt-alcobaca":["Casa rural simétrica de Alcobaça (anos 1950–60)",9.0,6.5,1,2.8,"rect",180.0,2,28.0,0.3,[0.06,0.04,0.12,0.04],[2,1,3,1],[["Alcobaça","Leiria",39.552,-8.977]]],"pt-freita":["Casa serrana da Freita (Arouca — xisto e lousa)",6.0,6.0,2,2.3,"rect",200.0,2,22.0,0.15,[0.01,0.01,0.05,0.03],[1,1,2,1],[["Arouca","Aveiro",40.88,-8.22]]],"pt-montemuro":["Casa colmada do Montemuro (Vale de Papas, Gralheira)",8.0,5.5,2,2.3,"rect",180.0,2,42.0,0.3,[0.01,0.01,0.1,0.01],[1,1,5,1],[["Cinfães","Viseu",40.99,-8.0]]],"pt-beira-campo":["Casa do Campo da Beira Baixa (Malpica do Tejo, Zebreira)",9.0,6.0,2,2.4,"rect",180.0,2,26.0,0.2,[0.02,0.02,0.06,0.02],[1,1,3,1],[["Idanha-a-Nova","Castelo Branco",39.92,-7.24]]],"pt-paul":["Casa do Paúl (três pisos, varanda de pau)",7.0,6.0,3,2.4,"rect",180.0,2,30.0,0.3,[0.02,0.02,0.08,0.02],[1,1,2,1],[["Covilhã","Castelo Branco",40.21,-7.62]]],"pt-alg-trave":["Casa de trave da serra do Caldeirão",7.0,4.0,1,2.2,"rect",180.0,2,30.0,0.15,[0.02,0.02,0.06,0.02],[1,1,1,1],[["Tavira","Faro",37.33,-7.82]]],"pt-alg-central":["Casa do Algarve Central de telhado e açoteia (cobertura mista)",12.0,6.0,1,3.0,"rect",180.0,2,24.0,0.2,[0.03,0.0,0.12,0.0],[1,1,4,1],[["Albufeira","Faro",37.089,-8.25]]],"pt-alg-monchique":["Casa da encosta noroeste de Monchique (alvenaria de foiaíte)",9.0,6.0,2,2.5,"rect",180.0,2,24.0,0.25,[0.01,0.01,0.08,0.01],[1,1,3,1],[["Monchique","Faro",37.317,-8.555]]],"pt-nora":["Nora de alcatruzes — poço com engenho de tracção animal",7.0,7.0,1,2.0,"rect",180.0,0,0.0,0.0,[0.0,0.0,0.1,0.0],[1,1,1,1],[["Beja","Beja",38.015,-7.863],["Loulé","Faro",37.14,-8.02]]],"pt-chafurdao":["Chafurdão — abrigo circular de pedra seca em falsa cúpula",5.0,5.0,1,2.5,"rect",180.0,3,45.0,0.0,[0.0,0.06,0.0,0.0],[1,1,1,1],[["Marvão","Portalegre",39.394,-7.377]]],"pt-malhada":["Malhada de porcos — o complexo suinícola da Beira Baixa",24.0,6.6,1,2.0,"rect",180.0,2,20.0,0.2,[0.0,0.0,0.1,0.05],[1,1,6,1],[["Idanha-a-Nova","Castelo Branco",40.04,-7.02]]],"pt-choca":["Casa circular de pastor, de xisto e colmo",4.5,4.5,1,2.0,"rect",180.0,3,50.0,0.3,[0.0,0.0,0.06,0.0],[1,1,1,1],[["Alcoutim","Faro",37.44,-7.77],["Mértola","Beja",37.64,-7.66]]],"pt-espigueiro":["Espigueiro — o celeiro elevado do milho",6.0,1.2,1,2.0,"rect",180.0,2,30.0,0.2,[0.3,0.2,0.3,0.0],[1,1,1,1],[["Arcos de Valdevez","Viana do Castelo",41.876,-8.264],["Terras de Bouro","Braga",41.76,-8.19],["Montalegre","Vila Real",41.825,-7.79],["Arouca","Aveiro",40.93,-8.25],["Cinfães","Viseu",41.0,-8.05]]],"pt-barroso-redonda":["Casa redonda e quadrada de colmo do Barroso",6.0,6.0,1,2.2,"rect",180.0,3,45.0,0.4,[0.0,0.02,0.05,0.0],[1,1,1,1],[["Boticas","Vila Real",41.69,-7.67]]],"pt-mondego-alpendre":["Casa do Mondego de escada exterior e patamar alpendrado",10.0,7.0,2,2.7,"rect",180.0,3,26.0,0.4,[0.02,0.03,0.1,0.01],[1,1,3,1],[["Montemor-o-Velho","Coimbra",40.17,-8.68]]],"pt-porto-arredores":["Casa de casal dos arredores do Porto (Aldoar, Nevogilde) — escadaria e patim alpendrado",9.0,6.5,2,2.4,"rect",135.0,3,26.0,0.4,[0.06,0.06,0.14,0.04],[1,1,3,1],[["Matosinhos","Porto",41.18,-8.69]]],"pt-tm-alpendrada":["Casa alpendrada transmontana (varanda recolhida)",10.0,7.0,2,2.6,"rect",180.0,2,22.0,0.35,[0.01,0.02,0.1,0.01],[1,1,3,1],[["Vila Real","Vila Real",41.3,-7.74],["Freixo de Espada à Cinta","Bragança",41.09,-6.807]]],"pt-sado-taipa":["Casa do Vale do Sado, de taipa com contrafortes",14.0,5.5,1,2.8,"rect",180.0,2,22.0,0.25,[0.01,0.0,0.07,0.0],[1,1,4,1],[["Alcácer do Sal","Setúbal",38.372,-8.513]]],"az-corvo":["Casa complexa do Corvo (dois pisos, cozinha no térreo)",8.0,6.0,2,2.5,"rect",180.0,2,28.0,0.25,[0.01,0.05,0.12,0.0],[1,1,3,1],[["Corvo","Açores",39.672,-31.113]]],"az-imperio":["Império do Espírito Santo — a pequena capela do culto popular",5.0,5.0,1,3.2,"rect",180.0,2,25.0,0.2,[0.0,0.06,0.25,0.06],[1,1,3,1],[["Angra do Heroísmo","Açores",38.66,-27.23]]],"pt-forno-comum":["Forno comunitário (forno do povo)",5.0,4.5,1,2.2,"rect",180.0,2,24.0,0.2,[0.0,0.0,0.05,0.0],[1,1,1,1],[["Bragança","Bragança",41.94,-6.61],["Montalegre","Vila Real",41.825,-7.79],["Melgaço","Viana do Castelo",42.03,-8.157],["Terras de Bouro","Braga",41.76,-8.19],["Idanha-a-Nova","Castelo Branco",40.04,-7.02]]],"pt-cardenha":["Cardenha — o abrigo de verão das brandas",5.0,4.0,1,2.0,"rect",180.0,2,24.0,0.15,[0.0,0.0,0.05,0.0],[1,1,1,1],[["Melgaço","Viana do Castelo",42.03,-8.157]]],"pt-eira":["Eira — o terreiro de malhar",10.0,10.0,1,2.0,"rect",180.0,0,0.0,0.0,[0.0,0.0,0.0,0.0],[1,1,1,1],[["Arcos de Valdevez","Viana do Castelo",41.876,-8.264],["Terras de Bouro","Braga",41.76,-8.19],["Montalegre","Vila Real",41.825,-7.79],["Cinfães","Viseu",41.0,-8.05],["Arouca","Aveiro",40.93,-8.25]]],"pt-pombal":["Pombal — o pombal transmontano",5.0,5.0,1,2.8,"rect",180.0,1,15.0,0.2,[0.0,0.0,0.02,0.0],[1,1,1,1],[["Vimioso","Bragança",41.585,-6.53],["Montalegre","Vila Real",41.825,-7.79]]],"pt-lagar":["Lagar de azeite",14.0,7.0,1,3.2,"rect",180.0,2,22.0,0.3,[0.0,0.01,0.05,0.0],[1,1,2,1],[["Mirandela","Bragança",41.487,-7.182],["Vila Real","Vila Real",41.3,-7.74],["Penafiel","Porto",41.21,-8.28],["Vila Nova de Foz Côa","Guarda",41.08,-7.14],["Castelo Branco","Castelo Branco",39.82,-7.49],["Évora","Évora",38.571,-7.909],["Portalegre","Portalegre",39.29,-7.43]]],"pt-alfarroba":["Armazém algarvio de alfarroba, figo e amêndoa (com açoteia)",10.0,5.0,1,3.0,"rect",180.0,0,0.0,0.0,[0.0,0.01,0.06,0.0],[1,1,1,1],[["Loulé","Faro",37.14,-8.02]]],"pt-cortelho":["Cortelho — a pocilga junto à casa",3.0,2.5,1,1.6,"rect",180.0,1,15.0,0.15,[0.0,0.0,0.05,0.0],[1,1,1,1],[["Ponte de Lima","Viana do Castelo",41.767,-8.583],["Barcelos","Braga",41.532,-8.615],["Montalegre","Vila Real",41.825,-7.79],["Bragança","Bragança",41.806,-6.757],["Viseu","Viseu",40.657,-7.913],["Trancoso","Guarda",40.779,-7.349]]],"pt-salina":["Armazém de sal da salina",12.0,5.0,1,2.4,"rect",180.0,2,20.0,0.3,[0.0,0.0,0.06,0.0],[1,1,1,1],[["Aveiro","Aveiro",40.64,-8.65],["Setúbal","Setúbal",38.52,-8.89],["Vila Franca de Xira","Lisboa",38.95,-8.99],["Castro Marim","Faro",37.22,-7.44]]],"pt-cercal":["Casa das serras de Grândola e do Cercal, voltada a nascente",12.0,5.0,1,2.6,"rect",90.0,2,22.0,0.25,[0.01,0.0,0.08,0.0],[1,1,4,1],[["Santiago do Cacém","Setúbal",37.8,-8.67]]],"az-cisterna":["Cisterna açoriana (Pico, Faial, Santa Maria)",4.0,3.5,1,1.8,"rect",180.0,0,0.0,0.0,[0.0,0.0,0.03,0.0],[1,1,1,1],[["Madalena","Açores",38.535,-28.525]]],"az-atafona":["Atafona — o moinho de tração animal",5.0,5.0,1,2.4,"rect",180.0,3,28.0,0.2,[0.0,0.0,0.05,0.0],[1,1,1,1],[["Madalena","Açores",38.535,-28.525]]],"pt-forno-cal":["Forno de cal",5.0,5.0,1,3.0,"rect",180.0,0,0.0,0.0,[0.0,0.0,0.03,0.0],[1,1,1,1],[["Porto de Mós","Leiria",39.54,-8.7],["Alcanena","Santarém",39.46,-8.67],["Mafra","Lisboa",38.94,-9.33],["Loulé","Faro",37.14,-8.02],["Praia da Vitória","Açores",38.73,-27.07]]],"pt-moinho-guadiana":["Moinho do Guadiana — maciço, abobadado, feito para ser submerso",7.0,4.0,1,2.4,"rect",180.0,0,0.0,0.0,[0.0,0.0,0.02,0.0],[1,1,1,1],[["Mértola","Beja",37.64,-7.66],["Alcoutim","Faro",37.47,-7.47]]],"pt-maia-b":["Casa da Maia do tipo B — andar em L, escadaria e patamar alpendrado",10.0,7.0,2,2.5,"L",180.0,3,26.0,0.4,[0.02,0.02,0.08,0.01],[1,1,3,1],[["Maia","Porto",41.235,-8.62],["Esposende","Braga",41.533,-8.781]]],"pt-esposende":["Casa de lavoura de Esposende — a grande chaminé de cunhal e a varanda de tabique",11.0,7.0,2,2.5,"rect",180.0,3,24.0,0.4,[0.01,0.02,0.1,0.0],[1,1,5,1],[["Esposende","Braga",41.533,-8.781]]],"pt-sousa-patio":["Casa de pátio fechado do vale do Sousa (Paredes, Penafiel)",11.0,6.0,2,2.4,"rect",180.0,2,38.0,0.4,[0.0,0.0,0.05,0.0],[1,1,2,1],[["Paredes","Porto",41.205,-8.33]]],"pt-forno-sul":["Forno de pão isolado do Sul",3.0,3.0,1,1.6,"rect",180.0,0,0.0,0.0,[0.0,0.0,0.06,0.0],[1,1,1,1],[["Évora","Évora",38.571,-7.909],["Beja","Beja",38.015,-7.863],["Avis","Portalegre",39.05,-7.89],["Grândola","Setúbal",38.18,-8.57],["Loulé","Faro",37.14,-8.02]]],"pt-porto-esguia":["Casa esguia e alta do Porto",5.5,14.0,4,3.0,"rect",180.0,2,35.0,0.3,[0.2,0.0,0.35,0.0],[1,1,3,1],[["Porto","Porto",41.146,-8.611],["Braga","Braga",41.55,-8.426]]],"pt-porto-ilha":["«Ilha» do Porto — fiadas de casas pequenas nas traseiras",4.5,4.0,1,2.6,"rect",90.0,1,15.0,0.15,[0.0,0.0,0.15,0.0],[1,1,2,1],[["Porto","Porto",41.155,-8.6]]],"pt-lisboa-patio":["Pátio de Lisboa — casas operárias em volta de um pátio comum",24.0,6.0,2,2.8,"rect",180.0,2,22.0,0.3,[0.05,0.0,0.3,0.0],[4,1,8,1],[["Lisboa","Lisboa",38.715,-9.135]]],"pt-vila-operaria":["Vila operária de Lisboa — correnteza de casas numa rua privada",30.0,7.0,2,3.0,"rect",180.0,2,20.0,0.3,[0.08,0.0,0.2,0.0],[5,1,20,1],[["Lisboa","Lisboa",38.72,-9.12]]],"pt-casal-saloio":["Casal saloio — a casa de lavoura da família com terra",12.0,6.0,2,2.7,"rect",180.0,3,24.0,0.3,[0.02,0.02,0.08,0.02],[1,1,4,1],[["Cascais","Lisboa",38.71,-9.34]]],"pt-pombalino":["Prédio pombalino da Baixa",12.0,12.0,4,3.6,"rect",180.0,2,30.0,0.25,[0.15,0.0,0.22,0.0],[5,1,4,1],[["Lisboa","Lisboa",38.711,-9.137],["Vila Real de Santo António","Faro",37.194,-7.416]]],"pt-gaioleiro":["Prédio «gaioleiro» de Lisboa (1880–1930)",9.0,18.0,5,3.1,"rect",180.0,2,25.0,0.3,[0.3,0.0,0.3,0.0],[2,1,3,1],[["Lisboa","Lisboa",38.737,-9.146]]],"pt-casa-corrente":["Casa corrente medieval (casa de sobrado urbana)",5.5,11.0,3,2.7,"rect",180.0,2,28.0,0.5,[0.12,0.0,0.3,0.0],[1,1,2,1],[["Coimbra","Coimbra",40.209,-8.426],["Braga","Braga",41.55,-8.426],["Porto","Porto",41.141,-8.613],["Viseu","Viseu",40.657,-7.913],["Santarém","Santarém",39.236,-8.686],["Leiria","Leiria",39.744,-8.807],["Ponte de Lima","Viana do Castelo",41.767,-8.583]]],"pt-casa-economica":["Casa económica do Estado Novo",7.0,8.0,2,2.7,"rect",180.0,2,30.0,0.4,[0.12,0.0,0.16,0.06],[2,1,2,1],[["Lisboa","Lisboa",38.78,-9.11],["Porto","Porto",41.17,-8.6],["Coimbra","Coimbra",40.2,-8.41]]],"az-angra":["Casa urbana de Angra (sobrado)",9.0,12.0,2,3.2,"rect",180.0,4,30.0,0.3,[0.15,0.0,0.3,0.0],[2,1,3,1],[["Angra do Heroísmo","Açores",38.655,-27.22]]],"md-funchal":["Casa urbana do Funchal com torre avista-navios",11.0,10.0,2,3.4,"rect",180.0,4,28.0,0.3,[0.1,0.08,0.28,0.0],[1,1,3,1],[["Funchal","Madeira",32.648,-16.908]]],"pt-lavoura-varanda":["Casa de lavoura do Minho — varanda e quinteiro",16.0,7.5,2,2.6,"rect",135.0,2,24.0,0.5,[0.02,0.01,0.12,0.01],[4,1,9,1],[["Vila Verde","Braga",41.64,-8.43],["Ponte de Lima","Viana do Castelo",41.74,-8.56],["Santo Tirso","Porto",41.343,-8.478]]],"pt-lavoura-patio":["Casa de lavoura do Minho — casa-pátio",12.0,8.0,2,2.7,"rect",135.0,2,24.0,0.4,[0.1,0.03,0.05,0.01],[4,2,4,2],[["Vila Verde","Braga",41.645,-8.42],["Ponte de Lima","Viana do Castelo",41.74,-8.56]]],"pt-lavoura-sequeiro":["Casa de lavoura do Minho — casa-sequeiro",15.0,7.0,2,2.6,"rect",90.0,2,24.0,0.6,[0.005,0.01,0.1,0.01],[1,1,6,1],[["Braga","Braga",41.59,-8.38],["Ponte de Lima","Viana do Castelo",41.74,-8.56]]],"pt-lavoura-escada":["Casa de lavoura do Minho com escada integrada (Casa do Ribeiro, Escudeiros)",24.0,9.0,2,2.8,"rect",135.0,2,24.0,0.45,[0.02,0.03,0.16,0.01],[2,1,6,1],[["Braga","Braga",41.505,-8.43]]]}
+let arch27=null,archLoc27=''
+const inPT27=(la,lo)=>(la>=36.9&&la<=42.2&&lo>=-9.6&&lo<=-6.1)||(la>=32.3&&la<=33.2&&lo>=-17.4&&lo<=-16.2)||(la>=36.8&&la<=39.8&&lo>=-31.5&&lo<=-24.9)
+const km27=(la,lo,s)=>Math.hypot((s[2]-la)*111,(s[3]-lo)*111*Math.cos(la*rad))
+function archList27(la,lo){
+ const pref={'pt-pombalino':2,'pt-casal-saloio':2}
+ return Object.entries(ARQ27).map(([k,r])=>({k,r,d:Math.min(...r[12].map(s=>km27(la,lo,s))),w:Math.min(...r[12].map(s=>km27(la,lo,s)))-(pref[k]||0)})).sort((a,b)=>a.w-b.w||a.k.localeCompare(b.k))
+}
+const archSite27=r=>r[12].map(s=>({s,d:km27(latitude,longitude,s)})).sort((a,b)=>a.d-b.d)[0]
+function archAngle27(r){return (((r[1]>=r[2]?r[6]+90:r[6])%180)+180)%180}
+function archSet27(k){
+ const r=ARQ27[k],fam=r[5]==='L'?2:0
+ arch27=k
+ area.value=+(r[1]*r[2]*r[3]*patterns[fam].fraction).toFixed(1);level.value=r[4];fixedFloors=null
+ variant11=false;ratio11=null;manual=null;profile11=null;refKey11=''
+}
+function archAuto27(){
+ const here=latitude+'/'+longitude
+ if(archLoc27===here)return
+ archLoc27=here
+ if(!inPT27(latitude,longitude)){arch27=null;return}
+ const x=archList27(latitude,longitude)[0]
+ if(!x||x.d>120){arch27=null;return}
+ archSet27(x.k)
+}
+function recommendArch27(){
+ const key=[latitude,longitude,area.value,level.value,mask.value,arch27,fixedFloors].join('/')
+ if(key===refKey11&&series===savedSeries11)return
+ refKey11=key;savedSeries11=series;annual11=climate11()
+ const r=ARQ27[arch27],fam=r[5]==='L'?2:0
+ const fl=fixedFloors||r[3]
+ const form=score11(fam,fl,archAngle27(r),Math.max(r[1],r[2])/Math.min(r[1],r[2]))
+ const opt=best11(fam,fl)
+ ref11=Object.freeze({...form,arch:r,archKey:arch27,optAngle:opt.angle,count:1})
+ if(!variant11){chosen=fam;nf=fl;manual=null;ratio11=null}
+}
+function archPick27(k){archSet27(k);paint()}
+function archPicker27(){
+ const near=archList27(latitude,longitude).slice(0,14)
+ if(!near.some(o=>o.k===arch27))near.unshift({k:arch27,r:ARQ27[arch27],d:0})
+ return '<label class="arch27">Arquitetura popular · Architecture Advisor 2<select onchange="archPick27(this.value)">'+near.map(o=>'<option value="'+o.k+'"'+(o.k===arch27?' selected':'')+'>'+o.r[0]+' · '+Math.round(o.d)+' km</option>').join('')+'</select></label>'
+}
+function archEnv27(a){
+ const r=a.arch,n=r[7],th=r[8],bei=r[9],rot=r[6]
+ const az=[rot+180,rot+270,rot,rot+90].map(v=>((v%360)+360)%360)
+ const faces=[0,1,2,3].map(i=>{
+  const A=(((a.angle-90+90*i)%360)+360)%360
+  let j=0,best=1e9
+  az.forEach((v,q)=>{const d=Math.abs((((A-v)%360)+540)%360-180);if(d<best){best=d;j=q}})
+  return {az:A,j,depth:0,wwr:r[10][j],units:r[11][j],length:i%2?a.W:a.L}
+ })
+ const pitched=n>0&&th>0,roof=!pitched?'Plana':['','Uma água','Duas águas','Três águas','Quatro águas'][Math.min(4,n)]
+ const rise=pitched?(n===1?a.W:a.W/2)*Math.tan(th*rad):0
+ const glass=faces.reduce((s,v)=>s+v.length*v.wwr*a.Z,0)
+ return {r:{slope:pitched?th:0,city:archSite27(r)?.s[0]||'',axis:a.angle,loads:[0,0,0]},faces,roof,down:0,rise,g:pitched&&n>=2,valid:true,glass,wwr:glass/(2*(a.L+a.W)*a.Z),applied:true,arch:true,bei:pitched?bei:0,n:pitched?n:0}
+}
+function archNote27(a,env,f){
+ const names=['N','NE','E','SE','S','SO','O','NO'],dir=v=>names[Math.round(v/45)%8]
+ const trad=a.arch[6],opt=a.optAngle
+ return '<div class="study25"><h3>Vãos por fachada · arquétipo</h3><p class="summary25">'+env.faces.map(v=>dir(v.az)+' · '+f(v.az)+'° · '+f(100*v.wwr)+' % · '+v.units+(v.units===1?' vão':' vãos')).join(' / ')+'.</p>'+
+ '<p class="summary25">Orientação tradicional · fachada principal a '+f(trad)+'° ('+dir(trad)+'). Eixo de menor exposição calculado para este local · '+f(opt)+'°, normal de fachada '+f((opt+90)%360)+'°. A diferença é uma indicação, não uma correção: o modelo popular responde também ao vento, à chuva, ao lote e ao uso.</p></div>'
+}
+function archHome27(a,env){
+ const r=a.arch,L=a.L,W=a.W,n=Math.max(1,a.floors),H=a.Z,h=H/n,hu=L/2,hv=W/2
+ const th=env.r.slope,rise=env.rise,bei=env.bei,tn=Math.tan(th*rad),N=env.n,pitched=rise>0&&a.id!==2,faces=env.faces
+ const theta=51*rad,c=Math.cos(theta),s=Math.sin(theta),top=H+(pitched?rise:0)
  const project=([u,v,z])=>{const p=u*c-v*s,q=u*s+v*c;return [p,.34202*q-.93969*(z-top/2)]}
- const corners=[-1,1].flatMap(p=>[-1,1].flatMap(q=>[0,top].map(z=>project([p*L/2,q*W/2,z]))))
+ const E=hu+bei,F=hv+bei
+ const corners=[-1,1].flatMap(p=>[-1,1].flatMap(q=>[0,top].map(z=>project([p*E,q*F,z]))))
  const lim=i=>[Math.min(...corners.map(p=>p[i])),Math.max(...corners.map(p=>p[i]))]
  const [left,right]=lim(0),[tp,bt]=lim(1),scale=Math.min(286/(right-left),188/(bt-tp))
  const pt=p=>{const [x,y]=project(p);return [(160+scale*(x-(left+right)/2)).toFixed(2),(113+scale*(y-(tp+bt)/2)).toFixed(2)]}
  const poly=(Q,fill,line='#23333d',w=.55)=>'<polygon points="'+Q.map(pt).join(' ')+'" fill="'+fill+'" stroke="'+line+'" stroke-width="'+w+'" stroke-linejoin="round"/>'
  const path=(Q,col,w)=>'<path d="M'+Q.map(pt).join('L')+'" fill="none" stroke="'+col+'" stroke-width="'+w+'"/>'
- const R0=Math.hypot(L,W),hu=L/2,hv=W/2
+ const eye=[s,c,.364]
+ const front=Q=>{let nx=0,ny=0,nz=0;for(let i=0;i<Q.length;i++){const p=Q[i],q=Q[(i+1)%Q.length];nx+=(p[1]-q[1])*(p[2]+q[2]);ny+=(p[2]-q[2])*(p[0]+q[0]);nz+=(p[0]-q[0])*(p[1]+q[1])}const g=nz<0?-1:1;return (nx*eye[0]+ny*eye[1]+nz*eye[2])*g>0}
+ const R0=Math.hypot(L,W)
  const shade=poly([[-hu,-hv],[hu,-hv],[hu,hv],[-hu,hv]].map(([u,v])=>[u+.085*R0*c,v-.085*R0*s,0]),'#254841','none')
- const parts=[]
- // Caixa com faces visíveis; storeys = fita de janelas por piso, com a altura dada pelo rácio vão/parede da face
- const box=(u0,v0,u1,v1,z0,z1,o={})=>{
-  const Q=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]]
-  let out=''
+ // Paredes: uma caixa por módulo (um só para a planta retangular, as células da planta em L)
+ const cells=a.id===2?patterns[2].cells:null,dx=L/(cells?patterns[2].nx:1),dy=W/(cells?patterns[2].ny:1)
+ const rects=cells?cells.map(({i,j,edges})=>({u0:i*dx-hu,v0:j*dy-hv,u1:(i+1)*dx-hu,v1:(j+1)*dy-hv,edges})):[{u0:-hu,v0:-hv,u1:hu,v1:hv,edges:[1,1,1,1]}]
+ rects.forEach(q=>q.dist=(q.u0+q.u1)/2*s+(q.v0+q.v1)/2*c)
+ rects.sort((p,q)=>p.dist-q.dist)
+ let out=''
+ for(const q of rects){
+  const Q=[[q.u0,q.v0],[q.u1,q.v0],[q.u1,q.v1],[q.u0,q.v1]]
   for(let k=0;k<4;k++){
-   const [x,y]=Q[k],[e,f]=Q[(k+1)%4],du=e-x,dv=f-y,len=Math.hypot(du,dv)
+   if(!q.edges[k])continue
+   const [x,y]=Q[k],[e,g]=Q[(k+1)%4],du=e-x,dv=g-y,len=Math.hypot(du,dv)
    if(!((dv*s-du*c)>0))continue
    const lit=(dv*c+du*s)/len>0,p=(t,z)=>[x+t*du,y+t*dv,z]
-   const face=(t,r,za,zb,col,line='#23333d',w=.5)=>{out+=poly([p(t,za),p(r,za),p(r,zb),p(t,zb)],col,line,w)}
-   face(0,1,z0,z1,o.wall??(k%2?'#fff':lit?'#f6f6f3':'#e1e6e6'))
-   if(o.storeys){
-    const wwr=faces[k]?.wwr??.2,m=Math.min(.6,len*.05)/len,fr=Math.min(.85,wwr/(1-2*m))
-    const depth=faces[k]?.depth
-    for(let i=0;i<o.storeys;i++){
-     const za=z0+i*h,mid=za+h*.5,ha=h*fr/2
-     if(i)out+=path([p(0,za),p(1,za)],'#8d969b',.5)
-     if(wwr>0){
-      face(m,1-m,mid-ha,mid+ha,'#34434d','#243644')
-      face(m+.01,1-m-.01,mid-ha+.05,mid+ha-.05,lit?'#c6d9e3':'#90aabb','none')
-      const N=Math.max(2,Math.round(len/2.4))
-      for(let j=1;j<N;j++){const t=m+(1-2*m)*j/N;out+=path([p(t,mid-ha),p(t,mid+ha)],'#34434d',.4)}
-     }
-     if(depth){
-      const zz=za+.8*h,off=[dv*depth/len,-du*depth/len],l=p(0,zz),r=p(1,zz),lip=q=>[q[0]+off[0],q[1]+off[1],q[2]]
-      out+=poly([l,lip(l),lip(r),r],'#438ad1','#244161',.7)
-     }
+   const face=(t,u,za,zb,col,line='#23333d',w=.5)=>{out+=poly([p(t,za),p(u,za),p(u,zb),p(t,zb)],col,line,w)}
+   face(0,1,0,H,k%2?'#fff':lit?'#f6f6f3':'#e1e6e6')
+   face(0,1,0,.28,lit?'#b9c1c2':'#929c9f','none')
+   const fc=faces[k],wwr=fc.wwr
+   for(let m=0;m<n;m++){
+    const z=m*h
+    if(m)out+=path([p(0,z),p(1,z)],'#8d969b',.45)
+    if(wwr<.004)continue
+    const units=Math.max(1,Math.round(fc.units*len/fc.length)),wh=.55*h
+    const ww=Math.min(.8/units*len,wwr*len*h/wh/units)
+    for(let j=0;j<units;j++){
+     const t=(j+.5)/units-ww/len/2,u=(j+.5)/units+ww/len/2,i=Math.min(.05,ww/len/5)
+     face(t,u,z+.3*h,z+.3*h+wh,'#34434d','#243644')
+     face(t+i,u-i,z+.3*h+.03,z+.3*h+wh-.03,lit?'#c6d9e3':'#90aabb','none')
+     face(t-.01,u+.01,z+.3*h-.05,z+.3*h,'#fcfff5','#9aa5a0',.3)
     }
    }
   }
-  if(o.cap!==null)out+=poly(Q.map(q=>[...q,z1]),o.cap??'#fafbf9','#56665f',.7)
-  return {g:out,layer:o.layer??0,dist:(u0+u1)/2*s+(v0+v1)/2*c}
  }
- // Pilotis: grelha regular de pilares finos
- const nu=Math.max(3,Math.round(L/4.5)+1),nv=Math.max(2,Math.round(W/4.5)+1),iu=Math.min(2,L*.1),iv=Math.min(2,W*.12),r=.17
- for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
-  const u=-hu+iu+(L-2*iu)*i/(nu-1),v=-hv+iv+(W-2*iv)*j/(nv-1)
-  parts.push(box(u-r,v-r,u+r,v+r,0,P-slab,{wall:'#f4f4f0',cap:null,layer:0}))
- }
- // Volume recuado do piso térreo (entrada), sob a laje
- parts.push(box(-hu*.55,-hv*.45,hu*.55,hv*.5,0,P-slab,{wall:'#4c5f5f',cap:'#c9d6d2',layer:0}))
- // Laje e corpo habitado
- parts.push(box(-hu,-hv,hu,hv,P-slab,P,{wall:'#f6f6f3',cap:'#ecefe9',layer:1}))
- parts.push(box(-hu,-hv,hu,hv,P,Ht,{storeys:n,cap:pitched?null:'#fafbf9',layer:2}))
- parts.sort((p,q)=>p.layer-q.layer||p.dist-q.dist)
- let out=parts.map(p=>p.g).join('')
+ // Cobertura
+ const Le=hu+bei,Fe=hv+bei,ze=H-bei*tn,rc=(f2)=>f2?'#d6d0c6':'#c3bdb2'
  if(!pitched){
-  // Cobertura plana: jardim, platibanda e muro curvo do solário
-  const ins=Math.min(.9,W*.08)
-  out+=poly([[-hu+ins,-hv+ins],[hu-ins,-hv+ins],[hu-ins,hv-ins],[-hu+ins,hv-ins]].map(q=>[...q,Ht+.02]),'#d9e6cf','#9db38f',.4)
-  const R=Math.max(1.4,Math.min(3.3,W*.3,L*.2)),cu=-L*.12,cv=-hv+ins+.5,N=14,sol=[]
-  for(let i=0;i<N;i++){
-   const a0=Math.PI*(.06+.88*i/N),a1=Math.PI*(.06+.88*(i+1)/N)
-   sol.push({A:[cu+R*Math.cos(a0),cv+R*Math.sin(a0)],B:[cu+R*Math.cos(a1),cv+R*Math.sin(a1)]})
-  }
-  sol.sort((p,q)=>(p.A[0]+p.B[0])*s+(p.A[1]+p.B[1])*c-(q.A[0]+q.B[0])*s-(q.A[1]+q.B[1])*c)
-  for(const {A,B} of sol){
-   const du=B[0]-A[0],dv=B[1]-A[1],len=Math.hypot(du,dv),vis=(dv*s-du*c)>0,lit=(dv*c+du*s)/len>0
-   out+=poly([[...A,Ht],[...B,Ht],[...B,Ht+2.4],[...A,Ht+2.4]],vis?(lit?'#f6f6f3':'#dfe4e4'):'#cfd6d6','#23333d',.45)
-   if(vis)out+=path([[...A,Ht+1.5],[...B,Ht+1.5]],'#34434d',.9)
-  }
+  for(const q of rects)out+=poly([[q.u0,q.v0,H],[q.u1,q.v0,H],[q.u1,q.v1,H],[q.u0,q.v1,H]],'#fafbf9','#56665f',.7)
  }else{
-  // Cobertura inclinada calculada pelo estudo (uma ou duas águas, cumeeira ao longo de L)
-  const u=W/2,v=L/2,z=y=>Ht+.3+(rise-.3)*(g?1-Math.abs(y/u):.5+(down===0?1:-1)*y/W)
-  for(const y of [-u,u])if(c*y>0)out+=poly([[-v,y,Ht],[v,y,Ht],[v,y,z(y)],[-v,y,z(y)]],'#c6cdce','#34404a')
-  for(const X of [-v,v])if(s*X>0)out+=poly([[X,-u,Ht],[X,u,Ht],[X,u,z(u)],...(g?[[X,0,z(0)]]:[]),[X,-u,z(-u)]],'#fff','#34404a')
-  const ranges=g?[[-u,0],[0,u]]:[[-u,u]]
-  for(const [p,q] of ranges.sort((a,b)=>(a[0]-b[0])*c)){
-   if(.36397>c*(z(q)-z(p))/(q-p)){
-    out+=poly([[-v,p,z(p)],[v,p,z(p)],[v,q,z(q)],[-v,q,z(q)]],p<0?'#fafaf7':'#dde1df','#263239',.65)
-    const seams=Math.ceil(2*v/1.25)
-    for(let m=1;m<seams;m++){const x=-v+2*v*m/seams;out+=path([[x,p,z(p)],[x,q,z(q)]],'#8d969b',.28)}
-    out+=path([[-v,q,z(q)],[v,q,z(q)]],'#27343c',.8)
-   }
+  const gableEnds=(Hh,mono)=>{for(const X of [-hu,hu])if(X*s>0)out+=poly(mono?[[X,-hv,H],[X,hv,H],[X,-hv,H+rise]]:[[X,-hv,H],[X,hv,H],[X,0,H+Hh]],'#fff','#34404a')}
+  const planes=[]
+  if(N===1){
+   const z=v=>H+(hv-v)*tn
+   gableEnds(rise,true)
+   planes.push([[-Le,-Fe,z(-Fe)],[Le,-Fe,z(-Fe)],[Le,Fe,z(Fe)],[-Le,Fe,z(Fe)]])
+  }else if(N===2){
+   gableEnds(rise,false)
+   planes.push([[-Le,-Fe,ze],[Le,-Fe,ze],[Le,0,H+rise],[-Le,0,H+rise]],[[Le,Fe,ze],[-Le,Fe,ze],[-Le,0,H+rise],[Le,0,H+rise]])
+  }else{
+   const Lr=Math.max(0,L-W),R1=[-Lr/2,0,H+rise],R2=[Lr/2,0,H+rise]
+   planes.push([[-Le,-Fe,ze],[Le,-Fe,ze],R2,R1],[[Le,Fe,ze],[-Le,Fe,ze],R1,R2],[[Le,-Fe,ze],[Le,Fe,ze],R2],[[-Le,Fe,ze],[-Le,-Fe,ze],R1])
+  }
+  for(const P of planes){
+   if(!front(P))continue
+   out+=poly(P,rc(P[0][1]<0||P[0][0]>0),'#263239',.65)
+   const a0=P[0],a1=P[1],b0=P[3]
+   if(Math.abs(a0[1]-a1[1])<1e-6&&P.length===4){const seams=Math.ceil(2*Le/1.2);for(let m=1;m<seams;m++){const t=m/seams;out+=path([[a0[0]+(a1[0]-a0[0])*t,a0[1],a0[2]],[b0[0]+(P[2][0]-b0[0])*t,b0[1],b0[2]]],'#8d969b',.28)}}
   }
  }
- const pos=pt([1.7,hv+1.15,0])
+ const pos=pt([1.7,F+1.15,0])
  const figure='<g transform="translate('+pos.join(' ')+') scale('+scale+')" fill="#203443" stroke="#203443" stroke-linecap="round"><ellipse rx=".67" ry=".12" opacity=".16" stroke="none"/><circle cy="-1.37" r=".105" stroke="none"/><path stroke-width=".14" d="M0 -1.17V-.72M-.12 -1.12L-.22 -.73M.12 -1.12L.22 -.73M0 -.73L-.12 -.07M0 -.73L.13 -.07" fill="none"/></g>'
  const north=theta-(a.angle-90)*rad
- return '<svg role="img" aria-label="Casa inspirada na Villa Savoye, de Le Corbusier" viewBox="0 0 320 226"><g opacity=".15">'+shade+'</g>'+out+figure+'<g transform="translate(22 26)" fill="#183f3b"><path d="M0 -12L-4 6L0 3L4 6Z" transform="rotate('+(Math.atan2(Math.sin(north),.34202*Math.cos(north))/rad)+')"/><text x="-4" y="20" font-size="11">N</text></g></svg>'
+ return '<svg role="img" aria-label="'+r[0]+' · Architecture Advisor 2" viewBox="0 0 320 226"><g opacity=".15">'+shade+'</g>'+out+figure+'<g transform="translate(22 26)" fill="#183f3b"><path d="M0 -12L-4 6L0 3L4 6Z" transform="rotate('+(Math.atan2(Math.sin(north),.34202*Math.cos(north))/rad)+')"/><text x="-4" y="20" font-size="11">N</text></g></svg>'
 }
 function home27(a,env){
+ if(a.arch)return archHome27(a,env?.arch?env:archEnv27(a))
  if(a.id)return model({...a,wing27:true,env})
- return savoye27(a,env)
+ // Conventional gable for the illustration only. Keep the study and section untouched.
+ const faces=env?.faces??Array.from({length:4},()=>({wwr:.2,depth:0}))
+ const rise=.3+4*Math.tan(32*rad)
+ return model({...a,L:10,W:8,home27:true,env:{faces,rise,g:true,down:2}})
 }
 function section27(a,env,f){
  if(a.id!==0)return ''
@@ -1612,22 +1662,22 @@ function section27(a,env,f){
 
 function formal24(a){
  const host=document.getElementById('formal24'),f=v=>Number(v).toLocaleString('pt-PT',{maximumFractionDigits:2})
- const plan=a.id?families[a.id][0]:a.r<1.005?'Planta quadrada':'Planta retangular'
+ const plan=a.arch?a.arch[0]:a.id?families[a.id][0]:a.r<1.005?'Planta quadrada':'Planta retangular'
  const test=study25(a),env=test?.valid?test:null
  const walls=2*(a.shape.along*a.L+a.shape.across*a.W)*a.Z
  const floor=+area.value/a.floors,met=annual11.met
- const status=!met?'Geometria provisória · sem série horária':a.rec?.exact?'Rácio e eixo · série correspondente':a.rec?'Geometria por analogia climática':'Estimativa de exposição solar e térmica'
- const orientation=Math.abs(latitude)===90?'Meridiano convencional':!met?'Orientação por confirmar':'Eixo '+f(a.angle)+'° · normal de fachada '+f(a.az)+'°'
+ const status=a.arch?'Arquitetura popular · Architecture Advisor 2 · índice simples de exposição':!met?'Geometria provisória · sem série horária':a.rec?.exact?'Rácio e eixo · série correspondente':a.rec?'Geometria por analogia climática':'Estimativa de exposição solar e térmica'
+ const orientation=a.arch?'Eixo '+f(a.angle)+'° · normal de fachada '+f(a.az)+'° (tradicional) · menor exposição calculada a '+f(a.optAngle)+'°':Math.abs(latitude)===90?'Meridiano convencional':!met?'Orientação por confirmar':'Eixo '+f(a.angle)+'° · normal de fachada '+f(a.az)+'°'
  const cell=(title,value,detail)=>'<div><small>'+title+'</small><strong>'+value+'</strong><span>'+detail+'</span></div>'
- const envelope=env?{basis:(env.applied?'Mesma série e geometria':'Analogia')+' · '+env.r.city+' · eixo '+env.r.axis+'°',title:['Compromisso','Ganhos constantes','Uso diurno','Uso residencial'][use26],report:'Cargas sensíveis anuais em kWh/m². Ganhos constantes '+f(env.r.loads[0])+', uso diurno '+f(env.r.loads[1])+', uso residencial '+f(env.r.loads[2])+'.',sda:env.r.sda,solar:(env.faces.some(x=>x.depth)?env.faces.filter(x=>x.depth).map(x=>'Pala de '+f(x.depth)+' m a '+f(x.az)+'°').join(' · '):'Sem palas')+'. '+env.roof+' a '+env.r.slope+'°.'}:null
+ const envelope=env&&!a.arch?{basis:(env.applied?'Mesma série e geometria':'Analogia')+' · '+env.r.city+' · eixo '+env.r.axis+'°',title:['Compromisso','Ganhos constantes','Uso diurno','Uso residencial'][use26],report:'Cargas sensíveis anuais em kWh/m². Ganhos constantes '+f(env.r.loads[0])+', uso diurno '+f(env.r.loads[1])+', uso residencial '+f(env.r.loads[2])+'.',sda:env.r.sda,solar:(env.faces.some(x=>x.depth)?env.faces.filter(x=>x.depth).map(x=>'Pala de '+f(x.depth)+' m a '+f(x.az)+'°').join(' · '):'Sem palas')+'. '+env.roof+' a '+env.r.slope+'°.'}:null
  const play=play23({envelope,name:plan,typ:['B','P','L','U','h','t'][a.id],length:a.L,width:a.W,height:a.Z,floors:a.floors,av:a.av,source:status,orientation,detail:families[a.id][2]+(env?' · '+env.roof+' a '+env.r.slope+'°. '+env.faces.map(v=>f(v.az)+'° · '+f(100*v.wwr)+' %'+(v.depth?' com pala de '+f(v.depth)+' m':'')).join(' / '):'')})
- host.innerHTML='<article><div class="top24"><div><small>'+status+'</small><h2>'+plan+'</h2></div>'+play+'</div>'+options26(env)+
- '<div class="draft24 views" inert>'+home27(a,env)+compass(a)+'</div><div class="axis24">'+orientation+' · norte geográfico'+(!a.id?' · Casa ilustrativa inspirada na Villa Savoye (Le Corbusier, 1931): implantação, pisos, vãos, palas e cobertura seguem o estudo; os pilotis são ilustrativos.':'')+'</div>'+
+ host.innerHTML='<article><div class="top24"><div><small>'+status+'</small><h2>'+plan+'</h2></div>'+play+'</div>'+(arch27?archPicker27():'')+options26(a.arch?null:env)+
+ '<div class="draft24 views" inert>'+home27(a,env)+compass(a)+'</div><div class="axis24">'+orientation+' · norte geográfico'+(a.arch?' · Desenho gerado a partir dos dados do arquétipo (Architecture Advisor 2): proporção, vãos por fachada e cobertura. Área e pisos são editáveis.':'')+'</div>'+
  '<div class="cells24">'+cell('Implantação · '+f(floor)+' m²','1 ∶ '+f(a.r),f(a.L)+' × '+f(a.W)+' m'+(a.id?' · limites exteriores':''))+
  cell('Fator de forma · A/V',a.av.toFixed(3).replace('.',',')+' m⁻¹',a.floors+(a.floors===1?' piso':' pisos')+' · '+f(a.Z)+' m até ao teto')+
  cell('Vãos / fachada · WWR',env?f(env.wwr*100)+' %':'20 %',env?f(env.glass)+' m² de vidro · média ponderada':f(.2*walls)+' m² de vidro · hipótese')+
- cell('Cobertura',env?env.roof:'Plana',env?env.r.slope+'° · '+f(floor/Math.cos(env.r.slope*rad))+' m²':f(floor)+' m² · hipótese')+'</div>'+section27(a,env,f)+diagram25(a,test,f)+
- '<p class="ground24">A porta, as caixilharias e a divisão dos vãos são ilustrativas. O cálculo utiliza a área de vidro por orientação. '+(a.id===1?'Pátio central de '+f(a.L/2)+' × '+f(a.W/2)+' m. ':a.id?families[a.id][2]+'. ':'')+'Implantação de referência ao nível do solo. O cálculo inicial da planta usa 20 % de vidro e cobertura plana. A seleção da envolvente é posterior.'+(a.rec?' Rácio selecionado entre sete valores para blocos, com eixos a 0° ou 90°. Pátios sem validação para seleção automática neste método.':'')+'</p></article>'
+ cell('Cobertura',env?env.roof:'Plana',env?env.r.slope+'° · '+f(floor/Math.cos(env.r.slope*rad))+' m²'+(env.bei?' · beiral '+f(env.bei)+' m':''):f(floor)+' m² · hipótese')+'</div>'+section27(a,env,f)+(a.arch?archNote27(a,env,f):diagram25(a,test,f))+
+ '<p class="ground24">'+(a.arch?'Os resultados EnergyPlus desta app só valem para 600 m², um piso e 3 m. Para os arquétipos usa-se o índice simples de exposição (vidro de 20 % e fator solar 0,50 no cálculo); os vãos reais do arquétipo só entram no desenho e na tabela.'+(a.id===2?'Cobertura da planta em L desenhada plana. ':''):(archLoc27&&!arch27?'Fora de Portugal não há arquétipo do Architecture Advisor 2: mostra-se a geometria genérica. ':''))+'A porta, as caixilharias e a divisão dos vãos são ilustrativas. O cálculo utiliza a área de vidro por orientação. '+(a.id===1?'Pátio central de '+f(a.L/2)+' × '+f(a.W/2)+' m. ':a.id?families[a.id][2]+'. ':'')+'Implantação de referência ao nível do solo. O cálculo inicial da planta usa 20 % de vidro e cobertura plana. A seleção da envolvente é posterior.'+(a.rec?' Rácio selecionado entre sete valores para blocos, com eixos a 0° ou 90°. Pátios sem validação para seleção automática neste método.':'')+'</p></article>'
  const auto=document.getElementById('compare24')
  if(variant11&&!auto.dataset.modified)auto.open=true
  if(!variant11){delete auto.dataset.modified;if(auto.dataset.place!==latitude+'/'+longitude)auto.open=false}
