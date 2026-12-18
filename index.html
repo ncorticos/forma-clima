@@ -1521,6 +1521,103 @@ function archEnv27(a){
  const glass=faces.reduce((s,v)=>s+v.length*v.wwr*a.Z,0)
  return {r:{slope:pitched?th:0,city:archSite27(r)?.s[0]||'',axis:a.angle,loads:[0,0,0]},faces,roof,down:0,rise,g:pitched&&n>=2,valid:true,glass,wwr:glass/(2*(a.L+a.W)*a.Z),applied:true,arch:true,bei:pitched?bei:0,n:pitched?n:0,pop:popWwr,cal:calWwr,popLen:[Lp,Dp,Lp,Dp]}
 }
+const archCls27=k=>/pombalino|gaioleiro/.test(k)?'urb':/saloi|torreada/.test(k)?'sal':'gen'
+function archFacade27(o){
+ const {len,H,n,h,wwr,units,s,cls,ro,door,x,y}=o,ink='#23333d',X=m=>(x+m*s).toFixed(1),Z=z=>(y-z*s).toFixed(1)
+ const R=(m,z,w,hh,fill,st=ink,sw=.4)=>'<rect x="'+X(m)+'" y="'+Z(z+hh)+'" width="'+(w*s).toFixed(1)+'" height="'+(hh*s).toFixed(1)+'" fill="'+fill+'" stroke="'+st+'" stroke-width="'+sw+'"/>'
+ const Ln=(m1,z1,m2,z2,sw=.35,c=ink)=>'<line x1="'+X(m1)+'" y1="'+Z(z1)+'" x2="'+X(m2)+'" y2="'+Z(z2)+'" stroke="'+c+'" stroke-width="'+sw+'"/>'
+ const P=(pts,fill,sw=.5)=>'<polygon points="'+pts.map(p=>X(p[0])+','+Z(p[1])).join(' ')+'" fill="'+fill+'" stroke="'+ink+'" stroke-width="'+sw+'" stroke-linejoin="round"/>'
+ const wall=cls==='urb'?'#eddcb4':cls==='sal'?'#f8f7f2':'#f1efe8',stone=cls==='urb'?'#f7f2e2':'#e4e0d6',roofC='#c98f6e',blue='#7da3bd',glass='#8fa9b8'
+ let g=''
+ // cobertura (atrás da parede)
+ const {rise,bei,kind,half}=ro
+ if(kind==='flat'){g+=R(-.1,H,len+.2,.35,stone)}
+ else if(kind==='band'){
+  g+=P([[-bei,H-bei*.2],[len+bei,H-bei*.2],[len+bei,H+rise],[-bei,H+rise]],roofC,.5)
+  for(let z=H+.28;z<H+rise;z+=.28)g+=Ln(-bei,z,len+bei,z,.22,'#8a5a42')
+  g+=Ln(-bei,H-bei*.2-.12,len+bei,H-bei*.2-.12,.4)
+ }else if(kind==='tri'){
+  g+=P([[-bei,H-bei*.3],[len/2,H+rise],[len+bei,H-bei*.3]],'#f3f1ea',.5)+Ln(-bei,H-bei*.3,len+bei,H-bei*.3,.5)
+ }else if(kind==='hip'){
+  g+=P([[-bei,H-bei*.2],[len+bei,H-bei*.2],[Math.max(len/2,len-half),H+rise],[Math.min(len/2,half),H+rise]],roofC,.5)
+  for(let z=H+.28;z<H+rise;z+=.28){const f=(z-H)/rise,a=-bei+(Math.min(len/2,half)+bei)*f,b=len+bei-(Math.min(len/2,half)+bei)*f;g+=Ln(a,z,b,z,.22,'#8a5a42')}
+ }
+ // parede
+ g+=R(0,0,len,H,wall,ink,.6)
+ if(cls==='sal'){g+=R(0,0,len,.7,'#d9dede',ink,.3)}
+ // cunhais
+ const qh=cls==='urb'?.42:.0,qw=.5
+ if(cls==='urb')for(let z=0,k=0;z<H-.35;z+=qh,k++){const w=k%2?qw:qw*1.5;g+=R(0,z,w,qh,stone,ink,.25)+R(len-w,z,w,qh,stone,ink,.25)}
+ if(cls==='sal'){g+=R(0,0,.28,H,blue,'none')+R(len-.28,0,.28,H,blue,'none')}
+ if(cls==='urb'){g+=R(-.12,H-.36,len+.24,.36,stone,ink,.4)+Ln(0,H-.5,len,H-.5,.35)}
+ // vãos
+ const sill=.12*h
+ const ww0=(wh)=>Math.max(.45,Math.min(.8/Math.max(1,units)*len,wwr*len*h/wh/Math.max(1,units)))
+ for(let m=0;m<n;m++){
+  const z0=m*h
+  if(m)g+=Ln(0,z0,len,z0,.3,'#9a9484')
+  if(wwr<.004||!units)continue
+  const nobre=cls==='urb'&&n>=3&&m===1,ground=m===0
+  const wh=nobre?.8*h:cls==='urb'?.62*h:cls==='sal'?.45*h:.55*h,ww=ww0(wh)
+  for(let j=0;j<units;j++){
+   const cx=(j+.5)/units*len,wx=cx-ww/2
+   const isDoor=ground&&door&&(cls==='urb'?j%2===0:Math.abs(j-(units-1)/2)<=.5&&j===Math.floor((units-1)/2))
+   if(isDoor){
+    const dw=Math.min(1.1,ww*1.1),dh=Math.min(.78*h,2.3)
+    if(cls==='urb'){g+=R(cx-dw/2-.14,0,dw+.28,dh+.14,stone,ink,.4)}
+    else if(cls==='sal'){g+=R(cx-dw/2-.12,0,dw+.24,dh+.1,blue,'none')}
+    g+=R(cx-dw/2,0,dw,dh,'#6d5f4f',ink,.4)+Ln(cx,0,cx,dh,.25)
+    if(cls==='urb'){g+=P([[cx-dw/2-.14,dh+.14],[cx,dh+.5],[cx+dw/2+.14,dh+.14]],stone,.35)}
+    continue
+   }
+   const zz=z0+(nobre?.05*h:sill+.18*h)
+   // moldura / cantaria
+   if(cls==='urb'){g+=R(wx-.14,zz-.1,ww+.28,wh+.3,stone,ink,.35)+Ln(wx-.2,zz+wh+.2,wx+ww+.2,zz+wh+.2,.5)}
+   else if(cls==='sal'){g+=R(wx-.1,zz-.08,ww+.2,wh+.18,blue,'none')}
+   else{g+=R(wx-.07,zz-.05,ww+.14,wh+.1,'#f8f7f2',ink,.3)}
+   g+=R(wx,zz,ww,wh,glass,ink,.4)+Ln(cx,zz,cx,zz+wh,.25)
+   if(wh>1.3)g+=Ln(wx,zz+wh*.62,wx+ww,zz+wh*.62,.25)
+   if(cls==='urb'&&!nobre&&!(ground&&door))g+=Ln(wx-.2,zz-.12,wx+ww+.2,zz-.12,.6)
+   if(cls==='gen'||cls==='sal'){g+=Ln(wx-.12,zz-.1,wx+ww+.12,zz-.1,.5)}
+   if(nobre){ // sacada com gradeamento de ferro
+    const bw=ww+.7,bx=wx-.35
+    g+=R(bx,zz-.05,bw,.1,stone,ink,.3)
+    for(let q=0;q<=Math.floor(bw/.22);q++)g+=Ln(bx+q*.22,zz+.05,bx+q*.22,zz+.95,.3)
+    g+=Ln(bx,zz+.95,bx+bw,zz+.95,.5)
+   }
+  }
+ }
+ // águas-furtadas (pombalino) e chaminé (saloio)
+ if(kind==='band'&&cls==='urb'&&units>1){
+  for(let j=0;j<units;j+=Math.max(1,units>3?2:1)){const cx=(j+.5)/units*len
+   g+=R(cx-.5,H+.3,1,.9,wall,ink,.4)+R(cx-.28,H+.5,.56,.5,glass,ink,.35)+P([[cx-.62,H+1.2],[cx,H+1.75],[cx+.62,H+1.2]],roofC,.4)}
+ }
+ if(kind!=='flat'&&cls==='sal'&&kind!=='tri'){
+  const cx=len*.72
+  g+=P([[cx-.4,H+rise*.55],[cx-.32,H+rise+1],[cx+.32,H+rise+1],[cx+.4,H+rise*.55]],'#f8f7f2',.5)+Ln(cx-.4,H+rise+1,cx+.4,H+rise+1,.7)
+ }
+ return g
+}
+function archElev27(a,env,f){
+ const faces=env.faces,H=a.Z,n=Math.max(1,a.floors),h=H/n
+ const pitched=env.rise>0&&a.id!==2,N=env.n
+ const long=Math.max(a.L,a.W),short=Math.min(a.L,a.W),rise=pitched?env.rise:0,bei=pitched?env.bei:0
+ const cell=164,s=Math.min((cell-8)/long,112/(H+rise+(pitched?0:.4)+.5)),rowH=22+(H+rise+1.8)*s+10
+ const dir=v=>['N','NE','E','SE','S','SO','O','NO'][Math.round(v/45)%8]
+ const cls=archCls27(a.archKey||''),order=[...faces.keys()].sort((p,q)=>(faces[p].az%360)-(faces[q].az%360))
+ let out=''
+ order.forEach((i,k)=>{
+  const fc=faces[i],col=k%2,row=k>>1,x0=col*170+(cell-fc.length*s)/2+3,y0=row*rowH+rowH-18
+  const longFace=Math.abs(fc.length-long)<1e-6&&(Math.abs(fc.length-short)>1e-6||i%2===0)
+  let kind='flat'
+  if(pitched){kind=N===2?(longFace?'band':'tri'):N===1?(longFace?'band':'tri'):(longFace?'hip':'tri')}
+  const ro={rise,bei,kind,half:short/2}
+  out+='<g>'+archFacade27({len:fc.length,H,n,h,wwr:fc.wwr,units:fc.units,s,cls,ro,door:fc.j===2,x:x0,y:y0})+
+   '<line x1="'+(col*170+2)+'" y1="'+y0+'" x2="'+(col*170+cell+2)+'" y2="'+y0+'" stroke="currentColor" stroke-width=".7"/>'+
+   '<text x="'+(col*170+cell/2+2)+'" y="'+(y0+9)+'" text-anchor="middle" font-size="6.2" fill="currentColor">'+dir(fc.az)+' · '+f(100*fc.wwr)+' % de vidro</text></g>'
+ })
+ return '<svg viewBox="0 0 340 '+(rowH*2+2).toFixed(0)+'" style="color:#dfe6dc;max-width:100%" role="img" aria-label="Alçados com as características da tipologia">'+out+'</svg>'
+}
 function archPlan27(a,env,f){
  const faces=env.faces,L=a.L,W=a.W,s=68/Math.max(L,W),cx=100,cy=98,names=['N','E','S','O']
  let g='<circle cx="'+cx+'" cy="'+cy+'" r="60" fill="none" stroke="currentColor" stroke-width=".5" opacity=".55"/>'
@@ -1579,26 +1676,7 @@ function archNote27(a,env,f){
   tri(Math.min(pr,3),sci?'#8a959a':'currentColor')+'<text x="'+Math.min(X(pr),X(3)-12)+'" y="'+(sci?14:20)+'" text-anchor="middle" fill="#9aa5a9">popular 1:'+f(pr)+(pr>3?' →':'')+'</text>'+
   (sci?'<circle cx="'+X(rr)+'" cy="44" r="3.6" fill="#7fd1b8"/><text x="'+X(rr)+'" y="76" text-anchor="middle" fill="#7fd1b8">adotada 1:'+f(rr)+'</text>':'')+
   '</g></svg>'
- // alçados esquemáticos
- const faces=env.faces,H=a.Z,n=Math.max(1,a.floors),h=H/n,gap=9
- const order=[0,1,2,3].sort((p,q)=>(((faces[p].az+0)%360)-((faces[q].az+0)%360)))
- const tot=faces.reduce((s,v)=>s+v.length,0),s=Math.min((340-gap*5)/tot,64/H)
- let x=gap,els='',ht=H*s
- for(const i of order){
-  const fc=faces[i],w=fc.length*s,y0=18
-  els+='<g><rect x="'+x.toFixed(1)+'" y="'+y0+'" width="'+w.toFixed(1)+'" height="'+ht.toFixed(1)+'" fill="none" stroke="currentColor" stroke-width=".6"/>'
-  const units=fc.units,wh=.55*h
-  if(fc.wwr>.004)for(let m=0;m<n;m++)for(let j=0;j<units;j++){
-   const ww=Math.min(.8/units*fc.length,fc.wwr*fc.length*h/wh/units),cx=(j+.5)/units*fc.length
-   els+='<rect x="'+((x+(cx-ww/2)*s)).toFixed(1)+'" y="'+(y0+ht-(m*h+.3*h+wh)*s).toFixed(1)+'" width="'+(ww*s).toFixed(1)+'" height="'+(wh*s).toFixed(1)+'" fill="none" stroke="#d6e8a0" stroke-width=".7"/>'
-  }
-  const bw=Math.max(0,Math.min(1,fc.wwr/.6))*w
-  els+='<text x="'+(x+w/2).toFixed(1)+'" y="'+(y0+ht+9).toFixed(1)+'" text-anchor="middle" font-size="6.4" fill="currentColor">'+dir(fc.az)+' · '+f(100*fc.wwr)+' %</text>'+
-   '<rect x="'+x.toFixed(1)+'" y="'+(y0+ht+13).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="3" fill="#7fd1b8"/>'+
-   (sci&&env.pop?'<line x1="'+(x+Math.min(1,env.pop[fc.j]/.6)*w).toFixed(1)+'" y1="'+(y0+ht+11).toFixed(1)+'" x2="'+(x+Math.min(1,env.pop[fc.j]/.6)*w).toFixed(1)+'" y2="'+(y0+ht+18).toFixed(1)+'" stroke="#8a959a" stroke-width="1.2"/>':'')+'</g>'
-  x+=w+gap
- }
- const elev='<svg viewBox="0 0 340 '+(18+ht+26).toFixed(0)+'" style="color:#dfe6dc;max-width:100%" role="img" aria-label="Alçados esquemáticos com a distribuição de vãos"><text x="'+gap+'" y="10" font-size="6.4" fill="#9aa5a9">Alçados · barra verde = % de vidro (0–60 %)'+(sci?' · traço cinza = arquétipo':'')+'</text>'+els+'</svg>'
+ const elev='<p class="summary25" style="margin-bottom:2px">Alçados · '+(a.arch[0])+' · '+({urb:'cantarias nos cunhais e molduras, cornija, sacadas com gradeamento no andar nobre, águas-furtadas',sal:'paredes caiadas, cunhais e caixilhos pintados, vãos pequenos de uma folha, chaminé, beiral duplo',gen:'caixilhos com peitoril, porta, beiral e cobertura'})[archCls27(a.archKey||'')]+'.</p>'+archElev27(a,env,f)
  const btn=(v,t)=>'<button type="button" onclick="archSci27('+v+')" style="margin-right:6px;padding:4px 9px;border:1px solid #9aa5a9;border-radius:4px;background:'+(sci===v?'#d6e8a0':'transparent')+';color:'+(sci===v?'#11150f':'inherit')+';font:inherit;cursor:pointer">'+t+'</button>'
  const src=env.cal?.city||'Lisboa'
  return '<div class="study25"><h3>Proporção e vãos · cruzamento com a literatura</h3><p class="summary25">'+btn(true,'Calibrado pela literatura')+btn(false,'Arquétipo popular')+'</p>'+ratio+
