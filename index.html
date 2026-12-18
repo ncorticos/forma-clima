@@ -201,7 +201,7 @@ body{max-width:1080px;margin:auto;padding:4%;background:#faf9f4;color:#1c302c;fo
 </style></style>
 <style>#pair[data-focus="1"] .model[data-id="1"],#pair[data-focus="0"] .model[data-id="0"]{border:2px solid teal}#reply{color:#17665b;padding-top:10px}body{font:15px/1.55 system-ui;background:white;color:#14171a}h1,h2{font-family:system-ui;letter-spacing:-.04em}h2{font-size:23px}button{background:#2457c7}b,a{color:#174caa}svg{background:#f5f7f8}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:14px;margin:18px 0}.panel{padding:14px;text-align:left;border:1px solid #dae1e6;background:white;color:#25323d;border-radius:10px}.panel:hover{border-color:#2563eb}.panel svg{height:150px;margin-bottom:8px}summary{cursor:pointer;padding:12px 0}#station,#urban{overflow-wrap:anywhere;margin:10px 0;font-size:14px}#q{width:55%}.clim{display:grid;grid-template-columns:1fr 3fr;gap:15px;align-items:center;font-size:13px}.clim strong,.panel strong{font-size:30px;font-weight:500}.panel{font-size:14px}.panel svg{display:block;margin:10px 0}#station{background:#edf5f2;padding:10px}#urban svg{max-width:230px;display:block} @media(max-width:620px){.clim{display:block}}</style>
 <style>body header .orbit19{display:inline-flex!important;align-items:center;gap:8px;font:430 clamp(18px,1.65vw,26px)/1 Inter,Arial,sans-serif;letter-spacing:-.065em;text-transform:none;color:#cee49f;white-space:nowrap}body header .orbit19 svg{width:1.75em;height:1.75em;display:block;margin:0;background:none}header a:has(.orbit19){text-decoration:none}</style><header><h1><span class="orbit19"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#cee49f"><ellipse cx="128" cy="128" rx="109" ry="24" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(-54 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="30" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(-36 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="36" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(-18 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="42" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(0 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="48" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(18 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="54" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(36 128 128)"/><ellipse cx="128" cy="128" rx="109" ry="60" fill="none" stroke="#cee49f" stroke-width="8" transform="rotate(54 128 128)"/></svg>Forma e Clima</span></h1><button id="chat19" type="button" aria-controls="studio" aria-label="Conversa de projeto" aria-expanded="false">Conversa ↗</button><nav aria-label="Estudo"><a data-no="01" href="#lab">Forma</a><a data-no="02" href="#site">Lugar</a><a data-no="03" href="#solarPanel">Radiação</a><a data-no="04" href="#weather">Clima</a><a data-no="05" href="#wind">Vento</a><a data-no="06" href="#params">Parâmetros</a></nav><span>ESTUDO PRÉVIO　 /　2.8</span></header>
-<div id="skyline"><div><div class="eyebrow">Local do projeto</div><div id="town">A localizar…</div><div id="coords"></div></div><div id="atlas"></div><div id="paths"></div></div>
+<div id="skyline"><div><div class="eyebrow">Local do projeto</div><div id="town">A localizar…</div><div id="coords"></div></div><div id="atlas"></div></div>
 <main><style>
 #studio{font:15px/1.5 system-ui;border:1px solid #c9dada;border-radius:16px;margin:18px 0 24px;overflow:hidden}
 #studio .bar,#studio .tools,#studio form{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -416,7 +416,7 @@ header span,.eyebrow,#coords{font:12px/1.4 ui-monospace,monospace;letter-spacing
 header span{color:#536b63}
 nav{gap:clamp(16px,2.1vw,36px)}nav a{font-weight:500;color:var(--ink);text-decoration:none;padding:12px 0}
 nav a:hover,summary:hover{color:var(--rust);text-decoration:underline;text-underline-offset:5px}
-#skyline{display:grid;grid-template-columns:36% 24% 40%;align-items:center;background:linear-gradient(112deg,#0e3434,#194d49);color:white;padding:12px 3%;border-radius:12px;animation:enter .45s ease-out}
+#skyline{display:grid;grid-template-columns:1fr minmax(140px,260px);align-items:center;background:linear-gradient(112deg,#0e3434,#194d49);color:white;padding:12px 3%;border-radius:12px;animation:enter .45s ease-out}
 @keyframes enter{from{opacity:.5;transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){#skyline{animation:none}}
 #skyline svg{background:none;display:block;max-height:172px}
 #paths svg{fill:#fff;font:12px ui-monospace,monospace}
@@ -472,7 +472,7 @@ h2{border-color:var(--line);margin:32px 0 16px;font-size:30px}
 .desk{overflow-wrap:anywhere}.desk>details{border-top:1px solid var(--line)}
 footer{color:#536961;border-top:1px solid var(--line);padding-top:20px}
 @media(max-width:1180px){header span{display:none}.tabs{float:none;width:fit-content}.rail{font-size:12px}.rail input{width:80px}.rail button:last-child{padding:6px}.spec{font-size:13px}}
-@media(max-width:990px){main{grid-template-columns:1fr}#studio{position:static;max-height:none}#studio #q{min-height:56px}#atlas{display:none}#skyline{grid-template-columns:45% 55%}nav{gap:12px;font-size:13px}.tabs{float:right}}
+@media(max-width:990px){main{grid-template-columns:1fr}#studio{position:static;max-height:none}#studio #q{min-height:56px}#atlas{display:none}#skyline{grid-template-columns:1fr}nav{gap:12px;font-size:13px}.tabs{float:right}}
 @media(max-width:760px){header{display:block;height:auto;padding-top:15px}nav{overflow:auto;gap:18px}#skyline{display:block;padding:18px 18px 5px}#town{margin:5px 0 7px}#paths{margin-top:16px}main{margin:16px 0;gap:28px;grid-template-columns:minmax(0,1fr)}.tabs{float:none}#lab .pair{grid-template-columns:1fr}.rail output{order:-1;width:100%}.rail input{width:24%}.rail{gap:6px}.grid{grid-template-columns:1fr}article{min-width:min(100%,280px)}#studio .dict select{max-width:none}#studio #search{margin:12px}#studio #voiceNote{margin:0}#studio .dict{gap:3px}}
 @media(max-width:480px){nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:6px 0 10px}nav a{padding:7px 0}#paths svg{font-size:14px}.tabs button{padding-inline:9px}}
 @media(max-width:359px){#studio .bar{grid-template-columns:1fr}#studio #powerAI{justify-self:start}.rail input{width:18%}.rail button:last-child{font-size:12px}}
@@ -850,24 +850,6 @@ document.getElementById('cityTitle').textContent=n
 document.getElementById('town').textContent=n
 document.getElementById('coords').textContent=Math.abs(a).toFixed(4)+'° '+(a<0?'S':'N')+'　 /　'+Math.abs(b).toFixed(4)+'° '+(b<0?'O':'E')
 document.getElementById('atlas').innerHTML='<svg aria-hidden="true" viewBox="0 0 240 145">'+maps.replace('#bacbca','#74806a').replace('#fff','#495342').replace('#e24f32','#cee49f')+'</svg>'
-drawSunHours(a)}
-function drawSunHours(latitude){
- const r=Math.PI/180,phi=latitude*r
- let graph='<svg viewBox="0 0 460 154" role="img" aria-label="Altura solar teórica nos solstícios em hora solar local"><text x="2" y="13">ALTURA SOLAR · HORA SOLAR</text>'
- for(let y=0;y<=90;y+=30)graph+='<path d="M32 '+(124-y)+'h400" stroke="#ffffff30"/><text x="1" y="'+(128-y)+'">'+y+'°</text>'
- for(let h=4;h<=20;h+=4){
- const x=32+(h-4)*25
- graph+='<path d="M'+x+' 34v90" stroke="#ffffff30"/><text x="'+x+'" y="142" text-anchor="middle">'+h+'h</text>'}
- ;[23.44,-23.44].forEach((d,i)=>{
- const color=i?'#9ca8b8':'#cee49f'
- const alt=h=>Math.asin(Math.max(-1,Math.min(1,Math.sin(phi)*Math.sin(d*r)+Math.cos(phi)*Math.cos(d*r)*Math.cos(15*(h-12)*r))))/r
- let path=''
- for(let t=0;t<=320;t++){let y=alt(4+t/20);if(y>=0)path+=(path?'L':'M')+(32+t*1.25)+' '+(124-y)}
- let x=260+i*100
- graph+='<circle cx="'+x+'" cy="9" r="4" fill="'+color+'"/><text x="'+(x+10)+'" y="13">'+(i?'Dez':'Jun')+' '+alt(12).toFixed(1)+'°</text>'
- if(path)graph+='<path d="'+path+'" stroke="'+color+'" stroke-width="2" fill="none"/><circle cx="232" cy="'+(124-alt(12))+'" r="5" fill="'+color+'"/>'
- })
- document.getElementById('paths').innerHTML=graph+'</svg>'
 }
 function climateGraph(t,p,r){
 let low=Math.min(0,...t)-3,high=Math.max(30,...t)+3,max=Math.max(1,...p),path='',bars=''
