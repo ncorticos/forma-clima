@@ -59,6 +59,30 @@
      ],
      "nota": "E–O não indicado (usado o da casa isolada)"
     }
+   },
+   "wwr_livro": {
+    "Csb": {
+     "nome": "mediterrânico ameno",
+     "wwr": [
+      0.175,
+      0.15,
+      0.35,
+      0.15
+     ],
+     "fonte": "Livro do Nuno, cap. 5 «Passive Design», Tab. 5 (compilada de Vilnius 2014, Harkouss 2018, Fernandez-Antolin 2019, Harrouni 2022, Ozarisoy e Altan 2021)",
+     "nota": "S 30–40 %, N 15–20 %, E/O ≤15 % (valor usado: ponto médio ou limite)"
+    },
+    "Csa": {
+     "nome": "mediterrânico quente",
+     "wwr": [
+      0.175,
+      0.1,
+      0.225,
+      0.1
+     ],
+     "fonte": "Livro do Nuno, cap. 5 «Passive Design», Tab. 5 (compilada de Vilnius 2014, Harkouss 2018, Fernandez-Antolin 2019, Harrouni 2022, Ozarisoy e Altan 2021)",
+     "nota": "total ≤20 %; S 20–25 %, N 15–20 %, E/O ≤10 %; Passivhaus (Fernandez-Antolin 2019, Espanha A4/B4/C4)"
+    }
    }
   },
   "continental_quente": {
@@ -283,5 +307,60 @@
    "fonte": "Phillips 2004, Daylighting",
    "dado": "exemplo com sistema Termodeck: vidro não excede 35 % da fachada; alas de trabalho orientadas E–O"
   }
- ]
+ ],
+ "livro_nuno": {
+  "fonte": "Nuno Dinis Cortiços, livro «Environmental Comfort and Energy Efficiency in Architecture», caps. 3–5 (rascunho; as frases marcadas «CLAUDE» no rascunho não têm fonte e não foram usadas)",
+  "itens": [
+   {
+    "cap": "5",
+    "dado": "orientar a fachada principal a 15–30° do sul faz perder menos de 10 % face ao ótimo",
+    "fonte": "Brophy e Lewis 2011; DeKay e Brown 2014; Lechner 2015"
+   },
+   {
+    "cap": "4",
+    "dado": "fachada mais longa a sul, idealmente ±20°",
+    "fonte": "Brophy e Lewis 2011; Lechner 2015"
+   },
+   {
+    "cap": "5",
+    "dado": "escolas 30° a este do sul; uso noturno 20° a oeste do sul",
+    "fonte": "Lechner 2015"
+   },
+   {
+    "cap": "5",
+    "dado": "orientação certa reduz 20–40 % da energia sem custo; janelas a sul bem orientadas até +25 % de ganho no inverno",
+    "fonte": "Brophy e Lewis 2011; Lechner 2015; Manuel et al. 2024"
+   },
+   {
+    "cap": "5",
+    "dado": "forma retangular alongada E–O em quase todos os climas; trópico húmido: formas esbeltas e abertas à ventilação",
+    "fonte": "Ching e Shapiro 2014; Matos et al. 2022; Lechner 2015"
+   },
+   {
+    "cap": "5",
+    "dado": "planta fina: divisões a menos de 6 m da fachada; ventilação cruzada até 5× o pé-direito",
+    "fonte": "DeKay e Brown 2014"
+   },
+   {
+    "cap": "5",
+    "dado": "WWR médio de partida 30 % (20–30 % preferido); vidro total ≤ 40 % da parede; vidro/pavimento 20–30 %; clarabóias 2–4 % do pavimento",
+    "fonte": "Vilnius 2014; Ching e Shapiro 2014"
+   },
+   {
+    "cap": "5",
+    "dado": "abertura operável 10–15 % do pavimento (o Lechner 2015 original dá ≥20 % para ventilação de conforto: divergência a rever)",
+    "fonte": "Lechner 2015"
+   },
+   {
+    "cap": "5",
+    "dado": "Mediterrânico: aberturas 25–40 % da parede (Mahoney, Rabat); em Espanha o ótimo é ≤20 % para Passivhaus; Chipre 30–40 %",
+    "fonte": "Harrouni 2022; Fernandez-Antolin 2019; Ozarisoy e Altan 2021"
+   },
+   {
+    "cap": "5",
+    "dado": "reduzir o pé-direito de 14 para 8 pés baixa 27 % o consumo de aquecimento (razão de área)",
+    "fonte": "Ching e Shapiro 2014"
+   }
+  ]
+ }
 }

@@ -15,10 +15,15 @@ Os números do modelo científico vêm dos livros que o Nuno reuniu. Os PDF **n�
 | Steane, Egan, Fernández-Galiano | pesquisados | iluminação, acústica e história: nada aplicável ao modelo de forma |
 | DeKay e Brown 2014 | PDF com tabela de referências danificada | por recuperar (precisa de reparar o PDF) |
 
+| **Livro do Nuno, caps. 3–5** (Google Drive, BSTS Lab) | lidos; caps. 6–10 por ler | Tab. 5: vão por orientação e clima; 15–30° do sul perde <10 %; planta fina ≤6 m; vidro/pavimento 20–30 %; referências usadas em segunda mão |
+
+Nota: no rascunho do livro há frases marcadas «CLAUDE» sem fonte; não entram na base. A Tab. 5 do livro não cita fonte linha a linha; os valores foram usados como estão e devem ser confirmados. O livro dá abertura operável 10–15 % citando Lechner, mas o Lechner original diz ≥20 %: a rever.
+
 ## Como a app usa
 1. Clima do local → grupo Köppen do ensaio EnergyPlus mais próximo (`match25.kg`) → zona (`zone27()`).
 2. Zona + tipologia do arquétipo (isolada, banda, apartamentos) → intervalo de proporção, desvio de orientação e vidro por fachada (`hyFor27()`).
-3. O ideal é a melhor combinação dentro desses intervalos (índice de exposição); o utilizador ajusta e vê o desvio.
+3. Vãos por fachada: Tab. 5 do livro do Nuno, por Köppen (Csa quente: N 17,5 / E 10 / S 22,5 / O 10 %; Csb ameno: N 17,5 / E 15 / S 35 / O 15 %). Proporção e orientação: Hyde.
+4. O ideal é a melhor combinação dentro desses intervalos (índice de exposição); o utilizador ajusta e vê o desvio.
 
 ## Limites conhecidos
 - Zonas sem tabela do Hyde (árido, frio, temperado) usam só a proporção do Olgyay e os vãos do clima mediterrânico, assinalado na app.
