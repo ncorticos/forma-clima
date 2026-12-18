@@ -1481,7 +1481,7 @@ function recommendArch27(){
  const r=ARQ27[arch27],fam=r[5]==='L'?2:0
  const fl=fixedFloors||r[3]
  const opt=best11(fam,fl),rp=Math.max(r[1],r[2])/Math.min(r[1],r[2]),rs=ratioOv27||(sci27?Math.min(SCI27.lim,Math.max(SCI27.lo,rp)):rp)
- const form=score11(fam,fl,sci27?Math.round(opt.angle/5)*5:archAngle27(r),rs)
+ const form=score11(fam,fl,sci27?Math.round(opt.angle):archAngle27(r),rs)
  ref11=Object.freeze({...form,arch:r,archKey:arch27,optAngle:opt.angle,sci:sci27,popRatio:rp,count:1})
  if(!variant11){chosen=fam;nf=fl;manual=null;ratio11=null}
 }
@@ -1671,7 +1671,7 @@ function archPopCells27(a,env,f,cell){
  finally{area.value=sa;level.value=sl;roofOv27=sr;fixedFloors=ss}
  const dir=v=>({0:'norte',90:'este',180:'sul',270:'oeste'}[Math.round(v/90)%4*90])
  return '<div style="display:flex;align-items:center;gap:6px;margin:18px 0 6px;color:#9aa5a9;font-size:13px">Arquétipo popular, tal como foi construído'+info27('Dados do Architecture Advisor 2: planta, pisos, vãos por fachada, cobertura e orientação tradicional ('+f(r[6])+'°). Serve de referência: o que está acima é o modelo segundo a literatura, que é o que se edita.')+'</div>'+
- '<div class="draft24 views" style="margin-bottom:6px">'+archHome27(a2,e2)+'</div>'+
+ '<div class="draft24 views" style="margin-bottom:6px">'+archHome27(a2,e2)+compass(a2)+'</div><div class="axis24">Orientação tradicional: eixo '+f(a2.angle)+'° · fachada principal a '+f(r[6])+'° · melhor para este local: fachada a '+f(a.optAngle+90)+'°</div>'+
  '<div class="cells24">'+cell('Implantação · '+f(lf.L*lf.W)+' m²','1 ∶ '+f(rp),f(lf.L)+' × '+f(lf.W)+' m · fachada principal a '+f(r[6])+'°')+
  cell('Fator de forma · A/V',lf.av.toFixed(3).replace('.',',')+' m⁻¹',lf.floors+(lf.floors===1?' piso':' pisos')+' · '+f(lf.Z)+' m até ao teto')+
  cell('Vãos / fachada · WWR',f(e2.wwr*100)+' %',archBd27(e2,f)+' %')+
@@ -1989,7 +1989,7 @@ function formal24(a){
  const play=play23({envelope,name:plan,typ:['B','P','L','U','h','t'][a.id],length:a.L,width:a.W,height:a.Z,floors:a.floors,av:a.av,source:status,orientation,detail:families[a.id][2]+(env?' · '+env.roof+' a '+env.r.slope+'°. '+env.faces.map(v=>f(v.az)+'° · '+f(100*v.wwr)+' %'+(v.depth?' com pala de '+f(v.depth)+' m':'')).join(' / '):'')})
  archRotN27=0;archRot27=[]
  host.innerHTML='<article><div class="top24"><div><small>'+status+'</small><h2>'+plan+'</h2></div>'+play+'</div>'+(arch27?archPicker27():'')+options26(a.arch?null:env)+
- '<div class="draft24 views"'+(a.arch?'':' inert')+'>'+home27(a,env)+compass(a)+'</div><div class="axis24">'+(a.arch?'Eixo '+f(a.angle)+'° · fachada principal a '+f(a.az)+'°'+info27('Norte geográfico. '+(a.sci?'Proporção ajustada à faixa de Olgyay (popular 1:'+f(a.popRatio)+'). ':'Proporção e orientação do arquétipo. ')+'Eixo de menor exposição calculado para este local: '+f(a.optAngle)+'°. Desenho gerado a partir dos dados do arquétipo (Architecture Advisor 2). Área e pisos são editáveis.'):orientation+' · norte geográfico')+'</div>'+
+ '<div class="draft24 views"'+(a.arch?'':' inert')+'>'+home27(a,env)+compass(a)+'</div><div class="axis24">'+(a.arch?'Eixo '+f(a.angle)+'° · fachada principal a '+f(a.az)+'°'+info27('Norte geográfico. Orientação: eixo de menor exposição calculado pela app para este local, '+f(a.optAngle)+'° (fachada principal a '+f(a.optAngle+90)+'°); é cálculo próprio, não um valor publicado. Na literatura: Olgyay (1967) dá 18° a este do sul para Nova Iorque–Nova Jérsia (clima diferente); um estudo de casa rural mediterrânica aceita até 22,5° de desvio; não encontrei estudo publicado do desvio ótimo para Portugal. '+(a.sci?'Proporção ajustada à faixa de Olgyay (popular 1:'+f(a.popRatio)+'). ':'Proporção e orientação do arquétipo. ')+'Eixo de menor exposição calculado para este local: '+f(a.optAngle)+'°. Desenho gerado a partir dos dados do arquétipo (Architecture Advisor 2). Área e pisos são editáveis.'):orientation+' · norte geográfico')+'</div>'+
  '<div class="cells24">'+cell('Implantação · '+f(floor)+' m²','1 ∶ '+f(a.r),f(a.L)+' × '+f(a.W)+' m'+(a.id?' · limites exteriores':''))+
  cell('Fator de forma · A/V',a.av.toFixed(3).replace('.',',')+' m⁻¹',a.floors+(a.floors===1?' piso':' pisos')+' · '+f(a.Z)+' m até ao teto')+
  cell('Vãos / fachada · WWR',env?f(env.wwr*100)+' %':'20 %',a.arch?archBd27(env,f)+' %':env?f(env.glass)+' m² de vidro · média ponderada':f(.2*walls)+' m² de vidro · hipótese')+
