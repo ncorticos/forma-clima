@@ -1723,8 +1723,8 @@ function archLit27(a,env,f){
  const azTxt=hy.az[0]<0&&hy.az[1]>0?'±45° do sul':'0° a 20° a este do sul'
  const rows=[
   ['Proporção da planta','1 : '+f(pr),'1 : '+f(hy.lo)+' a 1 : '+f(hy.hi),'1 : '+f(a.r),src],
-  ['Eixo longo',f(a.arch[1]>=a.arch[2]?(a.arch[6]+90)%180:a.arch[6]%180)+'°','Alongado segundo E–O',f(a.angle)+'°','Hyde, cap. 3; Olgyay 1963 (secundária)'],
-  ['Fachada principal',f(r[6])+'°',azTxt,f(a.az)+'°','Hyde, Tab. '+hy.tab+'. Lechner 2015: sem perda até 20° E/O do sul; Green Vitruvius: espaços de ganho a ±15°'],
+  ['Eixo longo',f(a.arch[1]>=a.arch[2]?(a.arch[6]+90)%180:a.arch[6]%180)+'°','Alongado segundo E–O',f(a.angle)+'°','Hyde, cap. 3. Olgyay 1963, pp. 88–91, lido no livro: ótimo 1 : 1,6 (Nova Iorque: inverno 1,56, verão 1,63), alongado E–O no clima temperado'],
+  ['Fachada principal',f(r[6])+'°',azTxt,f(a.az)+'°','Hyde, Tab. '+hy.tab+'. Olgyay 1963, pp. 55–58: 17,5° a este do sul (Nova Iorque–Nova Jérsia), 25° (Phoenix). Lechner 2015: sem perda até 20° E/O do sul; Green Vitruvius: espaços de ganho a ±15°'],
   ['Vidro por orientação (%)',pop,'N '+f(100*hy.wwr[0])+' · E/O '+f(100*hy.wwr[1])+' · S '+f(100*hy.wwr[2]),adopt,src+(hk==='single'?'':'. E/O: '+hy.nota)],
   ['Pala horizontal a sul','—',f(P)+' m para '+f(.55*a.Z/Math.max(1,a.floors))+' m de vão','—','Geometria solar: verão '+f(aS)+'°, inverno '+f(aW)+'°']
  ]
