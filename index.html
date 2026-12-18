@@ -1629,8 +1629,9 @@ function archOrig27(){
  try{return score11(fam,r[3],archAngle27(r),Math.max(r[1],r[2])/Math.min(r[1],r[2]))}finally{area.value=A0;level.value=L0}
 }
 function archCompare27(){
- const box=document.getElementById('archCmp27'),ex=document.getElementById('explore'),sm=document.getElementById('cmpSum27')
+ const box=document.getElementById('archCmp27'),ex=document.getElementById('explore'),sm=document.getElementById('cmpSum27'),cd=document.getElementById('compare24')
  if(!box||!ex)return
+ if(cd)cd.style.display=arch27&&ref11&&ref11.arch?'none':''
  if(!arch27||!ref11||!ref11.arch){box.hidden=true;ex.style.display='';if(sm)sm.textContent='Comparar com uma variante';return}
  box.hidden=false;ex.style.display='none';if(sm)sm.textContent='Comparar com o original'
  const r=ARQ27[arch27],o=archOrig27(),cu=ref11,f=v=>(+v).toLocaleString('pt-PT',{maximumFractionDigits:2})
