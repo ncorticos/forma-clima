@@ -1448,6 +1448,13 @@ function archFp27(v){fp27=Math.max(5,+v||fp27);archSync27();refKey11='';paint()}
 function archFl27(v){fixedFloors=Math.max(1,Math.min(12,Math.round(+v||1)));archSync27();refKey11='';paint()}
 function archRatio27(v){ratioOv27=v===''||!(+v>=1)?null:Math.min(12,+v);refKey11='';paint()}
 const SCI27={lo:1.3,hi:1.6,lim:2.4}
+// Hyde (2008) Bioclimatic Housing, cap. 3, Tabelas 3.1–3.3 (clima mediterrânico, pp. 126–129)
+const HYDE27={
+ single:{n:'Casa isolada',tab:'3.1',p:126,lo:1,hi:2.5,az:[-45,45],wwr:[.15,.20,.30,.20],nota:'razão L/W 0,83–2,5'},
+ row:{n:'Casa em banda',tab:'3.2',p:128,lo:1,hi:2.9,az:[-20,0],wwr:[.175,.20,.40,.20],nota:'razão 0,35–1,1 (lida como 1,0–2,9 no sentido alongado); E–O não indicado, usado o da Tabela 3.1'},
+ apt:{n:'Apartamentos',tab:'3.3',p:129,lo:1.6,hi:2.5,az:[-20,0],wwr:[.175,.20,.40,.20],nota:'E–O não indicado, usado o da Tabela 3.1'}
+}
+const hyde27=(k,r)=>/pombalino|gaioleiro/.test(k)||r[3]>=3?'apt':/vila-operaria|patio|correnteza/.test(k)?'row':'single'
 function archSci27(v){sci27=v;refKey11='';paint()}
 const inPT27=(la,lo)=>(la>=36.9&&la<=42.2&&lo>=-9.6&&lo<=-6.1)||(la>=32.3&&la<=33.2&&lo>=-17.4&&lo<=-16.2)||(la>=36.8&&la<=39.8&&lo>=-31.5&&lo<=-24.9)
 const km27=(la,lo,s)=>Math.hypot((s[2]-la)*111,(s[3]-lo)*111*Math.cos(la*rad))
@@ -1480,9 +1487,12 @@ function recommendArch27(){
  refKey11=key;savedSeries11=series;annual11=climate11()
  const r=ARQ27[arch27],fam=r[5]==='L'?2:0
  const fl=fixedFloors||r[3]
- const opt=best11(fam,fl),rp=Math.max(r[1],r[2])/Math.min(r[1],r[2]),rs=ratioOv27||(sci27?Math.min(SCI27.lim,Math.max(SCI27.lo,rp)):rp)
- const form=score11(fam,fl,sci27?Math.round(opt.angle):archAngle27(r),rs)
- ref11=Object.freeze({...form,arch:r,archKey:arch27,optAngle:opt.angle,sci:sci27,popRatio:rp,count:1})
+ const opt=best11(fam,fl),rp=Math.max(r[1],r[2])/Math.min(r[1],r[2]),hk=hyde27(arch27,r),hy=HYDE27[hk]
+ Object.assign(SCI27,{lo:hy.lo,hi:hy.hi,lim:hy.hi})
+ const rs=ratioOv27||(sci27?Math.min(hy.hi,Math.max(hy.lo,rp)):rp)
+ const fa=Math.round(opt.angle+90),fc=Math.min(180+hy.az[1],Math.max(180+hy.az[0],fa))
+ const form=score11(fam,fl,sci27?fc-90:archAngle27(r),rs)
+ ref11=Object.freeze({...form,arch:r,archKey:arch27,optAngle:opt.angle,sci:sci27,popRatio:rp,hyde:hk,count:1})
  if(!variant11){chosen=fam;nf=fl;manual=null;ratio11=null}
 }
 function archPick27(k){archSet27(k);paint()}
@@ -1513,12 +1523,11 @@ function archEnv27(a){
  const popWwr=r[10].slice(),Lp=r[1],Dp=r[2],Zp=r[3]*r[4]
  let calWwr=null
  if(a.sci){
-  const src=(typeof match25!=='undefined'&&match25&&envelope25[match25.kg]?.[90])||envelope25.Csa[90],m=[...src.wwr].map(Number)
+  const hy=HYDE27[hyde27(a.archKey||'',r)],m=hy.wwr,src={city:'Hyde 2008'}
   const lenp=[Lp,Dp,Lp,Dp],avg=popWwr.reduce((s,v,j)=>s+v*lenp[j],0)/(2*(Lp+Dp))
   const dens=r[11].reduce((s,v)=>s+v,0)/(2*(Lp+Dp))
   const cj=f=>{let j=0,b=1e9;[0,90,180,270].forEach((v,q)=>{const d=Math.abs((((f.az-v)%360)+540)%360-180);if(d<b){b=d;j=q}});return j}
-  const k=avg*(2*(a.L+a.W))/faces.reduce((s,f)=>s+f.length*m[cj(f)],0)
-  faces.forEach(f=>{const j=cj(f);f.j=j;f.wwr=Math.min(.6,k*m[j]);f.units=f.wwr>0?Math.max(1,Math.round(dens*f.length)):0})
+  faces.forEach(f=>{const j=cj(f);f.j=j;f.wwr=Math.min(.6,m[j]);f.units=f.wwr>0?Math.max(1,Math.round(dens*f.length)):0})
   calWwr=[0,0,0,0];faces.forEach(f=>{calWwr[f.j]=f.wwr});calWwr.city=src.city
  }
  const pitched=n>0&&th>0,roof=!pitched?'Plana':['','Uma água','Duas águas','Três águas','Quatro águas'][Math.min(4,n)]
@@ -1683,17 +1692,19 @@ function archLit27(a,env,f){
  const pop=r[10].map((v,j)=>names[j]+' '+f(100*v)).join(' · ')
  const adopt=env.faces.slice().sort((p,q)=>p.az-q.az).map(v=>names[Math.round(v.az/90)%4]+' '+f(100*v.wwr)).join(' · ')
  const pr=a.popRatio||Math.max(r[1],r[2])/Math.min(r[1],r[2])
+ const hk=a.hyde||hyde27(a.archKey||'',r),hy=HYDE27[hk],src='Hyde 2008, Tab. '+hy.tab+' (p. '+hy.p+'), '+hy.n.toLowerCase()
+ const azTxt=hy.az[0]<0&&hy.az[1]>0?'±45° do sul':'0° a 20° a este do sul'
  const rows=[
-  ['Proporção da planta','1 : '+f(pr),'1 : 1,3 a 1 : 1,6 (limite 1 : 2,4)','1 : '+f(a.r),'Olgyay 1963, fonte secundária'],
-  ['Eixo longo',f(a.arch[1]>=a.arch[2]?(a.arch[6]+90)%180:a.arch[6]%180)+'°','E–O (90°)',f(a.angle)+'°','Olgyay 1963; cálculo da app '+f(a.optAngle)+'°'],
-  ['Fachada principal',f(r[6])+'°','Sul, ligeiramente a leste',f(a.az)+'°','Olgyay (temperado); N–S ótimo em Espanha, Fernandez et al. 2019'],
-  ['Vidro por orientação (%)',pop,'sul 3 : restantes 1, mesma área total',adopt,'Ensaios EnergyPlus da app (Lisboa). Green Vitruvius: por incorporar'],
+  ['Proporção da planta','1 : '+f(pr),'1 : '+f(hy.lo)+' a 1 : '+f(hy.hi),'1 : '+f(a.r),src],
+  ['Eixo longo',f(a.arch[1]>=a.arch[2]?(a.arch[6]+90)%180:a.arch[6]%180)+'°','Alongado segundo E–O',f(a.angle)+'°','Hyde, cap. 3; Olgyay 1963 (secundária)'],
+  ['Fachada principal',f(r[6])+'°',azTxt,f(a.az)+'°','Hyde, Tab. '+hy.tab+'. Lechner 2015: sem perda até 20° E/O do sul; Green Vitruvius: espaços de ganho a ±15°'],
+  ['Vidro por orientação (%)',pop,'N '+f(100*hy.wwr[0])+' · E/O '+f(100*hy.wwr[1])+' · S '+f(100*hy.wwr[2]),adopt,src+(hk==='single'?'':'. E/O: '+hy.nota)],
   ['Pala horizontal a sul','—',f(P)+' m para '+f(.55*a.Z/Math.max(1,a.floors))+' m de vão','—','Geometria solar: verão '+f(aS)+'°, inverno '+f(aW)+'°']
  ]
  const th='padding:6px 8px 6px 0;font-weight:400;text-align:left;color:#9aa5a9',td='padding:7px 8px 7px 0;text-align:left;vertical-align:top;white-space:normal;overflow-wrap:anywhere'
  return '<div class="study25"><h3>Números segundo a literatura</h3><table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:12.5px"><thead><tr><th style="'+th+';width:20%">Parâmetro</th><th style="'+th+';width:25%">Arquétipo</th><th style="'+th+';width:30%">Literatura</th><th style="'+th+'">Adotado</th></tr></thead><tbody>'+
   rows.map(x=>'<tr style="border-top:1px solid #2c342d"><td style="'+td+';color:#9aa5a9">'+x[0]+'</td><td style="'+td+'">'+x[1]+'</td><td style="'+td+';color:#d6e8a0">'+x[2]+'<br><small style="color:#9aa5a9">'+x[4]+'</small></td><td style="'+td+'">'+x[3]+'</td></tr>').join('')+'</tbody></table>'+
-  '<p class="summary25">Orientação: não encontrei estudo recente que dê o desvio ótimo em relação ao sul para Portugal; os números acima vêm de fontes secundárias e dos ensaios da app, e o cálculo desta app para este local dá '+f(a.optAngle+90)+'° para a normal da fachada. Os valores de vãos do Green Vitruvius ainda não estão incorporados.</p></div>'
+  '<p class="summary25">Base: Hyde, <i>Bioclimatic Housing</i> (2008), conjuntos de soluções para o clima mediterrânico. O eixo de menor exposição calculado pela app para este local dá '+f(a.optAngle+90)+'° para a normal da fachada, dentro do intervalo do Hyde. «Vidro» é a relação vidro/opaco de cada fachada.</p></div>'
 }
 function archPlan27(a,env,f){
  const faces=env.faces,L=a.L,W=a.W,s=68/Math.max(L,W),cx=100,cy=98,names=['N','E','S','O']
@@ -1758,10 +1769,10 @@ function archNote27(a,env,f){
  const src=env.cal?.city||'Lisboa'
  return '<div class="study25">'+'<details class="more27" style="margin-top:12px"><summary style="cursor:pointer;color:#9aa5a9">Mais detalhe e fontes</summary>'+elev+ratio+
  '<p class="summary25">Proporção de planta · '+(sci?'popular 1:'+f(pr)+' → adotada 1:'+f(rr)+', mantendo a área de implantação e os pisos; eixo longo a '+f(a.angle)+'° (E–O), fachada principal a '+dir(a.az)+'. ':'arquétipo tal como foi construído, 1:'+f(pr)+'. ')+
- 'Referência: Olgyay, <i>Design with Climate</i> (1963): forma alongada segundo E–O, ótimo 1:1,3 (clima seco) a 1:1,6 (temperado), limite de eficiência razoável 1:2,4. Tipologias propositadamente alongadas ficam até ao limite 1:2,4; só o que está abaixo da faixa sobe a 1:1,3. Valores lidos em fontes secundárias, a confirmar no livro; o 1:3 não é ótimo em nenhum clima temperado.</p>'+
+ 'Referência: Hyde, <i>Bioclimatic Housing</i> (2008), conjuntos de soluções para o clima mediterrânico: a proporção fica dentro do intervalo da tipologia; só o que sai dele é corrigido.</p>'+
  '<div style="display:flex;flex-wrap:wrap;gap:6px">'+archPlan27(a,env,f)+archSection27(a,env,f)+'</div>'+
- '<p class="summary25">Vãos · '+(sci?'a área total de vidro do arquétipo ('+f(100*env.pop.reduce((q,v,j)=>q+v*env.popLen[j],0)/(2*(env.popLen[0]+env.popLen[1])))+' % da fachada em média) fica na mesma, redistribuída segundo os ensaios EnergyPlus da app para '+src+', usados para todo o país (sul 3 : restantes 1, como no estudo de envolvente). ':'vãos do arquétipo, por fachada. ')+
- 'Eixo de menor exposição calculado para este local · '+f(a.optAngle)+'°. Orientação tradicional · fachada principal a '+f(a.arch[6])+'° ('+dir(a.arch[6])+'). Os modelos populares respondem também ao vento, à chuva, ao lote e ao uso: a calibração é uma leitura científica, não uma correção.</p>'+archLit27(a,env,f)+'</details></div>'
+ '<p class="summary25">Vãos · '+(sci?'relação vidro/opaco de cada fachada segundo o Hyde (tabelas 3.1–3.3), por orientação; maior do que a do arquétipo popular, porque assume vidro e caixilharia atuais. ':'vãos do arquétipo, por fachada. ')+
+ 'Eixo de menor exposição calculado para este local · '+f(a.optAngle)+'°. Orientação tradicional · fachada principal a '+f(a.arch[6])+'° ('+dir(a.arch[6])+'). Os modelos populares respondem também ao vento, à chuva, ao lote e ao uso.</p>'+archLit27(a,env,f)+'</details></div>'
 }
 let view27={yaw:51,pitch:20},archRotN27=0,archRot27=[]
 function archHome27(a,env){const k=archRotN27++;archRot27[k]=[a,env];return '<div class="rot27" data-k="'+k+'" title="Arrasta para rodar · duplo clique repõe" style="cursor:grab;touch-action:none;user-select:none">'+archHomeSvg27(a,env)+'</div>'}
@@ -1989,7 +2000,7 @@ function formal24(a){
  const play=play23({envelope,name:plan,typ:['B','P','L','U','h','t'][a.id],length:a.L,width:a.W,height:a.Z,floors:a.floors,av:a.av,source:status,orientation,detail:families[a.id][2]+(env?' · '+env.roof+' a '+env.r.slope+'°. '+env.faces.map(v=>f(v.az)+'° · '+f(100*v.wwr)+' %'+(v.depth?' com pala de '+f(v.depth)+' m':'')).join(' / '):'')})
  archRotN27=0;archRot27=[]
  host.innerHTML='<article><div class="top24"><div><small>'+status+'</small><h2>'+plan+'</h2></div>'+play+'</div>'+(arch27?archPicker27():'')+options26(a.arch?null:env)+
- '<div class="draft24 views"'+(a.arch?'':' inert')+'>'+home27(a,env)+compass(a)+'</div><div class="axis24">'+(a.arch?'Eixo '+f(a.angle)+'° · fachada principal a '+f(a.az)+'°'+info27('Norte geográfico. Orientação: eixo de menor exposição calculado pela app para este local, '+f(a.optAngle)+'° (fachada principal a '+f(a.optAngle+90)+'°); é cálculo próprio, não um valor publicado. Na literatura: Olgyay (1967) dá 18° a este do sul para Nova Iorque–Nova Jérsia (clima diferente); um estudo de casa rural mediterrânica aceita até 22,5° de desvio; não encontrei estudo publicado do desvio ótimo para Portugal. '+(a.sci?'Proporção ajustada à faixa de Olgyay (popular 1:'+f(a.popRatio)+'). ':'Proporção e orientação do arquétipo. ')+'Eixo de menor exposição calculado para este local: '+f(a.optAngle)+'°. Desenho gerado a partir dos dados do arquétipo (Architecture Advisor 2). Área e pisos são editáveis.'):orientation+' · norte geográfico')+'</div>'+
+ '<div class="draft24 views"'+(a.arch?'':' inert')+'>'+home27(a,env)+compass(a)+'</div><div class="axis24">'+(a.arch?'Eixo '+f(a.angle)+'° · fachada principal a '+f(a.az)+'°'+info27('Norte geográfico. Base científica: Hyde, Bioclimatic Housing (2008), tabelas 3.1–3.3 para o clima mediterrânico (proporção, orientação e vidro por fachada). O eixo de menor exposição calculado pela app para este local é '+f(a.optAngle)+'° (fachada a '+f(a.optAngle+90)+'°), usado dentro do intervalo do Hyde. '+(a.sci?'Proporção do arquétipo: 1:'+f(a.popRatio)+'. ':'Proporção e orientação do arquétipo. ')+'Eixo de menor exposição calculado para este local: '+f(a.optAngle)+'°. Desenho gerado a partir dos dados do arquétipo (Architecture Advisor 2). Área e pisos são editáveis.'):orientation+' · norte geográfico')+'</div>'+
  '<div class="cells24">'+cell('Implantação · '+f(floor)+' m²','1 ∶ '+f(a.r),f(a.L)+' × '+f(a.W)+' m'+(a.id?' · limites exteriores':''))+
  cell('Fator de forma · A/V',a.av.toFixed(3).replace('.',',')+' m⁻¹',a.floors+(a.floors===1?' piso':' pisos')+' · '+f(a.Z)+' m até ao teto')+
  cell('Vãos / fachada · WWR',env?f(env.wwr*100)+' %':'20 %',a.arch?archBd27(env,f)+' %':env?f(env.glass)+' m² de vidro · média ponderada':f(.2*walls)+' m² de vidro · hipótese')+
