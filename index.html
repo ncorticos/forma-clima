@@ -1726,6 +1726,7 @@ function archLit27(a,env,f){
   ['Eixo longo',f(a.arch[1]>=a.arch[2]?(a.arch[6]+90)%180:a.arch[6]%180)+'°','Alongado segundo E–O',f(a.angle)+'°','Hyde, cap. 3. Olgyay 1963, pp. 88–91, lido no livro: ótimo 1 : 1,6 (Nova Iorque: inverno 1,56, verão 1,63), alongado E–O no clima temperado'],
   ['Fachada principal',f(r[6])+'°',azTxt,f(a.az)+'°','Hyde, Tab. '+hy.tab+'. Olgyay 1963, pp. 55–58: 17,5° a este do sul (Nova Iorque–Nova Jérsia), 25° (Phoenix). Lechner 2015: sem perda até 20° E/O do sul; Green Vitruvius: espaços de ganho a ±15°'],
   ['Vidro por orientação (%)',pop,'N '+f(100*hy.wwr[0])+' · E/O '+f(100*hy.wwr[1])+' · S '+f(100*hy.wwr[2]),adopt,src+(hk==='single'?'':'. E/O: '+hy.nota)],
+  ['Vidro a sul / pavimento',f(100*r[10][2]*r[1]*r[3]*r[4]/(r[1]*r[2]*r[3]))+' %','17 % (região 7, Fresno, clima mediterrânico)',f(100*(env.faces.find(v=>v.j===2)?.wwr||0)*(env.faces.find(v=>v.j===2)?.length||0)*a.Z/(a.L*a.W*a.floors))+' %','Lechner 2015, Tab. 7.7a, p. 173: área ótima de vidro a sul, % da área de pavimento aquecida; confirma a ordem de grandeza do Hyde'],
   ['Pala horizontal a sul','—',f(P)+' m para '+f(.55*a.Z/Math.max(1,a.floors))+' m de vão','—','Geometria solar: verão '+f(aS)+'°, inverno '+f(aW)+'°']
  ]
  const th='padding:6px 8px 6px 0;font-weight:400;text-align:left;color:#9aa5a9',td='padding:7px 8px 7px 0;text-align:left;vertical-align:top;white-space:normal;overflow-wrap:anywhere'
