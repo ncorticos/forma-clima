@@ -1437,8 +1437,104 @@ return function(){
 }
 })()
 
+// Villa Savoye (Le Corbusier, Poissy, 1928-31) como casa ilustrativa. Volume interpretativo, não levantamento.
+// Mesma projeção, mesmo norte e mesma figura de escala que model(); lê wwr e palas (depth) de env.faces.
+function savoye27(a,env){
+ const faces=env?.faces??Array.from({length:4},()=>({wwr:.2,depth:0}))
+ const L=21,W=19,Z0=3,Z1=6,Z2=8.4,slab=.28
+ const theta=51*rad,c=Math.cos(theta),s=Math.sin(theta),H=Z2
+ const project=([u,v,h])=>{const p=u*c-v*s,q=u*s+v*c,z=h-H/2;return [p,.34202*q-.93969*z]}
+ const corners=[-1,1].flatMap(p=>[-1,1].flatMap(q=>[0,Z2].map(z=>project([p*L/2,q*W/2,z]))))
+ const lim=i=>[Math.min(...corners.map(p=>p[i])),Math.max(...corners.map(p=>p[i]))]
+ const [left,right]=lim(0),[top,bottom]=lim(1),scale=Math.min(286/(right-left),188/(bottom-top))
+ const pt=p=>{const [x,y]=project(p);return [(160+scale*(x-(left+right)/2)).toFixed(2),(113+scale*(y-(top+bottom)/2)).toFixed(2)]}
+ const poly=(P,fill,line='#23333d',w=.55)=>'<polygon points="'+P.map(pt).join(' ')+'" fill="'+fill+'" stroke="'+line+'" stroke-width="'+w+'" stroke-linejoin="round"/>'
+ const path=(P,col,w)=>'<path d="M'+P.map(pt).join('L')+'" fill="none" stroke="'+col+'" stroke-width="'+w+'"/>'
+ let shade='',out=''
+ // Sombra no terreno
+ shade+=poly([[-L/2,-W/2,0],[L/2,-W/2,0],[L/2,W/2,0],[-L/2,W/2,0]].map(([u,v])=>[u+.085*Math.hypot(L,W)*c,v-.085*Math.hypot(L,W)*s,0]),'#254841','none')
+ // Caixa: [u0,v0,u1,v1,z0,z1,cor,janela]; arestas 0..3 como em model()
+ const box=(u0,v0,u1,v1,z0,z1,o={})=>{
+  const P=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]],layer=o.layer??z0
+  let g=''
+  const cap=o.top??'#fafbf9'
+  const edge=[0,1,2,3].map(k=>{
+   const [x,y]=P[k],[e,f]=P[(k+1)%4],du=e-x,dv=f-y,len=Math.hypot(du,dv)
+   return {k,x,y,du,dv,len,vis:(dv*s-du*c)>0,lit:(dv*c+du*s)/len>0}
+  })
+  for(const E of edge){
+   if(!E.vis)continue
+   const p=(t,z)=>[E.x+t*E.du,E.y+t*E.dv,z]
+   const face=(t,r,za,zb,col,line='#23333d',w=.5)=>{g+=poly([p(t,za),p(r,za),p(r,zb),p(t,zb)],col,line,w)}
+   face(0,1,z0,z1,o.wall??(E.k%2?'#fff':E.lit?'#f6f6f3':'#e1e6e6'))
+   if(o.dark)face(0,1,z0,z1,o.dark,'#23333d')
+   if(o.ribbon&&E.len>1.2){
+    // Janela em fita (fenêtre en longueur); a altura acompanha o rácio vão/parede da face
+    const wwr=faces[E.k]?.wwr??.2,fr=Math.min(.78,.25+1.5*wwr),h=z1-z0,mid=z0+h*.5,ha=h*fr/2
+    const m=Math.min(.7,E.len*.06)/E.len
+    face(m,1-m,mid-ha,mid+ha,'#34434d','#243644')
+    face(m+.012,1-m-.012,mid-ha+.06,mid+ha-.06,E.lit?'#c6d9e3':'#90aabb','none')
+    // montantes finos
+    const n=Math.max(2,Math.round(E.len/2.4))
+    for(let i=1;i<n;i++){const t=m+(1-2*m)*i/n;g+=path([p(t,mid-ha),p(t,mid+ha)],'#34434d',.4)}
+   }
+  }
+  // topo
+  if(o.top!==null)g+=poly(P.map(q=>[...q,z1]),cap,'#56665f',.7)
+  return {g,layer,dist:((u0+u1)/2*s+(v0+v1)/2*c)}
+ }
+ const parts=[]
+ const hu=L/2,hv=W/2
+ // Pilotis: grelha de pilares redondos (secção reduzida a prismas finos)
+ const nu=6,nv=4,iu=2.1,iv=2.4
+ for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
+  const u=-hu+iu+(L-2*iu)*i/(nu-1),v=-hv+iv+(W-2*iv)*j/(nv-1),r=.17
+  parts.push(box(u-r,v-r,u+r,v+r,0,Z0-slab,{wall:'#f4f4f0',layer:0,top:null}))
+ }
+ // Volume recuado do piso térreo (entrada e garagem), com vidro curvo simplificado
+ parts.push(box(-hu+5.2,-hv+4.4,hu-5.2,hv-3.6,0,Z0-slab,{wall:'#4c5f5f',layer:0,top:'#c9d6d2'}))
+ // Laje do piano nobile
+ parts.push(box(-hu,-hv,hu,hv,Z0-slab,Z0,{wall:'#f6f6f3',layer:1,top:'#d9e6cf'}))
+ // Piano nobile: caixa quadrada com fita contínua de janelas e terraço-jardim recortado no seu interior
+ const dA=W*.40,wW=L*.28,fr=2.4,vh=hv-fr
+ parts.push(box(-hu,-hv,hu,-hv+dA,Z0,Z1,{ribbon:true,layer:2,top:'#fafbf9'}))
+ parts.push(box(-hu,-hv+dA,-hu+wW,vh,Z0,Z1,{ribbon:true,layer:2,top:'#fafbf9'}))
+ parts.push(box(hu-wW,-hv+dA,hu,vh,Z0,Z1,{ribbon:true,layer:2,top:'#fafbf9'}))
+ parts.push(box(-hu,vh,hu,hv,Z0,Z1,{ribbon:true,layer:2,top:'#fafbf9'}))
+ // Solário: muro curvo em arco sobre o corpo de trás
+ const cu=-L*.08,cv=-hv+dA*.55,R=3.3,sol=[],N=14
+ for(let i=0;i<N;i++){
+  const a0=Math.PI*(.06+.88*i/N),a1=Math.PI*(.06+.88*(i+1)/N)
+  sol.push({A:[cu+R*Math.cos(a0),cv+R*Math.sin(a0)],B:[cu+R*Math.cos(a1),cv+R*Math.sin(a1)]})
+ }
+ let screen=''
+ sol.sort((p,q)=>(p.A[0]+p.B[0])*s+(p.A[1]+p.B[1])*c-(q.A[0]+q.B[0])*s-(q.A[1]+q.B[1])*c)
+ for(const {A,B} of sol){
+  const du=B[0]-A[0],dv=B[1]-A[1],len=Math.hypot(du,dv),vis=(dv*s-du*c)>0,lit=(dv*c+du*s)/len>0
+  screen+=poly([[...A,Z1],[...B,Z1],[...B,Z2],[...A,Z2]],vis?(lit?'#f6f6f3':'#dfe4e4'):'#cfd6d6','#23333d',.45)
+  if(vis)screen+=path([[...A,Z1+1.45],[...B,Z1+1.45]],'#34434d',.9)
+ }
+ parts.push({g:screen,layer:3,dist:-9})
+ const ru=hu-wW-.1,rw=1.2,ra=vh-.2,rb=-hv+dA+.2
+ parts.push({layer:2,dist:ru*s+(ra+rb)/2*c,g:poly([[ru-rw,ra,Z0],[ru,ra,Z0],[ru,rb,Z1],[ru-rw,rb,Z1]],'#e7ebe7','#23333d',.55)+path([[ru-rw,ra,Z0+1],[ru-rw,rb,Z1+1]],'#23333d',.5)})
+ parts.sort((p,q)=>p.layer-q.layer||p.dist-q.dist)
+ out=parts.map(p=>p.g).join('')
+ // Palas / brise-soleil (profundidade de env.faces) no topo do piano nobile
+ for(let k=0;k<4;k++){
+  const d=faces[k]?.depth;if(!d)continue
+  const P=[[-hu,-hv],[hu,-hv],[hu,hv],[-hu,hv]],[x,y]=P[k],[e,f]=P[(k+1)%4],du=e-x,dv=f-y,len=Math.hypot(du,dv)
+  if((dv*s-du*c)<=0)continue
+  const o=[dv*d/len,-du*d/len],z=Z1-.3
+  out+=poly([[x,y,z],[x+o[0],y+o[1],z],[e+o[0],f+o[1],z],[e,f,z]],'#438ad1','#244161',.7)
+ }
+ const pos=pt([1.7,hv+1.7,0])
+ const figure='<g transform="translate('+pos.join(' ')+') scale('+scale+')" fill="#203443" stroke="#203443" stroke-linecap="round"><ellipse rx=".67" ry=".12" opacity=".16" stroke="none"/><circle cy="-1.37" r=".105" stroke="none"/><path stroke-width=".14" d="M0 -1.17V-.72M-.12 -1.12L-.22 -.73M.12 -1.12L.22 -.73M0 -.73L-.12 -.07M0 -.73L.13 -.07" fill="none"/></g>'
+ const north=theta-(a.angle-90)*rad
+ return '<svg role="img" aria-label="Villa Savoye, de Le Corbusier, como casa ilustrativa" viewBox="0 0 320 226"><g opacity=".15">'+shade+'</g>'+out+figure+'<g transform="translate(22 26)" fill="#183f3b"><path d="M0 -12L-4 6L0 3L4 6Z" transform="rotate('+(Math.atan2(Math.sin(north),.34202*Math.cos(north))/rad)+')"/><text x="-4" y="20" font-size="11">N</text></g></svg>'
+}
 function home27(a,env){
  if(a.id)return model({...a,wing27:true,env})
+ if(!a.id)return savoye27(a,env)
  // Conventional gable for the illustration only. Keep the study and section untouched.
  const faces=env?.faces??Array.from({length:4},()=>({wwr:.2,depth:0}))
  const rise=.3+4*Math.tan(32*rad)
@@ -1527,7 +1623,7 @@ function formal24(a){
  const envelope=env?{basis:(env.applied?'Mesma série e geometria':'Analogia')+' · '+env.r.city+' · eixo '+env.r.axis+'°',title:['Compromisso','Ganhos constantes','Uso diurno','Uso residencial'][use26],report:'Cargas sensíveis anuais em kWh/m². Ganhos constantes '+f(env.r.loads[0])+', uso diurno '+f(env.r.loads[1])+', uso residencial '+f(env.r.loads[2])+'.',sda:env.r.sda,solar:(env.faces.some(x=>x.depth)?env.faces.filter(x=>x.depth).map(x=>'Pala de '+f(x.depth)+' m a '+f(x.az)+'°').join(' · '):'Sem palas')+'. '+env.roof+' a '+env.r.slope+'°.'}:null
  const play=play23({envelope,name:plan,typ:['B','P','L','U','h','t'][a.id],length:a.L,width:a.W,height:a.Z,floors:a.floors,av:a.av,source:status,orientation,detail:families[a.id][2]+(env?' · '+env.roof+' a '+env.r.slope+'°. '+env.faces.map(v=>f(v.az)+'° · '+f(100*v.wwr)+' %'+(v.depth?' com pala de '+f(v.depth)+' m':'')).join(' / '):'')})
  host.innerHTML='<article><div class="top24"><div><small>'+status+'</small><h2>'+plan+'</h2></div>'+play+'</div>'+options26(env)+
- '<div class="draft24 views" inert>'+home27(a,env)+compass(a)+'</div><div class="axis24">'+orientation+' · norte geográfico'+(!a.id?' · Casa ilustrativa de 10 × 8 m com duas águas. O corte mostra a cobertura calculada.':'')+'</div>'+
+ '<div class="draft24 views" inert>'+home27(a,env)+compass(a)+'</div><div class="axis24">'+orientation+' · norte geográfico'+(!a.id?' · Casa ilustrativa: Villa Savoye (Le Corbusier, 1931), volume interpretativo. A planta e o corte mostram o estudo.':'')+'</div>'+
  '<div class="cells24">'+cell('Implantação · '+f(floor)+' m²','1 ∶ '+f(a.r),f(a.L)+' × '+f(a.W)+' m'+(a.id?' · limites exteriores':''))+
  cell('Fator de forma · A/V',a.av.toFixed(3).replace('.',',')+' m⁻¹',a.floors+(a.floors===1?' piso':' pisos')+' · '+f(a.Z)+' m até ao teto')+
  cell('Vãos / fachada · WWR',env?f(env.wwr*100)+' %':'20 %',env?f(env.glass)+' m² de vidro · média ponderada':f(.2*walls)+' m² de vidro · hipótese')+
@@ -1553,7 +1649,7 @@ function compare11(){
  const diagram=home27(x,applied)+compass(x)
  const info=applied?'<div class="summary25">'+env.faces.map(v=>Number(v.az.toFixed(1))+'° · '+Math.round(v.wwr*100)+' %'+(v.depth?' · pala '+fmt(v.depth)+' m':'')).join('　')+'<br>'+env.roof+' '+env.r.slope+'° · '+env.r.city+' · eixo ensaiado '+env.r.axis+'°<br>O índice abaixo mantém 20 % de vidro e cobertura plana.</div>':''
 
- return '<article class="model '+(locked?'fixed11':'trial11')+'"><div class="caption11">'+text+'</div><h3>'+heading+'</h3><div class="views" '+(locked?'inert':'')+'>'+diagram+'</div>'+(!x.id?'<small>Casa ilustrativa com duas águas · cobertura calculada nos dados da proposta</small>':'')+info+play23({name:families[x.id][0],typ:['B','P','L','U','h','t'][x.id],length:x.L,width:x.W,height:x.Z,floors:x.floors,av:x.av,source:text,orientation:'Eixo '+fmt(x.angle)+'°',detail:families[x.id][2]})+'<div class="spec"><strong>1 : '+x.r.toFixed(2)+'</strong><span>'+fmt(x.L)+' × '+fmt(x.W)+' m</span></div><div class="spec"><b>'+x.floors+(x.floors===1?' piso':' pisos')+' · '+fmt(x.Z)+' m</b><em>Eixo '+x.angle.toFixed(1)+'°</em></div>'+
+ return '<article class="model '+(locked?'fixed11':'trial11')+'"><div class="caption11">'+text+'</div><h3>'+heading+'</h3><div class="views" '+(locked?'inert':'')+'>'+diagram+'</div>'+(!x.id?'<small>Casa ilustrativa: Villa Savoye (Le Corbusier, 1931) · o estudo usa a cobertura calculada</small>':'')+info+play23({name:families[x.id][0],typ:['B','P','L','U','h','t'][x.id],length:x.L,width:x.W,height:x.Z,floors:x.floors,av:x.av,source:text,orientation:'Eixo '+fmt(x.angle)+'°',detail:families[x.id][2]})+'<div class="spec"><strong>1 : '+x.r.toFixed(2)+'</strong><span>'+fmt(x.L)+' × '+fmt(x.W)+' m</span></div><div class="spec"><b>'+x.floors+(x.floors===1?' piso':' pisos')+' · '+fmt(x.Z)+' m</b><em>Eixo '+x.angle.toFixed(1)+'°</em></div>'+
  row('A/V · m⁻¹',x.av,locked?null:a.av,3)+(met?row('Índice de exposição',x.cost,locked?null:a.cost,2)+row('Calor · fachadas',x.hot,locked?null:a.hot,2)+row('Frio · fachadas',x.cold,locked?null:a.cold,2):'')+
  (locked?'<small>'+x.count.toLocaleString('pt-PT')+' combinações · '+(fixedFloors?'pisos definidos no programa':'1 a 8 pisos')+'</small>':
  '<div class="adjust11"><label>Pisos<input type="number" aria-label="Pisos da variante" min="1" max="8" value="'+nf+'" onchange="if(this.value&&this.checkValidity())setFloor(+this.value)"></label><label>Rácio<input type="number" min="1" step="any" value="'+x.r.toFixed(3)+'" onchange="if(this.checkValidity()&&this.value){ratio11=+this.value;variant11=true;paint()}"></label><label>Eixo °<input type="number" step="any" value="'+x.angle+'" onchange="if(this.value)turn(+this.value)"></label></div><button class="reset11" onclick="resetVariant()">Repor referência</button>')+'</article>'
