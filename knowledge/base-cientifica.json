@@ -397,6 +397,8 @@
  ],
  "avisos": [
   "A Tab. 5 do livro (vão por orientação, Mediterrânico quente ≤20 % total; S 20–25, N 15–20, E/O ≤10 %) não aparece com essa divisão por orientação em Fernandez-Antolin 2019, que usa WWR uniforme. A divisão é, portanto, uma síntese do livro e deve ser confirmada na fonte (Harkouss 2018, Harrouni 2022).",
-  "Caps. 6, 7, 9 e 10 do livro (renováveis, sistemas ativos, acústica, biofílica) não trazem números que alterem a forma, a orientação ou os vãos; só o Cap. 8 (luz) serve. Frases «CLAUDE» do rascunho ignoradas."
+  "Caps. 6, 7, 9 e 10 do livro (renováveis, sistemas ativos, acústica, biofílica) não trazem números que alterem a forma, a orientação ou os vãos; só o Cap. 8 (luz) serve. Frases «CLAUDE» do rascunho ignoradas.",
+  "Tab. 5 verificada em 2026-12-18: nenhuma linha por orientação pôde ser confirmada nas fontes. Vilnius 2014 (lido): só dá WWR global 0,20–0,30 (<0,20 falta luz; >0,30 perde calor no inverno e ganha no verão) e ≤40 %, mais um caso de Detroit (clima frio, citado de Green Garage 2014) com N≈0,16 e E/O recomendado ≈0,20; não dá N ≤10 % nem tabela por clima. Fernandez-Antolin 2019 (lido): WWR uniforme. Harkouss 2018 e Ozarisoy e Altan 2021 (pagos) e Harrouni 2022 (site inacessível): não lidos.",
+  "Por isso os vãos do modelo por orientação (Csa: N 17,5 / E 10 / S 22,5 / O 10 %) são uma síntese do livro, não um valor publicado linha a linha. A app limita-os por 40 % (Vilnius) e mostra a média; E/O baixo concorda com Vilnius e Lechner (E/O difícil de sombrear)."
  ]
 }

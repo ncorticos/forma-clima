@@ -21,6 +21,8 @@ Os números do modelo científico vêm dos livros que o Nuno reuniu. Os PDF **n�
 
 Nota: no rascunho do livro há frases marcadas «CLAUDE» sem fonte; não entram na base. A Tab. 5 do livro não cita fonte linha a linha; os valores foram usados como estão e devem ser confirmados. O livro dá abertura operável 10–15 % citando Lechner, mas o Lechner original diz ≥20 %: a rever.
 
+Verificação (2026-12-18): a Tab. 5 não se confirma linha a linha nas fontes lidas (Vilnius, Fernandez-Antolin, Matos); Harkouss 2018 e Ozarisoy 2021 são pagos, Harrouni 2022 inacessível. Falta uma cópia dessas fontes.
+
 Aviso: a divisão da Tab. 5 por orientação não vem de Fernandez-Antolin 2019 (WWR uniforme); confirmar em Harkouss 2018 / Harrouni 2022.
 
 ## Como a app usa
