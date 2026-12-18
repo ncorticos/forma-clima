@@ -360,6 +360,26 @@
     "cap": "5",
     "dado": "reduzir o pé-direito de 14 para 8 pés baixa 27 % o consumo de aquecimento (razão de área)",
     "fonte": "Ching e Shapiro 2014"
+   },
+   {
+    "cap": "8",
+    "dado": "luz natural lateral cai depressa: profundidade útil cerca de 1,5 a 2 vezes a altura da verga da janela; limitar a profundidade da zona iluminada e usar luz bilateral ou pátios",
+    "fonte": "Phillips 2004; Boubekri 2008; Gordon 2003"
+   },
+   {
+    "cap": "8",
+    "dado": "janelas a sul: sol de verão alto, fácil de sombrear com beiral; norte: luz difusa constante; este/oeste: sol baixo, difícil de controlar e causa encandeamento",
+    "fonte": "Phillips 2004; Karlen e Benya 2004"
+   },
+   {
+    "cap": "8",
+    "dado": "em climas mistos (sul da Europa) as soluções fixas falham numa das condições: sombreamento ajustável e controlo da luz artificial",
+    "fonte": "DeKay e Brown 2014; Lechner 2015; Phillips 2004"
+   },
+   {
+    "cap": "6",
+    "dado": "solo a pouca profundidade mantém 10–16 °C (geotermia); sem número de forma",
+    "fonte": "Hayter e Kandt 2011"
    }
   ]
  },
@@ -376,6 +396,7 @@
   }
  ],
  "avisos": [
-  "A Tab. 5 do livro (vão por orientação, Mediterrânico quente ≤20 % total; S 20–25, N 15–20, E/O ≤10 %) não aparece com essa divisão por orientação em Fernandez-Antolin 2019, que usa WWR uniforme. A divisão é, portanto, uma síntese do livro e deve ser confirmada na fonte (Harkouss 2018, Harrouni 2022)."
+  "A Tab. 5 do livro (vão por orientação, Mediterrânico quente ≤20 % total; S 20–25, N 15–20, E/O ≤10 %) não aparece com essa divisão por orientação em Fernandez-Antolin 2019, que usa WWR uniforme. A divisão é, portanto, uma síntese do livro e deve ser confirmada na fonte (Harkouss 2018, Harrouni 2022).",
+  "Caps. 6, 7, 9 e 10 do livro (renováveis, sistemas ativos, acústica, biofílica) não trazem números que alterem a forma, a orientação ou os vãos; só o Cap. 8 (luz) serve. Frases «CLAUDE» do rascunho ignoradas."
  ]
 }

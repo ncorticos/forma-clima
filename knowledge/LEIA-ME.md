@@ -15,7 +15,7 @@ Os números do modelo científico vêm dos livros que o Nuno reuniu. Os PDF **n�
 | Steane, Egan, Fernández-Galiano | pesquisados | iluminação, acústica e história: nada aplicável ao modelo de forma |
 | DeKay e Brown 2014 | PDF com tabela de referências danificada | por recuperar (precisa de reparar o PDF) |
 
-| **Livro do Nuno, caps. 3–5** (Google Drive, BSTS Lab) | lidos; caps. 6–10 por ler | Tab. 5: vão por orientação e clima; 15–30° do sul perde <10 %; planta fina ≤6 m; vidro/pavimento 20–30 %; referências usadas em segunda mão |
+| **Livro do Nuno, caps. 3–5** (Google Drive, BSTS Lab) | lidos; caps. 6–10 lidos (só o 8 traz números de forma: profundidade iluminada 1,5–2× a verga) | Tab. 5: vão por orientação e clima; 15–30° do sul perde <10 %; planta fina ≤6 m; vidro/pavimento 20–30 %; referências usadas em segunda mão |
 
 | Referências do Cap. 5 | Fernandez-Antolin 2019 e Matos 2022 lidos (acesso aberto); Harkouss 2018, Harrouni 2022, Ozarisoy 2021 por ler (pagos ou por pedir) | fator de forma 0,26 melhor que 0,48; WWR 20 % ótimo em Espanha (uniforme); eixo E–O, fachada longa a sul |
 
