@@ -321,7 +321,7 @@ html body main #bench .analysis{background:var(--board)!important;color:var(--pa
 <select id="typePicker" aria-label="Tipologia em estudo" onchange="chooseForm(+this.value)"></select>
 <select id="period" aria-label="Período" onchange="refreshDesk()"></select></div>
 <style>#climateControls28{margin:.5rem 0 1rem;display:grid;grid-template-columns:auto 1fr 8rem;align-items:center;gap:12px}
-#pin[hidden],#climateControls28[hidden],#weatherCanvas28[hidden],#climateRead28[hidden],#windStatus28[hidden]{display:none}
+#bldControls28[hidden],#pin[hidden],#climateControls28[hidden],#weatherCanvas28[hidden],#climateRead28[hidden],#windStatus28[hidden]{display:none}
 #climateControls28 input{width:100%;accent-color:#cee49f}
 #climateMonth28{font-weight:600;text-align:right;font-size:1.04rem}
 .climateMonths28{grid-column:1/-1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
@@ -379,14 +379,14 @@ body main #lab .choices26 button{padding:9px 13px;font:500 13px Inter,Arial}
 .bar26 i{display:block;background:#cbe892;height:100%}
 .bar26 b{position:absolute;background:#fff;top:-3px;height:15px;width:2px;box-shadow:0 0 0 1px #23291a}
 @media(max-width:650px){.row26{grid-template-columns:1.5fr 1fr 54px 52px;font-size:12px;gap:6px}.choices26{display:grid;grid-template-columns:1fr 1fr}body main #lab .choices26 button{font-size:12px;padding:8px 4px}}
-</style><div id="formal24"></div><details id="compare24" ontoggle="if(variant11)this.dataset.modified=1"><summary>Comparar com uma variante</summary><div id="explore"><p id="intent"></p><div class="pair" id="pair"></div>
+</style><div id="formal24"></div><details id="compare24" ontoggle="if(variant11)this.dataset.modified=1"><summary id="cmpSum27">Comparar com uma variante</summary><div id="archCmp27" hidden></div><div id="explore"><p id="intent"></p><div class="pair" id="pair"></div>
 <p id="band11"></p><button onclick="save11()" class="reset11">Exportar comparação CSV</button><small>O eixo azul mede-se a partir do norte geográfico. A seta laranja indica a normal de referência. Os desenhos têm escalas próprias. Índice em kWh equivalentes/m² de pavimento por ano. Menor é preferível. Não representa consumo.</small>
 <details><summary>Como foi calculada a referência?</summary>
 <p>Comparamos seis plantas com igual área útil de estudo. Se o programa não indicar pisos, ensaiamos de um a oito. Para cada eixo de 0° a 179°, a cada grau, calculamos o rácio contínuo que minimiza um índice de exposição térmica. Para uma planta retangular, se o custo for a × comprimento + b × largura, o rácio ótimo é b/a para área fixa. A latitude entra na projeção horária do sol nas fachadas, juntamente com a longitude e o fuso do EPW. Usamos o lado maior como comprimento. Exigimos pelo menos 3 m de largura ou de ala como hipótese geométrica. Não existe um rácio nacional.</p>
 <p>A cada hora do EPW, a posição solar depende da latitude, longitude e hora padrão. Estimamos o ganho solar por m² de fachada com 20 % de vidro e fator solar 0,50. Cada fachada acumula o excesso acima de 24 °C e o défice abaixo de 18 °C após ganhos solares, usando U médio de 0,80 W/(m²·K). Cobertura e base somam 0,70 W/(m²·K) com temperatura exterior simplificada. São hipóteses de comparação, sem balanço entre zonas, inércia, ventilação, programa funcional ou ocupação.</p>
 <p>A faixa de 1 % é uma tolerância escolhida para leitura do gráfico. Não é um intervalo estatístico de confiança. O índice favorece formas compactas por construção. Não prevê o benefício microclimático de um pátio. O índice conta as paredes interiores de pátios e reentrâncias sem descontar sombras locais. Esta simplificação pode penalizar as formas reentrantes. Consulte Radiação para a análise com obstáculos da variante. Não há validação de ótimo energético. Uma planta profunda exige estudo de iluminação e ventilação. Sem EPW usamos apenas A/V e um eixo indicativo este–oeste.</p>
 <p>Enquadramento · Olgyay, <i>Design with Climate</i> (1963), p. 89 · <a href="https://doi.org/10.1016/S0360-1323(00)00044-5">Depecker et al.</a> · <a href="https://www.sciencedirect.com/science/article/pii/S0360132305002830">Muhaisen</a>. O índice é uma proposta experimental própria.</p></details>
-</div></details><details id="evidence24"><summary>Efeito dos vãos, da planta e do contacto com o solo</summary><div id="rec15"></div></details><style>
+</div></details><div id="rec15" hidden></div><style>
 #historic{background:#fff;border:1px solid #d5d9d0;border-radius:8px;margin:0 0 24px;padding:20px;scroll-margin-top:94px}
 #historic h3{margin:5px 0;font-size:clamp(20px,2vw,29px);font-weight:550;letter-spacing:-.045em;line-height:1.13}
 #historic small{font-size:12px;color:#535d50;display:block}
@@ -1203,6 +1203,7 @@ function best11(id,floors){
  return best
 }
 function recommend11(){
+ archAuto27();if(arch27)return recommendArch27()
  const key=[latitude,longitude,area.value,level.value,mask.value,fixedFloors].join('/')
  if(key===refKey11&&series===savedSeries11)return
  refKey11=key;savedSeries11=series;annual11=climate11()
@@ -1246,6 +1247,7 @@ const lisbon26={"kg":"Csa","axis":90,"lat":38.7192,"city":"Lisboa","code":"11310
 let use26=0
 let match25=null
 function study25(a){
+ if(a.arch)return archEnv27(a)
  if(!match25||series!==match25.series||a.id!==0||Math.abs(latitude)===90)return null
  const {kg,d}=match25
  if(!envelope25[kg])return null
@@ -1455,7 +1457,521 @@ return function(){
 }
 })()
 
+// ===== Arquitetura popular portuguesa (Architecture Advisor 2): dados e desenho =====
+// k:[nome,L,D,pisos,pé-direito,forma,rotação da fachada principal,águas,inclinação,beiral,[wwr N,E,S,W],[vãos N,E,S,W],[[local,distrito,lat,lon]]]
+const ARQ27={"md-santana":["Casa de colmo de Santana",7.0,4.5,1,2.0,"rect",180.0,2,60.0,0.3,[0.02,0.16,0.02,0.04],[1,3,1,1],[["Santana","Madeira",32.805,-16.882]]],"md-redonda":["Casa redonda de São Jorge",6.0,5.5,1,2.0,"rect",180.0,3,50.0,0.3,[0.02,0.04,0.12,0.02],[1,1,2,1],[["Santana","Madeira",32.828,-16.905]]],"md-camacha":["Casa de colmo em alvenaria das terras altas (Camacha)",6.0,4.0,1,2.0,"rect",180.0,3,40.0,0.3,[0.02,0.02,0.12,0.04],[1,1,2,1],[["Santa Cruz","Madeira",32.68,-16.845]]],"md-elementar":["Casa elementar térrea da costa sul",7.0,4.5,1,2.2,"rect",170.0,3,20.0,0.3,[0.02,0.02,0.16,0.03],[1,1,3,1],[["Santa Cruz","Madeira",32.652,-16.84]]],"md-doispisos":["Casa elementar de dois pisos dos lombos",7.0,5.0,2,2.2,"rect",160.0,3,25.0,0.6,[0.02,0.05,0.1,0.02],[1,1,2,1],[["Calheta","Madeira",32.755,-17.205]]],"md-curral":["Casa elementar de duas águas do Curral das Freiras",6.0,4.0,2,2.2,"rect",180.0,2,35.0,0.3,[0.02,0.06,0.08,0.02],[1,1,2,1],[["Câmara de Lobos","Madeira",32.72,-16.968]]],"md-salao":["Casa de salão do Porto Santo",8.0,4.0,1,2.4,"L",180.0,2,15.0,0.15,[0.02,0.03,0.12,0.02],[1,1,2,1],[["Porto Santo","Madeira",33.06,-16.335]]],"az-abarracada":["Casa abarracada de São Miguel",6.0,4.0,1,2.2,"rect",180.0,2,45.0,0.15,[0.05,0.02,0.14,0.02],[1,1,3,1],[["Ponta Delgada","Açores",37.89,-25.82]]],"az-empenafachada":["Casa de empena-fachada das Sete Cidades",6.0,8.0,1,2.4,"rect",180.0,2,35.0,0.1,[0.02,0.03,0.16,0.02],[1,1,3,1],[["Ponta Delgada","Açores",37.862,-25.795]]],"az-integrada":["Casa integrada do oriente de São Miguel",7.0,7.0,1,2.4,"rect",180.0,2,30.0,0.1,[0.05,0.02,0.14,0.02],[1,1,3,1],[["Nordeste","Açores",37.83,-25.145]]],"az-mariense":["Casa mariense de Santa Maria",7.0,4.5,1,2.4,"rect",180.0,3,25.0,0.1,[0.02,0.02,0.15,0.02],[1,1,3,1],[["Vila do Porto","Açores",36.985,-25.085]]],"az-terceira":["Casa rural da Terceira (Doze Ribeiras, Ramo Grande)",9.0,5.0,1,2.6,"rect",180.0,2,30.0,0.15,[0.02,0.02,0.15,0.02],[1,1,4,1],[["Angra do Heroísmo","Açores",38.7,-27.33]]],"az-pico":["Casa picarota do Pico",8.0,5.0,2,2.4,"rect",180.0,2,32.0,0.0,[0.02,0.04,0.1,0.02],[1,1,3,1],[["Lajes do Pico","Açores",38.395,-28.255]]],"az-linear":["Casa linear do grupo central",10.0,4.5,1,2.4,"rect",180.0,2,30.0,0.1,[0.02,0.02,0.14,0.02],[1,1,4,1],[["Velas","Açores",38.68,-28.205]]],"az-flores":["Casa mais antiga das Flores",8.0,4.5,1,2.2,"rect",180.0,2,30.0,0.05,[0.02,0.02,0.13,0.02],[1,1,3,1],[["Lajes das Flores","Açores",39.43,-31.255]]],"pt-minho":["Casa de lavoura minhota da ribeira",10.0,7.0,2,2.6,"rect",180.0,3,28.0,0.4,[0.03,0.02,0.1,0.02],[1,1,3,1],[["Ponte de Lima","Viana do Castelo",41.767,-8.583],["Barcelos","Braga",41.532,-8.615],["Santo Tirso","Porto",41.343,-8.478]]],"pt-castro":["Casa de montanha do Minho (Castro Laboreiro, Peneda)",8.0,6.0,2,2.4,"rect",180.0,2,35.0,0.2,[0.02,0.02,0.06,0.02],[1,1,2,1],[["Melgaço","Viana do Castelo",42.03,-8.157],["Terras de Bouro","Braga",41.76,-8.19]]],"pt-tmontes":["Casa transmontana (Terra Fria, Barroso)",7.0,6.0,2,2.4,"rect",180.0,2,32.0,0.25,[0.02,0.02,0.07,0.02],[1,1,2,1],[["Bragança","Bragança",41.806,-6.757],["Montalegre","Vila Real",41.825,-7.79]]],"pt-beira":["Casa serrana da Beira (Gardunha, Estrela, aldeias do xisto)",8.0,6.0,2,2.4,"rect",140.0,2,32.0,0.25,[0.02,0.02,0.08,0.02],[1,1,2,1],[["Fundão","Castelo Branco",40.14,-7.5],["Sabugal","Guarda",40.351,-7.09],["Arganil","Coimbra",40.218,-8.054]]],"pt-gandara":["Casa gandaresa",13.0,10.0,1,2.6,"rect",180.0,2,28.0,0.25,[0.02,0.02,0.14,0.02],[1,1,5,1],[["Vagos","Aveiro",40.555,-8.685],["Mira","Coimbra",40.428,-8.737]]],"pt-murtosa":["Casa de alpendre da Murtosa",10.0,7.0,1,2.6,"rect",180.0,3,25.0,0.3,[0.03,0.02,0.1,0.01],[1,1,3,1],[["Murtosa","Aveiro",40.737,-8.64]]],"pt-tocha":["Casa da Tocha (Gândara, com sobrado)",9.0,6.0,2,2.4,"rect",180.0,2,26.0,0.3,[0.01,0.01,0.09,0.01],[1,1,5,1],[["Cantanhede","Coimbra",40.32,-8.73],["Vagos","Aveiro",40.47,-8.7]]],"pt-sico":["Casa das aldeias de calcário de Sicó",8.0,6.0,2,2.5,"rect",180.0,2,28.0,0.3,[0.01,0.03,0.06,0.01],[1,1,2,1],[["Penela","Coimbra",40.03,-8.39],["Ansião","Leiria",39.91,-8.435]]],"pt-lousa":["Casa de xisto da Serra da Lousã (Gondramaz, Talasnal)",7.0,6.0,2,2.3,"rect",90.0,2,28.0,0.25,[0.01,0.01,0.05,0.01],[1,1,2,1],[["Lousã","Coimbra",40.095,-8.215]]],"pt-xisto-zezere":["Casa de xisto e calhau rolado (Zêzere, Tejo-Ocreza)",8.0,6.0,2,2.4,"rect",180.0,2,26.0,0.25,[0.01,0.01,0.06,0.01],[1,1,3,1],[["Fundão","Castelo Branco",40.01,-7.82]]],"pt-monsanto":["Casa de granito de Monsanto, entre os penedos",6.0,5.0,2,2.3,"rect",180.0,2,28.0,0.2,[0.01,0.01,0.05,0.01],[1,1,2,1],[["Idanha-a-Nova","Castelo Branco",40.039,-7.114]]],"pt-saloia-elementar":["Casa saloia elementar (um corpo, uma porta)",5.0,5.0,1,2.5,"rect",180.0,2,24.0,0.3,[0.0,0.0,0.05,0.0],[1,1,1,1],[["Mafra","Lisboa",38.937,-9.327]]],"pt-saloia-corrida":["Casa saloia de dois pisos corridos",11.0,6.0,2,2.6,"rect",180.0,3,24.0,0.3,[0.03,0.01,0.1,0.01],[1,1,4,1],[["Sintra","Lisboa",38.8,-9.38]]],"pt-beira-alta":["Casa beirã de granito com balcão e alpendre (Tipo A)",8.0,6.0,2,2.5,"rect",180.0,2,28.0,0.35,[0.01,0.02,0.06,0.01],[1,1,2,1],[["Viseu","Viseu",40.657,-7.913],["Trancoso","Guarda",40.779,-7.349]]],"pt-raia-c":["Casa térrea raiana de granito (Tipo C, a norte de Vilar Formoso)",11.0,7.0,1,2.6,"rect",180.0,2,26.0,0.3,[0.01,0.03,0.07,0.01],[1,1,3,1],[["Almeida","Guarda",40.726,-6.906]]],"pt-lajes":["Casa de lajes de granito da Raia (Tipo E — Nave de Haver, Malhada Sorda)",9.0,6.0,2,2.5,"rect",180.0,2,24.0,0.3,[0.01,0.01,0.06,0.01],[1,1,2,1],[["Almeida","Guarda",40.53,-6.89]]],"pt-estrela-xisto":["Casa de xisto de encosta da Estrela (Vasco Esteves de Cima, Casal do Rei)",7.0,6.0,3,2.3,"rect",180.0,1,20.0,0.2,[0.01,0.01,0.05,0.01],[1,1,2,1],[["Seia","Guarda",40.33,-7.77],["Arganil","Coimbra",40.18,-7.9]]],"pt-monte-gordo":["Cabana de colmo dos pescadores de Monte Gordo",6.0,4.0,1,2.2,"rect",180.0,2,40.0,0.3,[0.0,0.0,0.04,0.0],[1,1,1,1],[["Vila Real de Santo António","Faro",37.18,-7.45]]],"pt-carrasqueira":["Cabana de colmo da Carrasqueira (estuário do Sado, Comporta)",6.0,4.0,1,2.2,"rect",180.0,2,45.0,0.3,[0.0,0.0,0.05,0.0],[1,1,2,1],[["Alcácer do Sal","Setúbal",38.4,-8.77]]],"pt-povoa":["Casa de pescadores da Póvoa de Varzim",5.5,11.0,1,2.2,"rect",180.0,2,24.0,0.25,[0.08,0.0,0.12,0.0],[1,1,2,1],[["Póvoa de Varzim","Porto",41.38,-8.762]]],"pt-meia-casa":["Meia-casa dos pescadores de Caminha",3.5,10.0,1,2.4,"rect",180.0,1,18.0,0.2,[0.06,0.0,0.12,0.0],[1,1,2,1],[["Caminha","Viana do Castelo",41.875,-8.84]]],"pt-tavira":["Casa de Tavira de telhados de tesoura — de origem erudita",10.0,5.0,1,3.0,"rect",180.0,3,42.0,0.15,[0.04,0.01,0.14,0.01],[1,1,3,1],[["Tavira","Faro",37.127,-7.649]]],"pt-casa-judeus":["«Casa dos judeus» da Beira (duas portas, oficina e habitação)",5.0,8.0,2,2.6,"rect",180.0,2,26.0,0.25,[0.01,0.0,0.1,0.0],[1,1,3,1],[["Trancoso","Guarda",40.779,-7.349],["Belmonte","Castelo Branco",40.359,-7.349],["Castelo de Vide","Portalegre",39.416,-7.456]]],"pt-moinho-vento":["Moinho de vento de torre fixa",6.0,6.0,2,2.0,"rect",180.0,3,40.0,0.1,[0.0,0.02,0.05,0.02],[1,1,1,1],[["Viana do Castelo","Viana do Castelo",41.75,-8.87],["Penacova","Coimbra",40.27,-8.28],["Ourém","Leiria",39.65,-8.58],["Mafra","Lisboa",38.94,-9.33],["Silves","Faro",37.19,-8.44]]],"pt-moinho-rodizio":["Moinho de água de rodízio",5.0,4.0,1,2.4,"rect",180.0,2,22.0,0.2,[0.0,0.0,0.08,0.0],[1,1,2,1],[["Castro Daire","Viseu",40.9,-7.93],["Arouca","Aveiro",40.93,-8.25],["Castelo Branco","Castelo Branco",39.82,-7.49],["Carrazeda de Ansiães","Bragança",41.24,-7.31]]],"az-moinho":["Moinho de água açoriano com casa do moleiro (Ribeira Grande)",8.0,5.0,2,2.5,"rect",180.0,2,25.0,0.25,[0.01,0.03,0.08,0.0],[1,1,3,1],[["Ribeira Grande","Açores",37.82,-25.52]]],"pt-saloia":["Casa saloia (de um só piso)",9.0,5.0,1,2.6,"rect",180.0,2,25.0,0.3,[0.02,0.02,0.08,0.02],[1,1,2,1],[["Sintra","Lisboa",38.8,-9.38]]],"pt-torreada":["Casa saloia torreada",6.0,6.0,2,2.6,"rect",180.0,3,28.0,0.3,[0.02,0.04,0.08,0.02],[1,1,2,1],[["Loures","Lisboa",38.83,-9.17]]],"pt-alentejo":["Casa térrea do monte alentejano (taipa)",14.0,5.5,1,2.5,"rect",45.0,2,26.0,0.35,[0.02,0.02,0.06,0.02],[1,1,3,1],[["Évora","Évora",38.571,-7.909],["Beja","Beja",38.015,-7.863],["Avis","Portalegre",39.05,-7.89]]],"pt-alg-taipa":["Casa rural algarvia — a «casa rural pura» (taipa, pedra ou tijolo)",8.0,5.5,1,2.4,"rect",180.0,2,14.0,0.25,[0.02,0.02,0.07,0.02],[1,1,2,1],[["Aljezur","Faro",37.317,-8.803]]],"pt-alg-acoteia":["Casa algarvia de platibanda e açoteia — tipo tardio, de transição (c. 1875–1930)",8.0,8.0,1,2.8,"rect",180.0,1,15.0,0.1,[0.02,0.02,0.12,0.02],[1,1,3,1],[["Loulé","Faro",37.14,-8.02]]],"pt-alg-serra":["Casa serrana do Caldeirão — células de uma água",7.0,4.5,1,2.2,"rect",180.0,1,16.0,0.15,[0.02,0.02,0.06,0.02],[1,1,1,1],[["Alcoutim","Faro",37.47,-7.47]]],"pt-ribatejo":["Casa ribatejana",11.0,4.5,1,2.4,"rect",180.0,2,20.0,0.2,[0.02,0.02,0.2,0.02],[1,1,6,1],[["Almeirim","Santarém",39.21,-8.63]]],"pt-setubal":["Casa da península de Setúbal",12.0,5.0,1,2.3,"L",180.0,2,20.0,0.25,[0.02,0.02,0.03,0.02],[1,1,1,1],[["Sesimbra","Setúbal",38.444,-9.1]]],"pt-avieiro":["Casa avieira em palafita (Tejo)",7.0,4.0,1,2.4,"rect",180.0,2,25.0,0.3,[0.02,0.02,0.12,0.02],[1,1,3,1],[["Cartaxo","Santarém",39.16,-8.79],["Azambuja","Lisboa",39.07,-8.87]]],"pt-avieiro-alv":["Casa avieira com parte em alvenaria (Tejo)",7.0,4.0,1,2.4,"rect",180.0,2,25.0,0.3,[0.02,0.02,0.12,0.02],[1,1,3,1],[["Cartaxo","Santarém",39.16,-8.79]]],"pt-palheiro":["Casa de madeira do litoral (palheiro)",8.0,5.0,1,2.4,"rect",180.0,2,28.0,0.3,[0.02,0.04,0.12,0.02],[1,1,3,1],[["Ílhavo","Aveiro",40.6,-8.75],["Mira","Coimbra",40.43,-8.8],["Marinha Grande","Leiria",39.87,-8.97]]],"pt-costa-nova":["Palheiro da Costa Nova (Ílhavo, Aveiro)",7.0,9.0,1,2.6,"rect",90.0,2,30.0,0.3,[0.05,0.04,0.12,0.02],[1,2,3,1],[["Ílhavo","Aveiro",40.613,-8.752]]],"pt-alpendrada":["Casa alpendrada (Leiria)",10.0,5.0,1,2.6,"rect",180.0,2,25.0,0.3,[0.05,0.02,0.12,0.02],[1,1,3,1],[["Leiria","Leiria",39.744,-8.807]]],"pt-povoado":["Casa urbana alentejana — linear, de dois pisos (A1c)",6.0,10.0,2,2.6,"rect",180.0,2,26.0,0.35,[0.05,0.02,0.06,0.02],[1,1,1,1],[["Estremoz","Évora",38.843,-7.587],["Serpa","Beja",37.944,-7.598],["Castelo de Vide","Portalegre",39.416,-7.456]]],"pt-alg-pescadores":["Casa de pescadores algarvia (Olhão, Fuzeta)",5.5,11.0,1,3.0,"rect",180.0,0,0.0,0.0,[0.02,0.02,0.25,0.02],[1,1,3,1],[["Olhão","Faro",37.026,-7.841]]],"pt-rib-vila":["Casa térrea de aldeia do Ribatejo (Bairro)",14.0,7.0,1,2.8,"rect",180.0,2,28.0,0.3,[0.04,0.02,0.28,0.02],[1,1,6,1],[["Torres Novas","Santarém",39.48,-8.54]]],"pt-ale-a1a":["Casa urbana alentejana — linear, térrea (A1a)",6.0,10.0,1,2.8,"rect",180.0,2,26.0,0.35,[0.05,0.02,0.08,0.02],[1,1,2,1],[["Moura","Beja",38.14,-7.449]]],"pt-ale-c1":["Casa urbana alentejana — frente larga, duas câmaras a tardoz (C1)",8.0,7.0,1,2.8,"rect",180.0,2,26.0,0.35,[0.04,0.02,0.07,0.02],[1,1,2,1],[["Serpa","Beja",37.944,-7.598],["Arronches","Portalegre",39.12,-7.29]]],"pt-ale-b2":["Casa urbana alentejana — curta, ao longo da rua (B2)",9.0,4.5,1,2.8,"rect",180.0,2,26.0,0.35,[0.02,0.02,0.1,0.02],[1,1,3,1],[["Moura","Beja",38.14,-7.449],["Borba","Évora",38.806,-7.456]]],"pt-ale-d":["Casa urbana abastada alentejana (D)",12.0,14.0,2,3.0,"rect",180.0,3,24.0,0.35,[0.06,0.02,0.12,0.02],[1,1,4,1],[["Estremoz","Évora",38.843,-7.587],["Serpa","Beja",37.944,-7.598]]],"pt-monte-patio":["Monte alentejano de pátio (monte fechado)",20.0,14.0,1,2.6,"rect",180.0,2,26.0,0.35,[0.02,0.02,0.03,0.02],[1,1,1,1],[["Moura","Beja",38.2,-7.4],["Reguengos de Monsaraz","Évora",38.42,-7.53]]],"pt-pinhal":["Casa de aldeia do Pinhal Interior (Lousã, Miranda do Corvo)",8.0,6.0,2,2.4,"rect",160.0,2,30.0,0.3,[0.02,0.03,0.08,0.02],[1,1,2,1],[["Miranda do Corvo","Coimbra",40.093,-8.333],["Vila de Rei","Castelo Branco",39.675,-8.15]]],"pt-candeeiros":["Casa calcária das Serras de Aire e Candeeiros",9.0,6.0,1,2.5,"rect",150.0,2,24.0,0.35,[0.0,0.03,0.08,0.01],[1,1,3,1],[["Porto de Mós","Leiria",39.54,-8.7],["Alcanena","Santarém",39.46,-8.67]]],"pt-alcobaca":["Casa rural simétrica de Alcobaça (anos 1950–60)",9.0,6.5,1,2.8,"rect",180.0,2,28.0,0.3,[0.06,0.04,0.12,0.04],[2,1,3,1],[["Alcobaça","Leiria",39.552,-8.977]]],"pt-freita":["Casa serrana da Freita (Arouca — xisto e lousa)",6.0,6.0,2,2.3,"rect",200.0,2,22.0,0.15,[0.01,0.01,0.05,0.03],[1,1,2,1],[["Arouca","Aveiro",40.88,-8.22]]],"pt-montemuro":["Casa colmada do Montemuro (Vale de Papas, Gralheira)",8.0,5.5,2,2.3,"rect",180.0,2,42.0,0.3,[0.01,0.01,0.1,0.01],[1,1,5,1],[["Cinfães","Viseu",40.99,-8.0]]],"pt-beira-campo":["Casa do Campo da Beira Baixa (Malpica do Tejo, Zebreira)",9.0,6.0,2,2.4,"rect",180.0,2,26.0,0.2,[0.02,0.02,0.06,0.02],[1,1,3,1],[["Idanha-a-Nova","Castelo Branco",39.92,-7.24]]],"pt-paul":["Casa do Paúl (três pisos, varanda de pau)",7.0,6.0,3,2.4,"rect",180.0,2,30.0,0.3,[0.02,0.02,0.08,0.02],[1,1,2,1],[["Covilhã","Castelo Branco",40.21,-7.62]]],"pt-alg-trave":["Casa de trave da serra do Caldeirão",7.0,4.0,1,2.2,"rect",180.0,2,30.0,0.15,[0.02,0.02,0.06,0.02],[1,1,1,1],[["Tavira","Faro",37.33,-7.82]]],"pt-alg-central":["Casa do Algarve Central de telhado e açoteia (cobertura mista)",12.0,6.0,1,3.0,"rect",180.0,2,24.0,0.2,[0.03,0.0,0.12,0.0],[1,1,4,1],[["Albufeira","Faro",37.089,-8.25]]],"pt-alg-monchique":["Casa da encosta noroeste de Monchique (alvenaria de foiaíte)",9.0,6.0,2,2.5,"rect",180.0,2,24.0,0.25,[0.01,0.01,0.08,0.01],[1,1,3,1],[["Monchique","Faro",37.317,-8.555]]],"pt-nora":["Nora de alcatruzes — poço com engenho de tracção animal",7.0,7.0,1,2.0,"rect",180.0,0,0.0,0.0,[0.0,0.0,0.1,0.0],[1,1,1,1],[["Beja","Beja",38.015,-7.863],["Loulé","Faro",37.14,-8.02]]],"pt-chafurdao":["Chafurdão — abrigo circular de pedra seca em falsa cúpula",5.0,5.0,1,2.5,"rect",180.0,3,45.0,0.0,[0.0,0.06,0.0,0.0],[1,1,1,1],[["Marvão","Portalegre",39.394,-7.377]]],"pt-malhada":["Malhada de porcos — o complexo suinícola da Beira Baixa",24.0,6.6,1,2.0,"rect",180.0,2,20.0,0.2,[0.0,0.0,0.1,0.05],[1,1,6,1],[["Idanha-a-Nova","Castelo Branco",40.04,-7.02]]],"pt-choca":["Casa circular de pastor, de xisto e colmo",4.5,4.5,1,2.0,"rect",180.0,3,50.0,0.3,[0.0,0.0,0.06,0.0],[1,1,1,1],[["Alcoutim","Faro",37.44,-7.77],["Mértola","Beja",37.64,-7.66]]],"pt-espigueiro":["Espigueiro — o celeiro elevado do milho",6.0,1.2,1,2.0,"rect",180.0,2,30.0,0.2,[0.3,0.2,0.3,0.0],[1,1,1,1],[["Arcos de Valdevez","Viana do Castelo",41.876,-8.264],["Terras de Bouro","Braga",41.76,-8.19],["Montalegre","Vila Real",41.825,-7.79],["Arouca","Aveiro",40.93,-8.25],["Cinfães","Viseu",41.0,-8.05]]],"pt-barroso-redonda":["Casa redonda e quadrada de colmo do Barroso",6.0,6.0,1,2.2,"rect",180.0,3,45.0,0.4,[0.0,0.02,0.05,0.0],[1,1,1,1],[["Boticas","Vila Real",41.69,-7.67]]],"pt-mondego-alpendre":["Casa do Mondego de escada exterior e patamar alpendrado",10.0,7.0,2,2.7,"rect",180.0,3,26.0,0.4,[0.02,0.03,0.1,0.01],[1,1,3,1],[["Montemor-o-Velho","Coimbra",40.17,-8.68]]],"pt-porto-arredores":["Casa de casal dos arredores do Porto (Aldoar, Nevogilde) — escadaria e patim alpendrado",9.0,6.5,2,2.4,"rect",135.0,3,26.0,0.4,[0.06,0.06,0.14,0.04],[1,1,3,1],[["Matosinhos","Porto",41.18,-8.69]]],"pt-tm-alpendrada":["Casa alpendrada transmontana (varanda recolhida)",10.0,7.0,2,2.6,"rect",180.0,2,22.0,0.35,[0.01,0.02,0.1,0.01],[1,1,3,1],[["Vila Real","Vila Real",41.3,-7.74],["Freixo de Espada à Cinta","Bragança",41.09,-6.807]]],"pt-sado-taipa":["Casa do Vale do Sado, de taipa com contrafortes",14.0,5.5,1,2.8,"rect",180.0,2,22.0,0.25,[0.01,0.0,0.07,0.0],[1,1,4,1],[["Alcácer do Sal","Setúbal",38.372,-8.513]]],"az-corvo":["Casa complexa do Corvo (dois pisos, cozinha no térreo)",8.0,6.0,2,2.5,"rect",180.0,2,28.0,0.25,[0.01,0.05,0.12,0.0],[1,1,3,1],[["Corvo","Açores",39.672,-31.113]]],"az-imperio":["Império do Espírito Santo — a pequena capela do culto popular",5.0,5.0,1,3.2,"rect",180.0,2,25.0,0.2,[0.0,0.06,0.25,0.06],[1,1,3,1],[["Angra do Heroísmo","Açores",38.66,-27.23]]],"pt-forno-comum":["Forno comunitário (forno do povo)",5.0,4.5,1,2.2,"rect",180.0,2,24.0,0.2,[0.0,0.0,0.05,0.0],[1,1,1,1],[["Bragança","Bragança",41.94,-6.61],["Montalegre","Vila Real",41.825,-7.79],["Melgaço","Viana do Castelo",42.03,-8.157],["Terras de Bouro","Braga",41.76,-8.19],["Idanha-a-Nova","Castelo Branco",40.04,-7.02]]],"pt-cardenha":["Cardenha — o abrigo de verão das brandas",5.0,4.0,1,2.0,"rect",180.0,2,24.0,0.15,[0.0,0.0,0.05,0.0],[1,1,1,1],[["Melgaço","Viana do Castelo",42.03,-8.157]]],"pt-eira":["Eira — o terreiro de malhar",10.0,10.0,1,2.0,"rect",180.0,0,0.0,0.0,[0.0,0.0,0.0,0.0],[1,1,1,1],[["Arcos de Valdevez","Viana do Castelo",41.876,-8.264],["Terras de Bouro","Braga",41.76,-8.19],["Montalegre","Vila Real",41.825,-7.79],["Cinfães","Viseu",41.0,-8.05],["Arouca","Aveiro",40.93,-8.25]]],"pt-pombal":["Pombal — o pombal transmontano",5.0,5.0,1,2.8,"rect",180.0,1,15.0,0.2,[0.0,0.0,0.02,0.0],[1,1,1,1],[["Vimioso","Bragança",41.585,-6.53],["Montalegre","Vila Real",41.825,-7.79]]],"pt-lagar":["Lagar de azeite",14.0,7.0,1,3.2,"rect",180.0,2,22.0,0.3,[0.0,0.01,0.05,0.0],[1,1,2,1],[["Mirandela","Bragança",41.487,-7.182],["Vila Real","Vila Real",41.3,-7.74],["Penafiel","Porto",41.21,-8.28],["Vila Nova de Foz Côa","Guarda",41.08,-7.14],["Castelo Branco","Castelo Branco",39.82,-7.49],["Évora","Évora",38.571,-7.909],["Portalegre","Portalegre",39.29,-7.43]]],"pt-alfarroba":["Armazém algarvio de alfarroba, figo e amêndoa (com açoteia)",10.0,5.0,1,3.0,"rect",180.0,0,0.0,0.0,[0.0,0.01,0.06,0.0],[1,1,1,1],[["Loulé","Faro",37.14,-8.02]]],"pt-cortelho":["Cortelho — a pocilga junto à casa",3.0,2.5,1,1.6,"rect",180.0,1,15.0,0.15,[0.0,0.0,0.05,0.0],[1,1,1,1],[["Ponte de Lima","Viana do Castelo",41.767,-8.583],["Barcelos","Braga",41.532,-8.615],["Montalegre","Vila Real",41.825,-7.79],["Bragança","Bragança",41.806,-6.757],["Viseu","Viseu",40.657,-7.913],["Trancoso","Guarda",40.779,-7.349]]],"pt-salina":["Armazém de sal da salina",12.0,5.0,1,2.4,"rect",180.0,2,20.0,0.3,[0.0,0.0,0.06,0.0],[1,1,1,1],[["Aveiro","Aveiro",40.64,-8.65],["Setúbal","Setúbal",38.52,-8.89],["Vila Franca de Xira","Lisboa",38.95,-8.99],["Castro Marim","Faro",37.22,-7.44]]],"pt-cercal":["Casa das serras de Grândola e do Cercal, voltada a nascente",12.0,5.0,1,2.6,"rect",90.0,2,22.0,0.25,[0.01,0.0,0.08,0.0],[1,1,4,1],[["Santiago do Cacém","Setúbal",37.8,-8.67]]],"az-cisterna":["Cisterna açoriana (Pico, Faial, Santa Maria)",4.0,3.5,1,1.8,"rect",180.0,0,0.0,0.0,[0.0,0.0,0.03,0.0],[1,1,1,1],[["Madalena","Açores",38.535,-28.525]]],"az-atafona":["Atafona — o moinho de tração animal",5.0,5.0,1,2.4,"rect",180.0,3,28.0,0.2,[0.0,0.0,0.05,0.0],[1,1,1,1],[["Madalena","Açores",38.535,-28.525]]],"pt-forno-cal":["Forno de cal",5.0,5.0,1,3.0,"rect",180.0,0,0.0,0.0,[0.0,0.0,0.03,0.0],[1,1,1,1],[["Porto de Mós","Leiria",39.54,-8.7],["Alcanena","Santarém",39.46,-8.67],["Mafra","Lisboa",38.94,-9.33],["Loulé","Faro",37.14,-8.02],["Praia da Vitória","Açores",38.73,-27.07]]],"pt-moinho-guadiana":["Moinho do Guadiana — maciço, abobadado, feito para ser submerso",7.0,4.0,1,2.4,"rect",180.0,0,0.0,0.0,[0.0,0.0,0.02,0.0],[1,1,1,1],[["Mértola","Beja",37.64,-7.66],["Alcoutim","Faro",37.47,-7.47]]],"pt-maia-b":["Casa da Maia do tipo B — andar em L, escadaria e patamar alpendrado",10.0,7.0,2,2.5,"L",180.0,3,26.0,0.4,[0.02,0.02,0.08,0.01],[1,1,3,1],[["Maia","Porto",41.235,-8.62],["Esposende","Braga",41.533,-8.781]]],"pt-esposende":["Casa de lavoura de Esposende — a grande chaminé de cunhal e a varanda de tabique",11.0,7.0,2,2.5,"rect",180.0,3,24.0,0.4,[0.01,0.02,0.1,0.0],[1,1,5,1],[["Esposende","Braga",41.533,-8.781]]],"pt-sousa-patio":["Casa de pátio fechado do vale do Sousa (Paredes, Penafiel)",11.0,6.0,2,2.4,"rect",180.0,2,38.0,0.4,[0.0,0.0,0.05,0.0],[1,1,2,1],[["Paredes","Porto",41.205,-8.33]]],"pt-forno-sul":["Forno de pão isolado do Sul",3.0,3.0,1,1.6,"rect",180.0,0,0.0,0.0,[0.0,0.0,0.06,0.0],[1,1,1,1],[["Évora","Évora",38.571,-7.909],["Beja","Beja",38.015,-7.863],["Avis","Portalegre",39.05,-7.89],["Grândola","Setúbal",38.18,-8.57],["Loulé","Faro",37.14,-8.02]]],"pt-porto-esguia":["Casa esguia e alta do Porto",5.5,14.0,4,3.0,"rect",180.0,2,35.0,0.3,[0.2,0.0,0.35,0.0],[1,1,3,1],[["Porto","Porto",41.146,-8.611],["Braga","Braga",41.55,-8.426]]],"pt-porto-ilha":["«Ilha» do Porto — fiadas de casas pequenas nas traseiras",4.5,4.0,1,2.6,"rect",90.0,1,15.0,0.15,[0.0,0.0,0.15,0.0],[1,1,2,1],[["Porto","Porto",41.155,-8.6]]],"pt-lisboa-patio":["Pátio de Lisboa — casas operárias em volta de um pátio comum",24.0,6.0,2,2.8,"rect",180.0,2,22.0,0.3,[0.05,0.0,0.3,0.0],[4,1,8,1],[["Lisboa","Lisboa",38.715,-9.135]]],"pt-vila-operaria":["Vila operária de Lisboa — correnteza de casas numa rua privada",30.0,7.0,2,3.0,"rect",180.0,2,20.0,0.3,[0.08,0.0,0.2,0.0],[5,1,20,1],[["Lisboa","Lisboa",38.72,-9.12]]],"pt-casal-saloio":["Casal saloio — a casa de lavoura da família com terra",12.0,6.0,2,2.7,"rect",180.0,3,24.0,0.3,[0.02,0.02,0.08,0.02],[1,1,4,1],[["Cascais","Lisboa",38.71,-9.34]]],"pt-pombalino":["Prédio pombalino da Baixa",12.0,12.0,4,3.6,"rect",180.0,2,30.0,0.25,[0.15,0.0,0.22,0.0],[5,1,4,1],[["Lisboa","Lisboa",38.711,-9.137],["Vila Real de Santo António","Faro",37.194,-7.416]]],"pt-gaioleiro":["Prédio «gaioleiro» de Lisboa (1880–1930)",9.0,18.0,5,3.1,"rect",180.0,2,25.0,0.3,[0.3,0.0,0.3,0.0],[2,1,3,1],[["Lisboa","Lisboa",38.737,-9.146]]],"pt-casa-corrente":["Casa corrente medieval (casa de sobrado urbana)",5.5,11.0,3,2.7,"rect",180.0,2,28.0,0.5,[0.12,0.0,0.3,0.0],[1,1,2,1],[["Coimbra","Coimbra",40.209,-8.426],["Braga","Braga",41.55,-8.426],["Porto","Porto",41.141,-8.613],["Viseu","Viseu",40.657,-7.913],["Santarém","Santarém",39.236,-8.686],["Leiria","Leiria",39.744,-8.807],["Ponte de Lima","Viana do Castelo",41.767,-8.583]]],"pt-casa-economica":["Casa económica do Estado Novo",7.0,8.0,2,2.7,"rect",180.0,2,30.0,0.4,[0.12,0.0,0.16,0.06],[2,1,2,1],[["Lisboa","Lisboa",38.78,-9.11],["Porto","Porto",41.17,-8.6],["Coimbra","Coimbra",40.2,-8.41]]],"az-angra":["Casa urbana de Angra (sobrado)",9.0,12.0,2,3.2,"rect",180.0,4,30.0,0.3,[0.15,0.0,0.3,0.0],[2,1,3,1],[["Angra do Heroísmo","Açores",38.655,-27.22]]],"md-funchal":["Casa urbana do Funchal com torre avista-navios",11.0,10.0,2,3.4,"rect",180.0,4,28.0,0.3,[0.1,0.08,0.28,0.0],[1,1,3,1],[["Funchal","Madeira",32.648,-16.908]]],"pt-lavoura-varanda":["Casa de lavoura do Minho — varanda e quinteiro",16.0,7.5,2,2.6,"rect",135.0,2,24.0,0.5,[0.02,0.01,0.12,0.01],[4,1,9,1],[["Vila Verde","Braga",41.64,-8.43],["Ponte de Lima","Viana do Castelo",41.74,-8.56],["Santo Tirso","Porto",41.343,-8.478]]],"pt-lavoura-patio":["Casa de lavoura do Minho — casa-pátio",12.0,8.0,2,2.7,"rect",135.0,2,24.0,0.4,[0.1,0.03,0.05,0.01],[4,2,4,2],[["Vila Verde","Braga",41.645,-8.42],["Ponte de Lima","Viana do Castelo",41.74,-8.56]]],"pt-lavoura-sequeiro":["Casa de lavoura do Minho — casa-sequeiro",15.0,7.0,2,2.6,"rect",90.0,2,24.0,0.6,[0.005,0.01,0.1,0.01],[1,1,6,1],[["Braga","Braga",41.59,-8.38],["Ponte de Lima","Viana do Castelo",41.74,-8.56]]],"pt-lavoura-escada":["Casa de lavoura do Minho com escada integrada (Casa do Ribeiro, Escudeiros)",24.0,9.0,2,2.8,"rect",135.0,2,24.0,0.45,[0.02,0.03,0.16,0.01],[2,1,6,1],[["Braga","Braga",41.505,-8.43]]]}
+let arch27=null,archLoc27='',sci27=true,roofOv27=null,fp27=0,ratioOv27=null,angleOv27=null
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('.cmp27');if(!el)return;e.preventDefault()
+ let raf=0,last=null
+ const at=q=>{const s=document.querySelector('.cmp27 svg');if(!s)return;const b=s.getBoundingClientRect(),th=Math.atan2(q.clientX-(b.left+b.width/2),-(q.clientY-(b.top+b.height/2)))/rad
+  const st=q.shiftKey?5:1;last=Math.round((((th+90)%360)+360)%360/st)*st%360;if(!raf)raf=requestAnimationFrame(()=>{raf=0;archAng27(last)})}
+ const mv=q=>at(q),up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up)}
+ document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);at(e)})
+function archAng27(v){angleOv27=v===''||isNaN(+v)?null:((+v%360)+360)%360;refKey11='';paint()}
+function archSync27(){const r=ARQ27[arch27],fam=r[5]==='L'?2:0,fl=fixedFloors||r[3];area.value=+(fp27*fl*patterns[fam].fraction).toFixed(1)}
+function archFp27(v){fp27=Math.max(5,+v||fp27);archSync27();refKey11='';paint()}
+function archFl27(v){fixedFloors=Math.max(1,Math.min(12,Math.round(+v||1)));archSync27();refKey11='';paint()}
+function archRatio27(v){ratioOv27=v===''||!(+v>=1)?null:Math.min(12,+v);refKey11='';paint()}
+const SCI27={lo:1.3,hi:1.6,lim:2.4}
+// Base científica (knowledge/base-cientifica.json): números dos livros com fonte e página
+const SCIDB27={"_nota":"Números extraídos de livros (não se guardam os PDF). Cada entrada tem fonte e página. 'wwr' = relação vidro/opaco da fachada, ordem [N,E,S,O]; 'az' = desvio da fachada principal em relação à direção do equador, em graus (negativo = este); 'ratio' = comprimento/largura da planta, no sentido alongado.","zonas":{"mediterranico":{"koppen":["Csa","Csb"],"fonte":"Hyde 2008, Bioclimatic Housing, cap. 3, Tabelas 3.1–3.3, pp. 126–129","tipologias":{"isolada":{"ratio":[1,2.5],"az":[-45,45],"wwr":[0.15,0.2,0.3,0.2],"nota":"razão L/W 0,83–2,5"},"banda":{"ratio":[1,2.9],"az":[-20,0],"wwr":[0.175,0.2,0.4,0.2],"nota":"razão 0,35–1,1 lida como 1,0–2,9 no sentido alongado; E–O não indicado (usado o da casa isolada)"},"apartamentos":{"ratio":[1.6,2.5],"az":[-20,0],"wwr":[0.175,0.2,0.4,0.2],"nota":"E–O não indicado (usado o da casa isolada)"}},"wwr_livro":{"Csb":{"nome":"mediterrânico ameno","wwr":[0.175,0.15,0.35,0.15],"fonte":"Livro do Nuno, cap. 5 «Passive Design», Tab. 5 (compilada de Vilnius 2014, Harkouss 2018, Fernandez-Antolin 2019, Harrouni 2022, Ozarisoy e Altan 2021)","nota":"S 30–40 %, N 15–20 %, E/O ≤15 % (valor usado: ponto médio ou limite)"},"Csa":{"nome":"mediterrânico quente","wwr":[0.175,0.1,0.225,0.1],"fonte":"Livro do Nuno, cap. 5 «Passive Design», Tab. 5 (compilada de Vilnius 2014, Harkouss 2018, Fernandez-Antolin 2019, Harrouni 2022, Ozarisoy e Altan 2021)","nota":"total ≤20 %; S 20–25 %, N 15–20 %, E/O ≤10 %; Passivhaus (Fernandez-Antolin 2019, Espanha A4/B4/C4)"}}},"continental_quente":{"koppen":[],"fonte":"Hyde 2008, cap. 4 (Adelaide, hemisfério sul), Tabelas 4.1–4.2, pp. 151–152","tipologias":{"isolada":{"az":[-20,20],"wwr_equador":0.3,"vidro_pavimento":0.2,"nota":"fachada a 15–20° do norte; vidro/opaco 30 % na fachada voltada ao equador; vidro/pavimento 20 %"}}},"subtropical":{"koppen":["Cfa","Cwa"],"fonte":"Hyde 2008, cap. 7 (Brisbane), Tabelas 7.1–7.3, pp. 229–","tipologias":{"isolada":{"ratio":[1,1.2],"az":[-45,45],"wwr_todas":[0.15,0.2],"nota":"razão 0,83–1"},"banda":{"ratio":[1,1.7],"az":[-45,45],"wwr_todas":[0.15,0.2],"nota":"razão 0,6–2"},"apartamentos":{"ratio":[1,1.7],"az":[-45,45],"wwr_todas":[0.15,0.2],"nota":"razão 0,6–2"}}},"quente_humido":{"koppen":["Af","Am","Aw"],"fonte":"Hyde 2008, cap. 8 (Kuala Lumpur), Tabela 8.1, pp. 269–","tipologias":{"isolada":{"ratio":[1,3],"az":[0,0],"wwr_NS":0.3},"banda":{"ratio":[1,3.3],"az":[0,0],"wwr_NS":0.3,"nota":"razão 0,3–1 lida como 1,0–3,3"},"apartamentos":{"ratio":[1.6,2.5],"az":[0,0],"wwr_NS":0.3}}},"quente_arido":{"koppen":["BWh","BWk","BSh","BSk"],"fonte":"Olgyay 1963, Design with Climate, pp. 88–91; Hyde 2008, cap. 5 (Teerão)","ratio":[1,1.3],"nota":"formas cúbicas ou ligeiramente alongadas segundo E–O; eixo E–O no Hyde cap. 5"},"frio":{"koppen":["Dfa","Dfb","Dfc","Dwa","Dwb","Dsa","Dsb","ET"],"fonte":"Olgyay 1963, pp. 88–91","ratio":[1,1.3],"nota":"forma quase quadrada; dois pisos reforçam o cubo"},"temperado":{"koppen":["Cfb","Cfc","Cwb"],"fonte":"Olgyay 1963, pp. 88–91","ratio":[1.3,2.4],"nota":"ótimo 1:1,6 (Nova Iorque: inverno 1,56, verão 1,63); limite 1:2,4; alongado E–O"}},"orientacao":[{"fonte":"Olgyay 1963, pp. 55–58","dado":"Nova Iorque–Nova Jérsia: ótimo 17,5° a este do sul; período de aquecimento 32° a este; Phoenix 25° a este do sul"},{"fonte":"Lechner 2015","dado":"vidro solar funciona bem até 20° a este ou oeste do sul; eixo longo E–O na maioria dos climas; a orientação solar prevalece sobre o vento"},{"fonte":"Brophy e Lewis 2011, Green Vitruvius, secção 3","dado":"espaços de ganho solar a menos de 15° do sul; forma e orientação certas reduzem 20–35 % da energia; relação janela/parede média de 30 % como ponto de partida; em clima quente limitar a janela a cerca de 1/10 da área de pavimento"},{"fonte":"Conceitos Bioclimáticos para os Edifícios em Portugal, §1.3, pp. 5–6","dado":"Em Portugal a fachada a sul recebe mais radiação de inverno e é fácil de proteger no verão (uma pala pequena anula a radiação direta); este e oeste recebem muito sol de verão com ângulo próximo da normal; oeste é a mais problemática (maiores temperaturas à tarde); norte só recebe radiação difusa"},{"fonte":"Sustainable Buildings Industry Council 2007, Green Building Guidelines","dado":"acesso máximo ao sol leva a desenho alongado E–O com o máximo de divisões viradas a sul; vidro a sul acima de 7 % da área de pavimento exige massa térmica adicional"},{"fonte":"Galloway 2004, Solar House","dado":"exemplo de casa solar com azimute cerca de 6° a oeste do sul (caso, não regra)"}],"vidro_sul_pavimento_lechner":{"fonte":"Lechner 2015, Tab. 7.7a, p. 173","unidade":"% da área de pavimento aquecida","regioes":{"1 Hartford":35,"2 Madison":40,"3 Indianapolis":28,"4 Salt Lake City":26,"5 Ely":23,"6 Medford":24,"7 Fresno":17,"8 Charleston":14,"9 Little Rock":19,"10 Knoxville":18,"11 Phoenix":12,"12 Midland":18,"13 Fort Worth":17,"14 New Orleans":11,"15 Houston":11,"16 Miami":2,"17 Los Angeles":9},"mediterranico":"região 7 (Fresno): 17 %"},"vidro_limites":[{"fonte":"Vilnius Gediminas Technical University 2014, Bioclimatic Principles, pp. 60 ss.","dado":"relação janela/parede global a 40 % ou menos; janela/pavimento 20–30 %; para evitar temperaturas inadequadas, 20 a 40 %"},{"fonte":"Ching e Shapiro 2014, Green Building Illustrated","dado":"o ganho de iluminação natural atinge um máximo com a área de janelas, mas a perda térmica continua a crescer: existe uma área ótima (sem número)"},{"fonte":"Phillips 2004, Daylighting","dado":"exemplo com sistema Termodeck: vidro não excede 35 % da fachada; alas de trabalho orientadas E–O"}],"livro_nuno":{"fonte":"Nuno Dinis Cortiços, livro «Environmental Comfort and Energy Efficiency in Architecture», caps. 3–5 (rascunho; as frases marcadas «CLAUDE» no rascunho não têm fonte e não foram usadas)","itens":[{"cap":"5","dado":"orientar a fachada principal a 15–30° do sul faz perder menos de 10 % face ao ótimo","fonte":"Brophy e Lewis 2011; DeKay e Brown 2014; Lechner 2015"},{"cap":"4","dado":"fachada mais longa a sul, idealmente ±20°","fonte":"Brophy e Lewis 2011; Lechner 2015"},{"cap":"5","dado":"escolas 30° a este do sul; uso noturno 20° a oeste do sul","fonte":"Lechner 2015"},{"cap":"5","dado":"orientação certa reduz 20–40 % da energia sem custo; janelas a sul bem orientadas até +25 % de ganho no inverno","fonte":"Brophy e Lewis 2011; Lechner 2015; Manuel et al. 2024"},{"cap":"5","dado":"forma retangular alongada E–O em quase todos os climas; trópico húmido: formas esbeltas e abertas à ventilação","fonte":"Ching e Shapiro 2014; Matos et al. 2022; Lechner 2015"},{"cap":"5","dado":"planta fina: divisões a menos de 6 m da fachada; ventilação cruzada até 5× o pé-direito","fonte":"DeKay e Brown 2014"},{"cap":"5","dado":"WWR médio de partida 30 % (20–30 % preferido); vidro total ≤ 40 % da parede; vidro/pavimento 20–30 %; clarabóias 2–4 % do pavimento","fonte":"Vilnius 2014; Ching e Shapiro 2014"},{"cap":"5","dado":"abertura operável 10–15 % do pavimento (o Lechner 2015 original dá ≥20 % para ventilação de conforto: divergência a rever)","fonte":"Lechner 2015"},{"cap":"5","dado":"Mediterrânico: aberturas 25–40 % da parede (Mahoney, Rabat); em Espanha o ótimo é ≤20 % para Passivhaus; Chipre 30–40 %","fonte":"Harrouni 2022; Fernandez-Antolin 2019; Ozarisoy e Altan 2021"},{"cap":"5","dado":"reduzir o pé-direito de 14 para 8 pés baixa 27 % o consumo de aquecimento (razão de área)","fonte":"Ching e Shapiro 2014"},{"cap":"8","dado":"luz natural lateral cai depressa: profundidade útil cerca de 1,5 a 2 vezes a altura da verga da janela; limitar a profundidade da zona iluminada e usar luz bilateral ou pátios","fonte":"Phillips 2004; Boubekri 2008; Gordon 2003"},{"cap":"8","dado":"janelas a sul: sol de verão alto, fácil de sombrear com beiral; norte: luz difusa constante; este/oeste: sol baixo, difícil de controlar e causa encandeamento","fonte":"Phillips 2004; Karlen e Benya 2004"},{"cap":"8","dado":"em climas mistos (sul da Europa) as soluções fixas falham numa das condições: sombreamento ajustável e controlo da luz artificial","fonte":"DeKay e Brown 2014; Lechner 2015; Phillips 2004"},{"cap":"6","dado":"solo a pouca profundidade mantém 10–16 °C (geotermia); sem número de forma","fonte":"Hayter e Kandt 2011"}]},"artigos":[{"fonte":"Fernandez-Antolin et al. 2019, Sustainability 11(18):4816 (acesso aberto)","dado":"300 simulações EnergyPlus, 5 zonas climáticas espanholas (A4–E1), 3 tipologias multifamiliares: ótimo com fator de forma baixo (0,26 melhor que 0,48) e WWR de 20 %; orientações testadas 0°, 60°, 90°, 120° (eixo E–O a N–S)","limite":"WWR igual em todas as fachadas (20 %, 21–30 %, 31–40 %), sem divisão por orientação; sem aplicação direta a Portugal"},{"fonte":"Matos, Delgado e Guimarães 2022, Energies 15(7):2572 (acesso aberto)","dado":"revisão para clima mediterrânico: quanto menor o fator de forma, melhor; planta retangular com eixo longo E–O e fachada longa a sul; fachada sul mais comprida que este/oeste; proteção solar exterior cerca de 70 % mais eficaz que interior; inércia alta reduz necessidades","limite":"revisão qualitativa, sem tabela numérica por orientação"}],"avisos":["A Tab. 5 do livro (vão por orientação, Mediterrânico quente ≤20 % total; S 20–25, N 15–20, E/O ≤10 %) não aparece com essa divisão por orientação em Fernandez-Antolin 2019, que usa WWR uniforme. A divisão é, portanto, uma síntese do livro e deve ser confirmada na fonte (Harkouss 2018, Harrouni 2022).","Caps. 6, 7, 9 e 10 do livro (renováveis, sistemas ativos, acústica, biofílica) não trazem números que alterem a forma, a orientação ou os vãos; só o Cap. 8 (luz) serve. Frases «CLAUDE» do rascunho ignoradas.","Tab. 5 verificada em 2026-12-18: nenhuma linha por orientação pôde ser confirmada nas fontes. Vilnius 2014 (lido): só dá WWR global 0,20–0,30 (<0,20 falta luz; >0,30 perde calor no inverno e ganha no verão) e ≤40 %, mais um caso de Detroit (clima frio, citado de Green Garage 2014) com N≈0,16 e E/O recomendado ≈0,20; não dá N ≤10 % nem tabela por clima. Fernandez-Antolin 2019 (lido): WWR uniforme. Harkouss 2018 e Ozarisoy e Altan 2021 (pagos) e Harrouni 2022 (site inacessível): não lidos.","Por isso os vãos do modelo por orientação (Csa: N 17,5 / E 10 / S 22,5 / O 10 %) são uma síntese do livro, não um valor publicado linha a linha. A app limita-os por 40 % (Vilnius) e mostra a média; E/O baixo concorda com Vilnius e Lechner (E/O difícil de sombrear)."]}
+const hyde27=(k,r)=>/pombalino|gaioleiro/.test(k)||r[3]>=3?'apt':/vila-operaria|patio|correnteza/.test(k)?'row':'single'
+const zone27=()=>{const kg=(typeof match25!=='undefined'&&match25?.kg)||'Csa',z=SCIDB27.zonas;return Object.keys(z).find(n=>(z[n].koppen||[]).includes(kg))||'mediterranico'}
+function hyFor27(k,r){
+ const zn=zone27(),Z=SCIDB27.zonas[zn],M=SCIDB27.zonas.mediterranico,tip={single:'isolada',row:'banda',apt:'apartamentos'}[hyde27(k,r)]
+ const T=Z.tipologias?.[tip],base=M.tipologias[tip]
+ const out={n:{isolada:'Casa isolada',banda:'Casa em banda',apartamentos:'Apartamentos'}[tip],zona:zn,fonte:Z.fonte,tab:'',p:'',lo:base.ratio[0],hi:base.ratio[1],az:base.az,wwr:base.wwr,nota:base.nota||'',src:Z.fonte}
+ if(zn!=='mediterranico'){
+  if(T){if(T.ratio){out.lo=T.ratio[0];out.hi=T.ratio[1]};if(T.az)out.az=T.az;out.nota=(T.nota||'')+' · vão E/O e N/S completados com os da Tabela 3.x (Hyde, clima mediterrânico) quando o livro não os dá'
+   if(T.wwr_todas){const m=(T.wwr_todas[0]+T.wwr_todas[1])/2;out.wwr=[m,m,m,m]}
+   else if(T.wwr_NS)out.wwr=[T.wwr_NS,.2,T.wwr_NS,.2]
+   else if(T.wwr_equador)out.wwr=[.15,.2,T.wwr_equador,.2]}
+  else{if(Z.ratio){out.lo=Z.ratio[0];out.hi=Z.ratio[1]};out.az=[-20,20];out.nota=(Z.nota||'')+' · vãos do Hyde (clima mediterrânico) por falta de tabela própria'}
+ }
+ const kg=(typeof match25!=='undefined'&&match25?.kg)||'Csa',wl=Z.wwr_livro?.[kg]
+ if(wl){out.wwr=wl.wwr;out.fonte=Z.fonte+' · vãos: '+wl.fonte;out.nota+=' · vãos '+wl.nome+': '+wl.nota}
+ return out
+}
+function archSci27(v){sci27=v;refKey11='';paint()}
+const inPT27=(la,lo)=>(la>=36.9&&la<=42.2&&lo>=-9.6&&lo<=-6.1)||(la>=32.3&&la<=33.2&&lo>=-17.4&&lo<=-16.2)||(la>=36.8&&la<=39.8&&lo>=-31.5&&lo<=-24.9)
+const km27=(la,lo,s)=>Math.hypot((s[2]-la)*111,(s[3]-lo)*111*Math.cos(la*rad))
+function archList27(la,lo){
+ const pref={'pt-pombalino':2,'pt-casal-saloio':2}
+ return Object.entries(ARQ27).map(([k,r])=>({k,r,d:Math.min(...r[12].map(s=>km27(la,lo,s))),w:Math.min(...r[12].map(s=>km27(la,lo,s)))-(pref[k]||0)})).sort((a,b)=>a.w-b.w||a.k.localeCompare(b.k))
+}
+const archSite27=r=>r[12].map(s=>({s,d:km27(latitude,longitude,s)})).sort((a,b)=>a.d-b.d)[0]
+function archAngle27(r){return (((r[1]>=r[2]?r[6]+90:r[6])%180)+180)%180}
+function archSet27(k){
+ const r=ARQ27[k],fam=r[5]==='L'?2:0
+ arch27=k
+ fp27=r[1]*r[2];ratioOv27=null;angleOv27=null;level.value=r[4];fixedFloors=null;archSync27()
+ variant11=false;ratio11=null;manual=null;profile11=null;refKey11='';roofOv27=null
+}
+function archRoof27(v){roofOv27=v==='arq'?null:{n:+v,th:+v?(roofOv27?.th||ARQ27[arch27][8]||25):0};refKey11='';paint()}
+function archSlope27(v){if(!roofOv27)roofOv27={n:ARQ27[arch27][7]||2,th:0};roofOv27.th=Math.max(5,Math.min(60,+v||25));if(!roofOv27.n)roofOv27.n=2;refKey11='';paint()}
+function archAuto27(){
+ const here=latitude+'/'+longitude
+ if(archLoc27===here)return
+ archLoc27=here
+ if(!inPT27(latitude,longitude)){arch27=null;return}
+ const x=archList27(latitude,longitude)[0]
+ if(!x||x.d>120){arch27=null;return}
+ archSet27(x.k)
+}
+function recommendArch27(){
+ const key=[latitude,longitude,area.value,level.value,mask.value,arch27,fixedFloors,sci27,ratioOv27,angleOv27].join('/')
+ if(key===refKey11&&series===savedSeries11)return
+ refKey11=key;savedSeries11=series;annual11=climate11()
+ const r=ARQ27[arch27],fam=r[5]==='L'?2:0
+ const fl=fixedFloors||r[3]
+ const opt=best11(fam,fl),rp=Math.max(r[1],r[2])/Math.min(r[1],r[2]),hk=hyde27(arch27,r),hy=hyFor27(arch27,r)
+ Object.assign(SCI27,{lo:hy.lo,hi:hy.hi,lim:hy.hi})
+ const rs=ratioOv27||(sci27?Math.min(hy.hi,Math.max(hy.lo,rp)):rp)
+ const fa=Math.round(opt.angle+90),fc=Math.min(180+hy.az[1],Math.max(180+hy.az[0],fa))
+ const form=score11(fam,fl,sci27?(angleOv27!=null?angleOv27-90:fc-90):archAngle27(r),rs)
+ ref11=Object.freeze({...form,arch:r,archKey:arch27,optAngle:opt.angle,sci:sci27,popRatio:rp,hyde:hk,count:1})
+ if(!variant11){chosen=fam;nf=fl;manual=null;ratio11=null}
+}
+function archPick27(k){archSet27(k);paint()}
+function archPicker27(){
+ const near=archList27(latitude,longitude).slice(0,14),r=ARQ27[arch27]
+ if(!near.some(o=>o.k===arch27))near.unshift({k:arch27,r,d:0})
+ const lab='display:flex;flex-direction:column;gap:2px;font-size:12px;color:#9aa5a9',inp='width:78px;padding:5px 6px;font:inherit;font-size:14px'
+ const ro=roofOv27?roofOv27.n:'arq',th=roofOv27?.th||r[8]||25
+ const opt=(v,tx)=>'<option value="'+v+'"'+(String(ro)===String(v)?' selected':'')+'>'+tx+'</option>'
+ return '<div class="arch27"><label style="'+lab+'">Arquitetura popular · Architecture Advisor 2<select onchange="archPick27(this.value)" style="padding:5px 6px;font:inherit;font-size:14px">'+near.map(o=>'<option value="'+o.k+'"'+(o.k===arch27?' selected':'')+'>'+o.r[0]+' · '+Math.round(o.d)+' km</option>').join('')+'</select></label>'+
+ '<div style="display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 4px">'+
+ '<label style="'+lab+'">Implantação · m²<input type=number min=5 step=1 style="'+inp+'" value="'+(Math.round(fp27*10)/10)+'" onchange="archFp27(this.value)"></label>'+
+ '<label style="'+lab+'">Proporção · 1 :<input type=number min=1 max=12 step=.1 style="'+inp+'" value="'+(Math.round(ref11.r*100)/100)+'" onchange="archRatio27(this.value)"></label>'+
+ '<label style="'+lab+'">Orientação · fachada °<input type=number min=0 max=360 step=1 style="'+inp+'" value="'+Math.round(ref11.az)+'" onchange="archAng27(this.value)" title="180° = sul · 90° = este · 270° = oeste"></label>'+
+ '<label style="'+lab+'">Pisos<input type=number min=1 max=12 step=1 style="'+inp+'" value="'+(fixedFloors||r[3])+'" onchange="archFl27(this.value)"></label>'+
+ '<label style="'+lab+'">Pé-direito · m<input type=number min=2.2 max=6 step=.1 style="'+inp+'" value="'+(+level.value)+'" onchange="level.value=this.value;refKey11=\'\';paint()"></label>'+
+ '<label style="'+lab+'">Cobertura<select style="padding:5px 6px;font:inherit;font-size:14px" onchange="archRoof27(this.value)">'+opt('arq','Do arquétipo')+opt(0,'Plana')+opt(1,'Uma água')+opt(2,'Duas águas')+opt(4,'Quatro águas')+'</select></label>'+
+ '<label style="'+lab+'">Inclinação · °<input type=number min=5 max=60 step=1 style="'+inp+'" value="'+th+'" onchange="archSlope27(this.value)"></label></div></div>'
+}
+function archEnv27(a){
+ const r=a.arch,ov=roofOv27,n=ov?ov.n:r[7],th=ov?ov.th:r[8],bei=ov&&!r[9]?.3:r[9],rot=r[6]
+ const az=[rot+180,rot+270,rot,rot+90].map(v=>((v%360)+360)%360)
+ const faces=[0,1,2,3].map(i=>{
+  const A=(((a.angle-90+90*i)%360)+360)%360
+  let j=0,best=1e9
+  az.forEach((v,q)=>{const d=Math.abs((((A-v)%360)+540)%360-180);if(d<best){best=d;j=q}})
+  return {az:A,j,depth:0,wwr:r[10][j],units:r[11][j],length:i%2?a.W:a.L}
+ })
+ const popWwr=r[10].slice(),Lp=r[1],Dp=r[2],Zp=r[3]*r[4]
+ let calWwr=null
+ if(a.sci){
+  const hy=hyFor27(a.archKey||'',r),m=hy.wwr,src={city:'Hyde 2008'}
+  const lenp=[Lp,Dp,Lp,Dp],avg=popWwr.reduce((s,v,j)=>s+v*lenp[j],0)/(2*(Lp+Dp))
+  const dens=r[11].reduce((s,v)=>s+v,0)/(2*(Lp+Dp))
+  const cj=f=>{let j=0,b=1e9;[0,90,180,270].forEach((v,q)=>{const d=Math.abs((((f.az-v)%360)+540)%360-180);if(d<b){b=d;j=q}});return j}
+  faces.forEach(f=>{const j=cj(f);f.j=j;f.wwr=Math.min(.6,m[j]);f.units=f.wwr>0?Math.max(1,Math.round(dens*f.length)):0})
+  calWwr=[0,0,0,0];faces.forEach(f=>{calWwr[f.j]=f.wwr});calWwr.city=src.city
+ }
+ const pitched=n>0&&th>0,roof=!pitched?'Plana':['','Uma água','Duas águas','Três águas','Quatro águas'][Math.min(4,n)]
+ const rise=pitched?(n===1?a.W:a.W/2)*Math.tan(th*rad):0
+ const glass=faces.reduce((s,v)=>s+v.length*v.wwr*a.Z,0)
+ return {r:{slope:pitched?th:0,city:archSite27(r)?.s[0]||'',axis:a.angle,loads:[0,0,0]},faces,roof,down:0,rise,g:pitched&&n>=2,valid:true,glass,wwr:glass/(2*(a.L+a.W)*a.Z),applied:true,arch:true,bei:pitched?bei:0,n:pitched?n:0,pop:popWwr,cal:calWwr,popLen:[Lp,Dp,Lp,Dp]}
+}
+const archCls27=k=>/pombalino|gaioleiro/.test(k)?'urb':/saloi|torreada/.test(k)?'sal':'gen'
+function archFacade27(o){
+ const {len,H,n,h,wwr,units,s,cls,ro,door,x,y}=o,ink='#23333d',X=m=>(x+m*s).toFixed(1),Z=z=>(y-z*s).toFixed(1)
+ const R=(m,z,w,hh,fill,st=ink,sw=.4)=>'<rect x="'+X(m)+'" y="'+Z(z+hh)+'" width="'+(w*s).toFixed(1)+'" height="'+(hh*s).toFixed(1)+'" fill="'+fill+'" stroke="'+st+'" stroke-width="'+sw+'"/>'
+ const Ln=(m1,z1,m2,z2,sw=.35,c=ink)=>'<line x1="'+X(m1)+'" y1="'+Z(z1)+'" x2="'+X(m2)+'" y2="'+Z(z2)+'" stroke="'+c+'" stroke-width="'+sw+'"/>'
+ const P=(pts,fill,sw=.5)=>'<polygon points="'+pts.map(p=>X(p[0])+','+Z(p[1])).join(' ')+'" fill="'+fill+'" stroke="'+ink+'" stroke-width="'+sw+'" stroke-linejoin="round"/>'
+ const wall=cls==='urb'?'#eddcb4':cls==='sal'?'#f8f7f2':'#f1efe8',stone=cls==='urb'?'#f7f2e2':'#e4e0d6',roofC='#c98f6e',blue='#7da3bd',glass='#8fa9b8'
+ let g=''
+ // cobertura (atrás da parede)
+ const {rise,bei,kind,half}=ro
+ if(kind==='flat'){g+=R(-.1,H,len+.2,.35,stone)}
+ else if(kind==='band'){
+  g+=P([[-bei,H-bei*.2],[len+bei,H-bei*.2],[len+bei,H+rise],[-bei,H+rise]],roofC,.5)
+  for(let z=H+.28;z<H+rise;z+=.28)g+=Ln(-bei,z,len+bei,z,.22,'#8a5a42')
+  g+=Ln(-bei,H-bei*.2-.12,len+bei,H-bei*.2-.12,.4)
+ }else if(kind==='tri'){
+  g+=P([[-bei,H-bei*.3],[len/2,H+rise],[len+bei,H-bei*.3]],'#f3f1ea',.5)+Ln(-bei,H-bei*.3,len+bei,H-bei*.3,.5)
+ }else if(kind==='hip'){
+  g+=P([[-bei,H-bei*.2],[len+bei,H-bei*.2],[Math.max(len/2,len-half),H+rise],[Math.min(len/2,half),H+rise]],roofC,.5)
+  for(let z=H+.28;z<H+rise;z+=.28){const f=(z-H)/rise,a=-bei+(Math.min(len/2,half)+bei)*f,b=len+bei-(Math.min(len/2,half)+bei)*f;g+=Ln(a,z,b,z,.22,'#8a5a42')}
+ }
+ // parede
+ g+=R(0,0,len,H,wall,ink,.6)
+ if(cls==='sal'){g+=R(0,0,len,.7,'#d9dede',ink,.3)}
+ // cunhais
+ const qh=cls==='urb'?.42:.0,qw=.5
+ if(cls==='urb')for(let z=0,k=0;z<H-.35;z+=qh,k++){const w=k%2?qw:qw*1.5;g+=R(0,z,w,qh,stone,ink,.25)+R(len-w,z,w,qh,stone,ink,.25)}
+ if(cls==='sal'){g+=R(0,0,.28,H,blue,'none')+R(len-.28,0,.28,H,blue,'none')}
+ if(cls==='urb'){g+=R(-.12,H-.36,len+.24,.36,stone,ink,.4)+Ln(0,H-.5,len,H-.5,.35)}
+ // vãos
+ const sill=.12*h
+ const ww0=(wh)=>Math.max(.45,Math.min(.8/Math.max(1,units)*len,wwr*len*h/wh/Math.max(1,units)))
+ for(let m=0;m<n;m++){
+  const z0=m*h
+  if(m)g+=Ln(0,z0,len,z0,.3,'#9a9484')
+  if(wwr<.004||!units)continue
+  const nobre=cls==='urb'&&n>=3&&m===1,ground=m===0
+  const wh=nobre?.8*h:cls==='urb'?.62*h:cls==='sal'?.45*h:.55*h,ww=ww0(wh)
+  for(let j=0;j<units;j++){
+   const cx=(j+.5)/units*len,wx=cx-ww/2
+   const isDoor=ground&&door&&(cls==='urb'?j%2===0:Math.abs(j-(units-1)/2)<=.5&&j===Math.floor((units-1)/2))
+   if(isDoor){
+    const dw=Math.min(1.1,ww*1.1),dh=Math.min(.78*h,2.3)
+    if(cls==='urb'){g+=R(cx-dw/2-.14,0,dw+.28,dh+.14,stone,ink,.4)}
+    else if(cls==='sal'){g+=R(cx-dw/2-.12,0,dw+.24,dh+.1,blue,'none')}
+    g+=R(cx-dw/2,0,dw,dh,'#6d5f4f',ink,.4)+Ln(cx,0,cx,dh,.25)
+    if(cls==='urb'){g+=P([[cx-dw/2-.14,dh+.14],[cx,dh+.5],[cx+dw/2+.14,dh+.14]],stone,.35)}
+    continue
+   }
+   const zz=z0+(nobre?.05*h:sill+.18*h)
+   // moldura / cantaria
+   if(cls==='urb'){g+=R(wx-.14,zz-.1,ww+.28,wh+.3,stone,ink,.35)+Ln(wx-.2,zz+wh+.2,wx+ww+.2,zz+wh+.2,.5)}
+   else if(cls==='sal'){g+=R(wx-.1,zz-.08,ww+.2,wh+.18,blue,'none')}
+   else{g+=R(wx-.07,zz-.05,ww+.14,wh+.1,'#f8f7f2',ink,.3)}
+   g+=R(wx,zz,ww,wh,glass,ink,.4)+Ln(cx,zz,cx,zz+wh,.25)
+   if(wh>1.3)g+=Ln(wx,zz+wh*.62,wx+ww,zz+wh*.62,.25)
+   if(cls==='urb'&&!nobre&&!(ground&&door))g+=Ln(wx-.2,zz-.12,wx+ww+.2,zz-.12,.6)
+   if(cls==='gen'||cls==='sal'){g+=Ln(wx-.12,zz-.1,wx+ww+.12,zz-.1,.5)}
+   if(nobre){ // sacada com gradeamento de ferro
+    const bw=ww+.7,bx=wx-.35
+    g+=R(bx,zz-.05,bw,.1,stone,ink,.3)
+    for(let q=0;q<=Math.floor(bw/.22);q++)g+=Ln(bx+q*.22,zz+.05,bx+q*.22,zz+.95,.3)
+    g+=Ln(bx,zz+.95,bx+bw,zz+.95,.5)
+   }
+  }
+ }
+ // águas-furtadas (pombalino) e chaminé (saloio)
+ if(kind==='band'&&cls==='urb'&&units>1){
+  for(let j=0;j<units;j+=Math.max(1,units>3?2:1)){const cx=(j+.5)/units*len
+   g+=R(cx-.5,H+.3,1,.9,wall,ink,.4)+R(cx-.28,H+.5,.56,.5,glass,ink,.35)+P([[cx-.62,H+1.2],[cx,H+1.75],[cx+.62,H+1.2]],roofC,.4)}
+ }
+ if(kind!=='flat'&&cls==='sal'&&kind!=='tri'){
+  const cx=len*.72
+  g+=P([[cx-.4,H+rise*.55],[cx-.32,H+rise+1],[cx+.32,H+rise+1],[cx+.4,H+rise*.55]],'#f8f7f2',.5)+Ln(cx-.4,H+rise+1,cx+.4,H+rise+1,.7)
+ }
+ return g
+}
+function archElev27(a,env,f){
+ const faces=env.faces,H=a.Z,n=Math.max(1,a.floors),h=H/n
+ const pitched=env.rise>0&&a.id!==2,N=env.n
+ const long=Math.max(a.L,a.W),short=Math.min(a.L,a.W),rise=pitched?env.rise:0,bei=pitched?env.bei:0
+ const cell=164,s=Math.min((cell-8)/long,112/(H+rise+(pitched?0:.4)+.5)),rowH=22+(H+rise+1.8)*s+10
+ const dir=v=>['N','NE','E','SE','S','SO','O','NO'][Math.round(v/45)%8]
+ const cls=archCls27(a.archKey||''),order=[...faces.keys()].sort((p,q)=>(faces[p].az%360)-(faces[q].az%360))
+ let out=''
+ order.forEach((i,k)=>{
+  const fc=faces[i],col=k%2,row=k>>1,x0=col*170+(cell-fc.length*s)/2+3,y0=row*rowH+rowH-18
+  const longFace=Math.abs(fc.length-long)<1e-6&&(Math.abs(fc.length-short)>1e-6||i%2===0)
+  let kind='flat'
+  if(pitched){kind=N===2?(longFace?'band':'tri'):N===1?(longFace?'band':'tri'):(longFace?'hip':'tri')}
+  const ro={rise,bei,kind,half:short/2}
+  out+='<g>'+archFacade27({len:fc.length,H,n,h,wwr:fc.wwr,units:fc.units,s,cls,ro,door:fc.j===2,x:x0,y:y0})+
+   '<line x1="'+(col*170+2)+'" y1="'+y0+'" x2="'+(col*170+cell+2)+'" y2="'+y0+'" stroke="currentColor" stroke-width=".7"/>'+
+   '<text x="'+(col*170+cell/2+2)+'" y="'+(y0+9)+'" text-anchor="middle" font-size="6.2" fill="currentColor">'+dir(fc.az)+' · '+f(100*fc.wwr)+' % de vidro</text></g>'
+ })
+ return '<svg viewBox="0 0 340 '+(rowH*2+2).toFixed(0)+'" style="color:#dfe6dc;max-width:100%" role="img" aria-label="Alçados com as características da tipologia">'+out+'</svg>'
+}
+function archOrig27(){
+ const r=ARQ27[arch27],fam=r[5]==='L'?2:0,A0=area.value,L0=level.value
+ area.value=+(r[1]*r[2]*r[3]*patterns[fam].fraction).toFixed(1);level.value=r[4]
+ try{return score11(fam,r[3],archAngle27(r),Math.max(r[1],r[2])/Math.min(r[1],r[2]))}finally{area.value=A0;level.value=L0}
+}
+function archCompare27(){
+ const box=document.getElementById('archCmp27'),ex=document.getElementById('explore'),sm=document.getElementById('cmpSum27'),cd=document.getElementById('compare24')
+ if(!box||!ex)return
+ if(cd)cd.style.display=arch27&&ref11&&ref11.arch?'none':''
+ if(!arch27||!ref11||!ref11.arch){box.hidden=true;ex.style.display='';if(sm)sm.textContent='Comparar com uma variante';return}
+ box.hidden=false;ex.style.display='none';if(sm)sm.textContent='Comparar com o original'
+ const r=ARQ27[arch27],o=archOrig27(),cu=ref11,f=v=>(+v).toLocaleString('pt-PT',{maximumFractionDigits:2})
+ const ro0=roofOv27;roofOv27=null;let eo;try{eo=archEnv27({...o,arch:r,archKey:arch27,sci:false,angle:archAngle27(r)})}finally{roofOv27=ro0}
+ const ec=archEnv27(cu)
+ const roofTxt=e=>e.roof+(e.r.slope?' '+f(e.r.slope)+'°':'')
+ const rows=[
+  ['Implantação',f(o.W*o.L/1)+' m² · '+f(o.L)+' × '+f(o.W)+' m',f(cu.W*cu.L)+' m² · '+f(cu.L)+' × '+f(cu.W)+' m',null],
+  ['Proporção','1 : '+f(o.r),'1 : '+f(cu.r),null],
+  ['Pisos · pé-direito',o.floors+' · '+f(+r[4])+' m',cu.floors+' · '+f(cu.Z/cu.floors)+' m',null],
+  ['Eixo',f(o.angle)+'°',f(cu.angle)+'°',null],
+  ['Fator de forma A/V',f(o.av)+' m⁻¹',f(cu.av)+' m⁻¹',[o.av,cu.av]],
+  ['Índice de exposição',f(o.cost),f(cu.cost),[o.cost,cu.cost]],
+  ['Calor · fachadas',f(o.hot),f(cu.hot),[o.hot,cu.hot]],
+  ['Frio · fachadas',f(o.cold),f(cu.cold),[o.cold,cu.cold]],
+  ['Vidro (média)',f(100*eo.wwr)+' %',f(100*ec.wwr)+' %',null],
+  ['Cobertura',roofTxt(eo),roofTxt(ec),null]
+ ]
+ const dl=(p)=>{if(!p||!p[0])return '';const d=(p[1]-p[0])/p[0]*100;if(Math.abs(d)<.05)return '<span style="color:#9aa5a9">igual</span>';return '<span style="color:'+(d<0?'#a9d58b':'#e39a64')+'">'+(d>0?'+':'')+f(d)+' % · '+(d<0?'melhor':'pior')+'</span>'}
+ const same=rows.every(x=>x[1]===x[2])
+ const ci=o.cost,cc=cu.cost,dc=(cc-ci)/ci*100
+ box.innerHTML='<p class="summary25">'+(same?'Sem alterações face ao original: este é o arquétipo tal como foi construído.':'O original é o arquétipo popular tal como foi construído ('+r[0]+'). O índice de exposição passa de '+f(ci)+' para '+f(cc)+' ('+(dc>0?'+':'')+f(dc)+' %, '+(Math.abs(dc)<.05?'igual':dc<0?'ganho':'perda')+'). Menor índice é preferível. Não representa consumo.')+'</p>'+
+  '<table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;text-align:left"><thead><tr style="text-align:left;color:#9aa5a9"><th style="width:26%;padding:6px 8px 6px 0;font-weight:400;text-align:left"></th><th style="padding:6px 8px;font-weight:400;text-align:left">Original popular</th><th style="padding:6px 8px;font-weight:400;text-align:left">Atual</th><th style="padding:6px 0 6px 8px;font-weight:400;text-align:left">Diferença</th></tr></thead><tbody>'+
+  rows.map(x=>'<tr style="border-top:1px solid #2c342d"><td style="padding:7px 8px 7px 0;color:#9aa5a9;text-align:left">'+x[0]+'</td><td style="padding:7px 8px;text-align:left">'+x[1]+'</td><td style="padding:7px 8px;text-align:left;'+(x[1]!==x[2]?'color:#d6e8a0':'')+'">'+x[2]+'</td><td style="padding:7px 0 7px 8px;text-align:left">'+dl(x[3])+'</td></tr>').join('')+'</tbody></table>'+
+  '<div style="margin-top:10px"><button type="button" onclick="archReset27()" style="padding:5px 10px;border:1px solid #9aa5a9;border-radius:4px;background:transparent;color:inherit;font:inherit;cursor:pointer">Repor o original</button></div>'
+}
+function archReset27(){const k=arch27;sci27=true;archSet27(k);paint()}
+const paint27=paint;paint=function(){const q=paint27.apply(this,arguments);try{archCompare27()}catch(e){console.error(e)}return q}
+function info27(txt){return '<details style="display:inline-block;margin-left:8px;vertical-align:middle"><summary style="cursor:pointer;list-style:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0;width:20px;min-width:20px;height:20px;border:1px solid #7a858a;border-radius:50%;font-size:12px;font-style:italic;color:#7a858a" title="Notas">i</summary><span style="display:block;font-size:12.5px;line-height:1.45;color:#7a858a;max-width:62ch;margin:8px 0">'+txt+'</span></details>'}
+function archBd27(env,f){const nm=['N','E','S','O'];return env.faces.slice().sort((p,q)=>p.az-q.az).map(v=>nm[Math.round(v.az/90)%4]+' '+f(100*v.wwr)).join(' · ')}
+function archScore27(a,f){
+ const r=a.arch,fam=r[5]==='L'?2:0,fl=a.floors,hy=hyFor27(a.archKey||'',r)
+ let ideal=null
+ for(let az=180+hy.az[0];az<=180+hy.az[1];az+=2)for(let q=hy.lo;q<=hy.hi+1e-9;q+=.1){const x=score11(fam,fl,az-90,q);if(!ideal||x.cost<ideal.cost)ideal=x}
+ const cur=a.cost,pct=v=>f(Math.round(v*10)/10)+' %'
+ const sc=Math.min(100,100*ideal.cost/cur)
+ const aOnly=score11(fam,fl,ideal.angle,a.r).cost,rOnly=score11(fam,fl,a.angle,ideal.r).cost
+ const gainA=Math.max(0,100*(1-aOnly/cur)),gainR=Math.max(0,100*(1-rOnly/cur))
+ const wm=100*archEnv27(a).wwr
+ const dep=Math.min(a.L,a.W),reach=2*Math.max(1,a.Z/a.floors-0.3)
+ const dz=a.az-180,inA=dz>=hy.az[0]-.5&&dz<=hy.az[1]+.5,inR=a.r>=hy.lo-.01&&a.r<=hy.hi+.01,hyA=hy.az[0]<0&&hy.az[1]>0?'±45° do sul':'0° a 20° a este do sul'
+ const col=v=>{v=Math.max(0,Math.min(100,v));const h=v>=90?120:v>=60?45+(v-60)*2.5:5+(v-20>0?(v-20)*1:0)*1;return 'hsl('+Math.round(Math.max(5,Math.min(120,h)))+',68%,62%)'}
+ const outA=Math.max(0,hy.az[0]-dz,dz-hy.az[1]),outR=Math.max(0,hy.lo-a.r,a.r-hy.hi)
+ const cA=Math.max(0,100-(inA?Math.abs(a.az-ideal.az)*.5:10+outA*2.5)),cR=Math.max(0,100-(inR?Math.abs(a.r-ideal.r)/Math.max(.1,hy.hi-hy.lo)*20:15+outR/hy.lo*150))
+ const da=Math.round(a.az-ideal.az),dtxt=da===0?'no ideal':(Math.abs(da)+'° '+(da<0?'a este':'a oeste')+' do ideal')
+ const row=(k,v,sub,c)=>'<div style="flex:1 1 150px;min-width:140px"><small style="color:#9aa5a9;display:block">'+k+'</small><strong style="font-size:20px;color:'+c+'">'+v+'</strong><span style="display:block;font-size:12.5px;color:#9aa5a9">'+sub+'</span></div>'
+ return '<div style="display:flex;flex-wrap:wrap;gap:14px;padding:14px 16px;margin:10px 0;border:1px solid #2c342d;border-radius:6px"><div style="flex:1 1 100%;display:flex;align-items:center;gap:6px;color:#9aa5a9;font-size:13px">Face ao ideal'+info27('Compara a tua configuração com a melhor combinação de orientação e proporção dentro do intervalo do Hyde (2008) para esta tipologia, com a mesma área, pisos e pé-direito. Usa o índice de exposição da app (proxy da energia de aquecimento e arrefecimento, não kWh): 100 % é o ideal, menos é perda. «Corrigir ganha» é o que recuperas se só mudares essa variável para o ideal. Os vãos ainda não entram neste índice, que é pouco sensível em edifícios altos e compactos: por isso a app também mostra se cada variável está dentro do intervalo do Hyde.')+'</div>'+
+ row('Desempenho',pct(sc),(inA&&inR?(sc>=99.5?'no ideal':'perdes '+pct(100-sc)+' do ideal'):'perdes '+pct(100-sc)+' no índice de exposição, mas há variáveis fora do intervalo do Hyde'),col(Math.min(sc,cA,cR)))+
+ row('Vidro (média das fachadas)',f(wm)+' %','limite 40 % (Vilnius 2014)'+(wm>40?' · acima do limite':' · dentro do limite'),col(wm<=40?100:Math.max(0,100-(wm-40)*3)))+
+ row('Luz natural',f(Math.min(a.L,a.W))+' m de profundidade','alcance por lado '+f(reach)+' m (2 × verga, verga = pé-direito − 0,3 m), '+f(2*reach)+' m com janelas dos dois lados'+(dep>2*reach?' · parte do miolo fica sem luz natural':' · luz natural chega ao centro')+' · Phillips 2004, Cap. 8 do livro',col(dep<=2*reach?100:Math.max(0,100-(dep/(2*reach)-1)*150)))+
+ row('Orientação',f(Math.round(a.az))+'°',dtxt+(gainA>=.1?' · corrigir ganha '+pct(gainA):'')+' · '+(inA?'dentro':'fora')+' do intervalo do Hyde ('+hyA+')',col(cA))+
+ row('Proporção','1 : '+f(a.r),'ideal 1 : '+f(ideal.r)+(gainR>=.1?' · corrigir ganha '+pct(gainR):'')+' · '+(inR?'dentro':'fora')+' do intervalo do Hyde (1 : '+f(hy.lo)+' a 1 : '+f(hy.hi)+')',col(cR))+'</div>'
+}
+function archPopCells27(a,env,f,cell){
+ const r=a.arch,fam=r[5]==='L'?2:0,rp=Math.max(r[1],r[2])/Math.min(r[1],r[2])
+ const sa=area.value,sl=level.value,sr=roofOv27,ss=fixedFloors
+ let lf,a2,e2
+ try{area.value=+(r[1]*r[2]*r[3]*patterns[fam].fraction).toFixed(1);level.value=r[4];roofOv27=null;fixedFloors=null
+  lf=score11(fam,r[3],archAngle27(r),rp);a2={...a,...lf,arch:r,archKey:a.archKey,optAngle:a.optAngle,sci:false,popRatio:rp};e2=archEnv27(a2)}
+ finally{area.value=sa;level.value=sl;roofOv27=sr;fixedFloors=ss}
+ const dir=v=>({0:'norte',90:'este',180:'sul',270:'oeste'}[Math.round(v/90)%4*90])
+ return '<div style="display:flex;align-items:center;gap:6px;margin:18px 0 6px;color:#9aa5a9;font-size:13px">Arquétipo popular, tal como foi construído'+info27('Dados do Architecture Advisor 2: planta, pisos, vãos por fachada, cobertura e orientação tradicional ('+f(r[6])+'°). Serve de referência: o que está acima é o modelo segundo a literatura, que é o que se edita.')+'</div>'+
+ '<div class="draft24 views" style="margin-bottom:6px">'+archHome27(a2,e2)+compass(a2)+'</div><div class="axis24">Orientação tradicional: eixo '+f(a2.angle)+'° · fachada principal a '+f(r[6])+'° · melhor para este local: fachada a '+f(a.optAngle+90)+'°</div>'+
+ '<div class="cells24">'+cell('Implantação · '+f(lf.L*lf.W)+' m²','1 ∶ '+f(rp),f(lf.L)+' × '+f(lf.W)+' m · fachada principal a '+f(r[6])+'°')+
+ cell('Fator de forma · A/V',lf.av.toFixed(3).replace('.',',')+' m⁻¹',lf.floors+(lf.floors===1?' piso':' pisos')+' · '+f(lf.Z)+' m até ao teto')+
+ cell('Vãos / fachada · WWR',f(e2.wwr*100)+' %',archBd27(e2,f)+' %')+
+ cell('Cobertura',e2.roof||'—',e2.r?.slope?f(e2.r.slope)+'°':'')+'</div>'
+}
+function archLit27(a,env,f){
+ const r=a.arch,names=['N','E','S','O'],lat=Math.abs(latitude),aS=90-lat+23.44,aW=90-lat-23.44
+ const P=((r[1]*0+1)*0)||(()=>{const h=a.Z/Math.max(1,a.floors);return (.55*h)/Math.tan(aS*rad)})()
+ const pop=r[10].map((v,j)=>names[j]+' '+f(100*v)).join(' · ')
+ const adopt=env.faces.slice().sort((p,q)=>p.az-q.az).map(v=>names[Math.round(v.az/90)%4]+' '+f(100*v.wwr)).join(' · ')
+ const pr=a.popRatio||Math.max(r[1],r[2])/Math.min(r[1],r[2])
+ const hk=a.hyde||hyde27(a.archKey||'',r),hy=hyFor27(a.archKey||'',r),src=hy.fonte+' · '+hy.n.toLowerCase()
+ const azTxt=hy.az[0]<0&&hy.az[1]>0?'±45° do sul':'0° a 20° a este do sul'
+ const rows=[
+  ['Proporção da planta','1 : '+f(pr),'1 : '+f(hy.lo)+' a 1 : '+f(hy.hi),'1 : '+f(a.r),src],
+  ['Eixo longo',f(a.arch[1]>=a.arch[2]?(a.arch[6]+90)%180:a.arch[6]%180)+'°','Alongado segundo E–O',f(a.angle)+'°','Hyde, cap. 3. Olgyay 1963, pp. 88–91, lido no livro: ótimo 1 : 1,6 (Nova Iorque: inverno 1,56, verão 1,63), alongado E–O no clima temperado'],
+  ['Fachada principal',f(r[6])+'°',azTxt,f(a.az)+'°',hy.fonte+'. Olgyay 1963, pp. 55–58: 17,5° a este do sul (Nova Iorque–Nova Jérsia), 25° (Phoenix). Lechner 2015: sem perda até 20° E/O do sul; Green Vitruvius: espaços de ganho a ±15°'],
+  ['Vidro por orientação (%)',pop,'N '+f(100*hy.wwr[0])+' · E/O '+f(100*hy.wwr[1])+' · S '+f(100*hy.wwr[2]),adopt,src+(hk==='single'?'':'. E/O: '+hy.nota)],
+  ['Vidro a sul / pavimento',f(100*r[10][2]*r[1]*r[3]*r[4]/(r[1]*r[2]*r[3]))+' %','17 % (região 7, Fresno, clima mediterrânico)',f(100*(env.faces.find(v=>v.j===2)?.wwr||0)*(env.faces.find(v=>v.j===2)?.length||0)*a.Z/(a.L*a.W*a.floors))+' %','Lechner 2015, Tab. 7.7a, p. 173: área ótima de vidro a sul, % da área de pavimento aquecida; confirma a ordem de grandeza do Hyde'],
+  ['Pala horizontal a sul','—',f(P)+' m para '+f(.55*a.Z/Math.max(1,a.floors))+' m de vão','—','Geometria solar: verão '+f(aS)+'°, inverno '+f(aW)+'°']
+ ]
+ const th='padding:6px 8px 6px 0;font-weight:400;text-align:left;color:#9aa5a9',td='padding:7px 8px 7px 0;text-align:left;vertical-align:top;white-space:normal;overflow-wrap:anywhere'
+ return '<div class="study25"><h3>Números segundo a literatura</h3><table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:12.5px"><thead><tr><th style="'+th+';width:20%">Parâmetro</th><th style="'+th+';width:25%">Arquétipo</th><th style="'+th+';width:30%">Literatura</th><th style="'+th+'">Adotado</th></tr></thead><tbody>'+
+  rows.map(x=>'<tr style="border-top:1px solid #2c342d"><td style="'+td+';color:#9aa5a9">'+x[0]+'</td><td style="'+td+'">'+x[1]+'</td><td style="'+td+';color:#d6e8a0">'+x[2]+'<br><small style="color:#9aa5a9">'+x[4]+'</small></td><td style="'+td+'">'+x[3]+'</td></tr>').join('')+'</tbody></table>'+
+  '<p class="summary25">Base: Hyde, <i>Bioclimatic Housing</i> (2008), conjuntos de soluções para o clima mediterrânico. O eixo de menor exposição calculado pela app para este local dá '+f(a.optAngle+90)+'° para a normal da fachada, dentro do intervalo do Hyde. «Vidro» é a relação vidro/opaco de cada fachada.</p></div>'
+}
+function archPlan27(a,env,f){
+ const faces=env.faces,L=a.L,W=a.W,s=68/Math.max(L,W),cx=100,cy=98,names=['N','E','S','O']
+ let g='<circle cx="'+cx+'" cy="'+cy+'" r="60" fill="none" stroke="currentColor" stroke-width=".5" opacity=".55"/>'
+ for(let k=0;k<72;k++){const v=k*5*Math.PI/180,r1=60,r2=k%18===0?54:k%6===0?56.5:58;g+='<line x1="'+(cx+r1*Math.sin(v)).toFixed(1)+'" y1="'+(cy-r1*Math.cos(v)).toFixed(1)+'" x2="'+(cx+r2*Math.sin(v)).toFixed(1)+'" y2="'+(cy-r2*Math.cos(v)).toFixed(1)+'" stroke="currentColor" stroke-width=".35" opacity=".6"/>'}
+ names.forEach((n,k)=>{const v=k*Math.PI/2;g+='<text x="'+(cx+66*Math.sin(v)).toFixed(1)+'" y="'+(cy-66*Math.cos(v)+2.2).toFixed(1)+'" text-anchor="middle" font-size="6.5" fill="currentColor" opacity=".8">'+n+'</text>'})
+ let b='<g transform="translate('+cx+' '+cy+') rotate('+(a.angle-90)+')">'
+ faces.forEach((fc,i)=>{
+  const len=fc.length*s,d=(i%2?L:W)*s/2,th=1.5+13*Math.min(1,fc.wwr/.6)
+  b+='<g transform="rotate('+90*i+')">'+
+   (env.pop&&a.sci?'<rect x="'+(-len/2).toFixed(1)+'" y="'+(-d-(1.5+13*Math.min(1,env.pop[fc.j]/.6))).toFixed(1)+'" width="'+len.toFixed(1)+'" height="'+(1.5+13*Math.min(1,env.pop[fc.j]/.6)).toFixed(1)+'" fill="none" stroke="#8a959a" stroke-width=".5" stroke-dasharray="1.6 1.2"/>':'')+
+   '<rect x="'+(-len*.46).toFixed(1)+'" y="'+(-d-th).toFixed(1)+'" width="'+(len*.92).toFixed(1)+'" height="'+th.toFixed(1)+'" fill="#d6e8a0" opacity=".9"/></g>'
+ })
+ b+='<rect x="'+(-L*s/2).toFixed(1)+'" y="'+(-W*s/2).toFixed(1)+'" width="'+(L*s).toFixed(1)+'" height="'+(W*s).toFixed(1)+'" fill="#11150f" stroke="currentColor" stroke-width="1.1"/>'
+ if(env.n>=2)b+='<line x1="'+(-L*s/2).toFixed(1)+'" y1="0" x2="'+(L*s/2).toFixed(1)+'" y2="0" stroke="currentColor" stroke-width=".5" stroke-dasharray="3 2"/>'
+ else if(env.n===1)b+='<path d="M0 -3v6M-2 1l2 2 2-2" fill="none" stroke="currentColor" stroke-width=".6" transform="rotate(0)"/>'
+ b+='</g>'
+ let lb=''
+ faces.forEach(fc=>{const k=Math.round(fc.az/90)%4,x=[cx,cx+66,cx,cx-66][k],y=[cy-76,cy+10,cy+80,cy+10][k]
+  lb+='<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="6.2" fill="#d6e8a0">'+f(100*fc.wwr)+' %</text>'})
+ return '<svg viewBox="0 0 200 196" style="color:#dfe6dc;flex:0 1 310px;max-width:100%" role="img" aria-label="Planta com a distribuição de vidro por orientação">'+g+b+lb+'<text x="4" y="10" font-size="6.2" fill="#9aa5a9">Planta · faixa verde = vidro por fachada</text>'+(a.sci?'<text x="4" y="192" font-size="5.8" fill="#9aa5a9">tracejado cinza = arquétipo original</text>':'')+'</svg>'
+}
+function archSection27(a,env,f){
+ const h=a.Z/Math.max(1,a.floors),s=Math.min(19,100/h),y0=150,X0=80,T=6.6,zs=.3*h,zh=.85*h
+ const lat=Math.abs(latitude),aS=(90-lat+23.44)*Math.PI/180,aW=Math.max(.08,(90-lat-23.44)*Math.PI/180)
+ const P=(zh-zs)/Math.tan(aS),Y=z=>y0-z*s,tipX=X0-P*s,yh=Y(zh)
+ const wl=(x1,y1,x2,y2,c,w,d)=>'<line x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" stroke="'+c+'" stroke-width="'+w+'"'+(d?' stroke-dasharray="'+d+'"':'')+'/>'
+ let g=wl(10,y0,190,y0,'currentColor',1.1)+wl(X0,Y(h),190,Y(h),'currentColor',1.1)
+ for(let k=0;k<14;k++)g+=wl(14+k*5,y0,9+k*5,y0+5,'currentColor',.35)
+ g+=wl(X0,y0,X0,Y(zs),'currentColor',1)+wl(X0+T,y0,X0+T,Y(zs),'currentColor',1)+wl(X0,Y(zh),X0,Y(h),'currentColor',1)+wl(X0+T,Y(zh),X0+T,Y(h),'currentColor',1)
+ g+=wl(X0+T/2,Y(zs),X0+T/2,Y(zh),'#d6e8a0',1.6)
+ g+=wl(tipX,yh,X0+T,yh,'currentColor',1.6)
+ const sx=(x0,y0_,tn)=>y0_-(x0-12)*tn
+ const sy0=yh-(tipX-12)*Math.tan(aS)
+ // verão: raio que passa na ponta da pala e termina na parede, à altura do peitoril
+ const xs=tipX-(yh-16)/Math.tan(aS)
+ g+=wl(xs,16,X0,yh+P*s*Math.tan(aS),'#8a959a',.7,'2.5 1.8')
+ // inverno: passa a ponta, atravessa o vidro e chega ao pavimento
+ const xw0=12,yw0=yh-(tipX-12)*Math.tan(aW),y1=yh+P*s*Math.tan(aW),xe=X0+T+(y0-y1)/Math.tan(aW),pen=(y0-y1)/Math.tan(aW)/s
+ g+=wl(xw0,Math.max(14,yw0),X0,y1,'#d6e8a0',.8)+wl(X0+T,y1,Math.min(190,xe),Math.min(y0,y1+(Math.min(190,xe)-X0-T)*Math.tan(aW)),'#d6e8a0',.8)
+ const tx=(x,y,t,c)=>'<text x="'+x+'" y="'+y+'" font-size="6" fill="'+c+'">'+t+'</text>'
+ return '<svg viewBox="0 0 200 176" style="color:#dfe6dc;flex:0 1 310px;max-width:100%" role="img" aria-label="Corte pela fachada sul com pala e ângulos solares">'+g+
+  tx(4,10,'Corte pela fachada · pala horizontal','#9aa5a9')+tx(96,26,'verão '+f(aS*180/Math.PI)+'° · sol bloqueado','#9aa5a9')+tx(96,35,'inverno '+f(aW*180/Math.PI)+'° · sol entra '+f(pen)+' m','#d6e8a0')+
+  tx(4,168,'pala '+f(P)+' m · vão '+f(zh-zs)+' m · pé-direito '+f(h)+' m','currentColor')+'</svg>'
+}
+function archNote27(a,env,f){
+ const names=['N','NE','E','SE','S','SO','O','NO'],dir=v=>names[Math.round(v/45)%8]
+ const sci=a.sci,pr=a.popRatio,rr=a.r
+ const X=v=>20+(v-1)*150,L=SCI27
+ const tri=(v,col)=>'<path d="M'+X(v)+' 38l-3.5-7h7z" fill="'+col+'"/>'
+ const ratio='<svg viewBox="0 0 340 86" style="color:#dfe6dc;max-width:100%" role="img" aria-label="Proporção da planta"><g font-size="6.4" fill="currentColor">'+
+  '<rect x="'+X(L.lo)+'" y="36" width="'+(X(L.hi)-X(L.lo))+'" height="16" fill="#b9d3a4"/>'+
+  '<line x1="20" y1="44" x2="320" y2="44" stroke="currentColor" stroke-width=".7"/>'+
+  [1,1.5,2,2.5,3].map(v=>'<line x1="'+X(v)+'" y1="40" x2="'+X(v)+'" y2="48" stroke="currentColor" stroke-width=".6"/><text x="'+X(v)+'" y="60" text-anchor="middle">1:'+f(v)+'</text>').join('')+
+  '<line x1="'+X(L.lim)+'" y1="33" x2="'+X(L.lim)+'" y2="52" stroke="#e39a64" stroke-width=".8" stroke-dasharray="2 1.5"/><text x="'+X(L.lim)+'" y="29" text-anchor="middle" fill="#e39a64">limite 1:'+f(L.lim)+'</text>'+
+  '<text x="'+(X(L.lo)+X(L.hi))/2+'" y="29" text-anchor="middle" fill="#a9d58b">faixa 1:'+f(L.lo)+'–1:'+f(L.hi)+'</text>'+
+  tri(Math.min(pr,3),sci?'#8a959a':'currentColor')+'<text x="'+Math.min(X(pr),X(3)-12)+'" y="'+(sci?14:20)+'" text-anchor="middle" fill="#9aa5a9">popular 1:'+f(pr)+(pr>3?' →':'')+'</text>'+
+  (sci?'<circle cx="'+X(rr)+'" cy="44" r="3.6" fill="#7fd1b8"/><text x="'+X(rr)+'" y="76" text-anchor="middle" fill="#7fd1b8">adotada 1:'+f(rr)+'</text>':'')+
+  '</g></svg>'
+ const elev='<p class="summary25" style="margin-bottom:2px">Alçados · '+(a.arch[0])+' · '+({urb:'cantarias nos cunhais e molduras, cornija, sacadas com gradeamento no andar nobre, águas-furtadas',sal:'paredes caiadas, cunhais e caixilhos pintados, vãos pequenos de uma folha, chaminé, beiral duplo',gen:'caixilhos com peitoril, porta, beiral e cobertura'})[archCls27(a.archKey||'')]+'.</p>'+archElev27(a,env,f)
+ const btn=(v,t)=>'<button type="button" onclick="archSci27('+v+')" style="margin-right:6px;padding:4px 9px;border:1px solid #9aa5a9;border-radius:4px;background:'+(sci===v?'#d6e8a0':'transparent')+';color:'+(sci===v?'#11150f':'inherit')+';font:inherit;cursor:pointer">'+t+'</button>'
+ const src=env.cal?.city||'Lisboa'
+ return '<div class="study25">'+'<details class="more27" style="margin-top:12px"><summary style="cursor:pointer;color:#9aa5a9">Mais detalhe e fontes</summary>'+elev+ratio+
+ '<p class="summary25">Proporção de planta · '+(sci?'popular 1:'+f(pr)+' → adotada 1:'+f(rr)+', mantendo a área de implantação e os pisos; eixo longo a '+f(a.angle)+'° (E–O), fachada principal a '+dir(a.az)+'. ':'arquétipo tal como foi construído, 1:'+f(pr)+'. ')+
+ 'Referência: Hyde, <i>Bioclimatic Housing</i> (2008), conjuntos de soluções para o clima mediterrânico: a proporção fica dentro do intervalo da tipologia; só o que sai dele é corrigido.</p>'+
+ '<div style="display:flex;flex-wrap:wrap;gap:6px">'+archPlan27(a,env,f)+archSection27(a,env,f)+'</div>'+
+ '<p class="summary25">Vãos · '+(sci?'relação vidro/opaco de cada fachada segundo o Hyde (tabelas 3.1–3.3), por orientação; maior do que a do arquétipo popular, porque assume vidro e caixilharia atuais. ':'vãos do arquétipo, por fachada. ')+
+ 'Eixo de menor exposição calculado para este local · '+f(a.optAngle)+'°. Orientação tradicional · fachada principal a '+f(a.arch[6])+'° ('+dir(a.arch[6])+'). Os modelos populares respondem também ao vento, à chuva, ao lote e ao uso.</p>'+archLit27(a,env,f)+'</details></div>'
+}
+let view27={yaw:51,pitch:20},archRotN27=0,archRot27=[]
+function archHome27(a,env){const k=archRotN27++;archRot27[k]=[a,env];return '<div class="rot27" data-k="'+k+'" title="Arrasta para rodar · duplo clique repõe" style="cursor:grab;touch-action:none;user-select:none">'+archHomeSvg27(a,env)+'</div>'}
+function archRotate27(dy,dp){view27.yaw=(view27.yaw+dy+360)%360;view27.pitch=Math.max(4,Math.min(72,view27.pitch+dp));document.querySelectorAll('.rot27').forEach(e=>{const m=archRot27[+e.dataset.k];if(m)e.innerHTML=archHomeSvg27(m[0],m[1])})}
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('.rot27');if(!el)return;let x=e.clientX,y=e.clientY;el.setPointerCapture(e.pointerId);el.style.cursor='grabbing'
+ const mv=q=>{archRotate27(-(q.clientX-x)*.7,(q.clientY-y)*.35);x=q.clientX;y=q.clientY}
+ const up=()=>{el.style.cursor='grab';el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up)}
+ el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)})
+document.addEventListener('dblclick',e=>{if(e.target.closest&&e.target.closest('.rot27')){view27={yaw:51,pitch:20};archRotate27(0,0)}})
+function archHomeSvg27(a,env){
+ const r=a.arch,L=a.L,W=a.W,n=Math.max(1,a.floors),H=a.Z,h=H/n,hu=L/2,hv=W/2
+ const th=env.r.slope,rise=env.rise,bei=env.bei,tn=Math.tan(th*rad),N=env.n,pitched=rise>0&&a.id!==2,faces=env.faces
+ const theta=view27.yaw*rad,c=Math.cos(theta),s=Math.sin(theta),sp=Math.sin(view27.pitch*rad),cp=Math.cos(view27.pitch*rad),top=H+(pitched?rise:0)
+ const project=([u,v,z])=>{const p=u*c-v*s,q=u*s+v*c;return [p,sp*q-cp*(z-top/2)]}
+ const E=hu+bei,F=hv+bei,DM=Math.max(1.3,Math.max(L,W)*.09)
+ const Rr=Math.hypot(E+DM*1.6,F+DM*1.6),left=-Rr,right=Rr,tp=-(Rr*sp+top*cp/2),bt=Rr*sp+top*cp/2,scale=Math.min(286/(right-left),188/(bt-tp))
+ const pt=p=>{const [x,y]=project(p);return [(160+scale*(x-(left+right)/2)).toFixed(2),(113+scale*(y-(tp+bt)/2)).toFixed(2)]}
+ const poly=(Q,fill,line='#23333d',w=.55)=>'<polygon points="'+Q.map(pt).join(' ')+'" fill="'+fill+'" stroke="'+line+'" stroke-width="'+w+'" stroke-linejoin="round"/>'
+ const path=(Q,col,w)=>'<path d="M'+Q.map(pt).join('L')+'" fill="none" stroke="'+col+'" stroke-width="'+w+'"/>'
+ const eye=[s,c,Math.tan(view27.pitch*rad)]
+ const front=Q=>{let nx=0,ny=0,nz=0;for(let i=0;i<Q.length;i++){const p=Q[i],q=Q[(i+1)%Q.length];nx+=(p[1]-q[1])*(p[2]+q[2]);ny+=(p[2]-q[2])*(p[0]+q[0]);nz+=(p[0]-q[0])*(p[1]+q[1])}const g=nz<0?-1:1;return (nx*eye[0]+ny*eye[1]+nz*eye[2])*g>0}
+ const R0=Math.hypot(L,W)
+ const shade=poly([[-hu,-hv],[hu,-hv],[hu,hv],[-hu,hv]].map(([u,v])=>[u+.085*R0*c,v-.085*R0*s,0]),'#254841','none')
+ // Paredes: uma caixa por módulo (um só para a planta retangular, as células da planta em L)
+ const cells=a.id===2?patterns[2].cells:null,dx=L/(cells?patterns[2].nx:1),dy=W/(cells?patterns[2].ny:1)
+ const rects=cells?cells.map(({i,j,edges})=>({u0:i*dx-hu,v0:j*dy-hv,u1:(i+1)*dx-hu,v1:(j+1)*dy-hv,edges})):[{u0:-hu,v0:-hv,u1:hu,v1:hv,edges:[1,1,1,1]}]
+ rects.forEach(q=>q.dist=(q.u0+q.u1)/2*s+(q.v0+q.v1)/2*c)
+ rects.sort((p,q)=>p.dist-q.dist)
+ let out=''
+ const cls=archCls27(a.archKey||''),INK='#23333d'
+ const WC={urb:['#efdfb9','#d3c196'],sal:['#fbfaf6','#e1e3e0'],gen:['#f6f6f3','#e1e6e6']}[cls],SC=['#f8f3e4','#dcd5c2'],BL=['#86aac4','#6b8ea8'],GL=['#a9c0cd','#86a0b0']
+ for(const q of rects){
+  const Q=[[q.u0,q.v0],[q.u1,q.v0],[q.u1,q.v1],[q.u0,q.v1]]
+  for(let k=0;k<4;k++){
+   if(!q.edges[k])continue
+   const [x,y]=Q[k],[e,g]=Q[(k+1)%4],du=e-x,dv=g-y,len=Math.hypot(du,dv)
+   if(!((dv*s-du*c)>0))continue
+   const lit=(dv*c+du*s)/len>0,li=lit?0:1,nx=dv/len,ny=-du/len,p=(t,z)=>[x+t*du,y+t*dv,z],pf=(t,z,o)=>[x+t*du+o*nx,y+t*dv+o*ny,z]
+   const face=(t,u,za,zb,col,line=INK,w=.4)=>{out+=poly([p(t,za),p(u,za),p(u,zb),p(t,zb)],col,line,w)}
+   const fo=(t,u,za,zb,o,col,w=.4)=>{out+=poly([pf(t,za,o),pf(u,za,o),pf(u,zb,o),pf(t,zb,o)],col,INK,w)}
+   face(0,1,0,H,WC[li],INK,.55)
+   if(cls==='sal'){face(0,1,0,.7,lit?'#d4d9db':'#b7bfc2','none');const qw=.28/len;face(0,qw,0,H,BL[li],'none');face(1-qw,1,0,H,BL[li],'none')}
+   else face(0,1,0,.28,lit?'#b9c1c2':'#929c9f','none')
+   if(cls==='urb'){
+    for(let z=0,m=0;z<H-.4;z+=.42,m++){const w=(m%2?.5:.75)/len;face(0,w,z,Math.min(z+.42,H-.36),SC[li],INK,.25);face(1-w,1,z,Math.min(z+.42,H-.36),SC[li],INK,.25)}
+    fo(-.012,1.012,H-.36,H,.16,SC[li],.4)
+   }
+   const fc=faces[k],wwr=fc.wwr,door=fc.j===2
+   for(let m=0;m<n;m++){
+    const z=m*h
+    if(m)out+=path([p(0,z),p(1,z)],'#9a9484',.4)
+    if(wwr<.004)continue
+    const units=Math.max(1,Math.round(fc.units*len/fc.length)),nobre=cls==='urb'&&n>=3&&m===1
+    const wh=nobre?.8*h:cls==='urb'?.62*h:cls==='sal'?.45*h:.55*h
+    const ww=Math.max(.45,Math.min(.8/units*len,wwr*len*h/wh/units))
+    for(let j=0;j<units;j++){
+     const cx=(j+.5)/units,t=cx-ww/len/2,u=cx+ww/len/2
+     const isDoor=m===0&&door&&(cls==='urb'?j%2===0:j===Math.floor((units-1)/2))
+     if(isDoor){
+      const dw=Math.min(1.1,ww*1.1)/len,dh=Math.min(.78*h,2.3)
+      if(cls==='urb')face(cx-dw/2-.14/len,cx+dw/2+.14/len,0,dh+.14,SC[li],INK,.35)
+      else if(cls==='sal')face(cx-dw/2-.12/len,cx+dw/2+.12/len,0,dh+.1,BL[li],'none')
+      face(cx-dw/2,cx+dw/2,0,dh,lit?'#6d5f4f':'#554a3d',INK,.4)
+      continue
+     }
+     const zz=z+(nobre?.05*h:.12*h+.18*h),fw=(cls==='urb'?.14:cls==='sal'?.1:.07)/len
+     if(cls==='urb')face(t-fw,u+fw,zz-.1,zz+wh+.3,SC[li],INK,.35)
+     else if(cls==='sal')face(t-fw,u+fw,zz-.08,zz+wh+.18,BL[li],'none')
+     else face(t-fw,u+fw,zz-.05,zz+wh+.1,lit?'#fbfbf8':'#e9ebea',INK,.3)
+     face(t,u,zz,zz+wh,GL[li],INK,.45)
+     out+=path([p(cx,zz),p(cx,zz+wh)],INK,.3)
+     if(wh>1.3)out+=path([p(t,zz+wh*.62),p(u,zz+wh*.62)],INK,.3)
+     if(nobre){
+      const bt=t-.3/len,bu=u+.3/len
+      out+=poly([pf(bt,zz-.05,.4),pf(bu,zz-.05,.4),pf(bu,zz+.05,.4),pf(bt,zz+.05,.4)],SC[li],INK,.35)
+      const nb=Math.max(2,Math.round((bu-bt)*len/.3))
+      for(let q2=0;q2<=nb;q2++){const tt=bt+(bu-bt)*q2/nb;out+=path([pf(tt,zz+.05,.4),pf(tt,zz+.95,.4)],INK,.3)}
+      out+=path([pf(bt,zz+.95,.4),pf(bu,zz+.95,.4)],INK,.55)
+     }
+    }
+   }
+  }
+ }
+ // Cobertura
+ const Le=hu+bei,Fe=hv+bei,ze=H-bei*tn,rc=(f2)=>f2?'#cf9675':'#b87f60'
+ if(!pitched){
+  for(const q of rects)out+=poly([[q.u0,q.v0,H],[q.u1,q.v0,H],[q.u1,q.v1,H],[q.u0,q.v1,H]],'#fafbf9','#56665f',.7)
+ }else{
+  const gableEnds=(Hh,mono)=>{for(const X of [-hu,hu])if(X*s>0)out+=poly(mono?[[X,-hv,H],[X,hv,H],[X,-hv,H+rise]]:[[X,-hv,H],[X,hv,H],[X,0,H+Hh]],WC[0],'#34404a')}
+  const planes=[]
+  if(N===1){
+   const z=v=>H+(hv-v)*tn
+   gableEnds(rise,true)
+   planes.push([[-Le,-Fe,z(-Fe)],[Le,-Fe,z(-Fe)],[Le,Fe,z(Fe)],[-Le,Fe,z(Fe)]])
+  }else if(N===2){
+   gableEnds(rise,false)
+   planes.push([[-Le,-Fe,ze],[Le,-Fe,ze],[Le,0,H+rise],[-Le,0,H+rise]],[[Le,Fe,ze],[-Le,Fe,ze],[-Le,0,H+rise],[Le,0,H+rise]])
+  }else{
+   const Lr=Math.max(0,L-W),R1=[-Lr/2,0,H+rise],R2=[Lr/2,0,H+rise]
+   planes.push([[-Le,-Fe,ze],[Le,-Fe,ze],R2,R1],[[Le,Fe,ze],[-Le,Fe,ze],R1,R2],[[Le,-Fe,ze],[Le,Fe,ze],R2],[[-Le,Fe,ze],[-Le,-Fe,ze],R1])
+  }
+  for(const P of planes){
+   if(!front(P))continue
+   out+=poly(P,rc(P[0][1]<0||P[0][0]>0),'#263239',.65)
+   const a0=P[0],a1=P[1],b0=P[3]
+   if(Math.abs(a0[1]-a1[1])<1e-6&&P.length===4){const seams=Math.ceil(2*Le/1.2);for(let m=1;m<seams;m++){const t=m/seams;out+=path([[a0[0]+(a1[0]-a0[0])*t,a0[1],a0[2]],[b0[0]+(P[2][0]-b0[0])*t,b0[1],b0[2]]],'#8a5a42',.28)}}
+   if(cls==='urb'&&N>=2&&P.length===4&&Math.abs(P[0][1]-P[1][1])<1e-6){
+    const sg=P[0][1]<0?-1:1,U=Math.max(2,Math.min(5,Math.max(...faces.map(v=>v.units))||3)),stepJ=U>3?2:1,f0=.55
+    const z0=ze+f0*(H+rise-ze),v0=sg*Fe*(1-f0)
+    for(let j=0;j<U;j+=stepJ){const u0=-hu+(j+.5)/U*L
+     out+=poly([[u0-.45,v0,z0],[u0+.45,v0,z0],[u0+.45,v0,z0+.95],[u0-.45,v0,z0+.95]],WC[0],INK,.4)+poly([[u0-.28,v0,z0+.2],[u0+.28,v0,z0+.2],[u0+.28,v0,z0+.8],[u0-.28,v0,z0+.8]],GL[0],INK,.35)+poly([[u0-.62,v0,z0+.95],[u0+.62,v0,z0+.95],[u0,v0,z0+1.6]],rc(true),INK,.4)}
+   }
+  }
+  if(cls==='sal'&&N>=2){
+   const u0=N===2?-hu*.35:0,zb=H+rise-.25,zt=H+rise+1
+   out+=poly([[u0-.35,.3,zb],[u0+.35,.3,zb],[u0+.35,.3,zt],[u0-.35,.3,zt]],'#fbfaf6',INK,.4)+poly([[u0+.35,-.3,zb],[u0+.35,.3,zb],[u0+.35,.3,zt],[u0+.35,-.3,zt]],'#e1e3e0',INK,.4)+poly([[u0-.4,-.35,zt],[u0+.4,-.35,zt],[u0+.4,.35,zt],[u0-.4,.35,zt]],'#f2f1ec',INK,.4)
+  }
+ }
+ // Cotas diretamente no modelo
+ const CK='#1f6f5b',fm=v=>(+v).toLocaleString('pt-PT',{maximumFractionDigits:2})+' m'
+ const tk=P=>{const [x,y]=pt(P);return '<path d="M'+(x-2.2)+' '+(+y+2.2)+'L'+(+x+2.2)+' '+(y-2.2)+'" stroke="'+CK+'" stroke-width=".8"/>'}
+ const tt=(P,txt,dx,dy,an)=>{const [x,y]=pt(P);return '<text x="'+(+x+dx)+'" y="'+(+y+dy)+'" text-anchor="'+an+'" font-size="8.6" font-weight="600" fill="'+CK+'" stroke="#f7f6f0" stroke-width="2.4" paint-order="stroke">'+txt+'</text>'}
+ const dim=(A,B,txt,dx,dy,an,ext)=>{let o=''
+  if(ext)o+=path(ext[0],CK,.4)+path(ext[1],CK,.4)
+  return o+path([A,B],CK,.9)+tk(A)+tk(B)+tt([(A[0]+B[0])/2,(A[1]+B[1])/2,(A[2]+B[2])/2],txt,dx,dy,an)}
+ const Dd=DM,su=s>0?1:-1,sv=c>0?1:-1,uh=c>0?-hu:hu,uo=c>0?-1:1
+ out+=dim([-hu,sv*(hv+Dd),0],[hu,sv*(hv+Dd),0],fm(L),0,12,'middle',[[[-hu,sv*hv,0],[-hu,sv*(hv+Dd*1.2),0]],[[hu,sv*hv,0],[hu,sv*(hv+Dd*1.2),0]]])
+ out+=dim([su*(hu+Dd),-hv,0],[su*(hu+Dd),hv,0],fm(W),9*su,8,su>0?'start':'end',[[[su*hu,-hv,0],[su*(hu+Dd*1.2),-hv,0]],[[su*hu,hv,0],[su*(hu+Dd*1.2),hv,0]]])
+ out+=dim([uh+uo*Dd*1.4,sv*(hv+Dd*1.4),0],[uh+uo*Dd*1.4,sv*(hv+Dd*1.4),H],fm(H),-8*(c>0?1:-1),3,c>0?'end':'start',[[[uh,sv*hv,0],[uh+uo*Dd*1.6,sv*(hv+Dd*1.6),0]],[[uh,sv*hv,H],[uh+uo*Dd*1.6,sv*(hv+Dd*1.6),H]]])
+ if(pitched&&env.r.slope)out+=tt([su*hu,0,H+rise*.42],'↗ '+fm(env.r.slope).replace(' m','')+'°',5*su,0,su>0?'start':'end')
+ const pos=pt([su*1.7,sv*(F+1.15),0])
+ const figure='<g transform="translate('+pos.join(' ')+') scale('+scale+')" fill="#203443" stroke="#203443" stroke-linecap="round"><ellipse rx=".67" ry=".12" opacity=".16" stroke="none"/><circle cy="-1.37" r=".105" stroke="none"/><path stroke-width=".14" d="M0 -1.17V-.72M-.12 -1.12L-.22 -.73M.12 -1.12L.22 -.73M0 -.73L-.12 -.07M0 -.73L.13 -.07" fill="none"/></g>'
+ const north=theta-(a.angle-90)*rad
+ return '<svg role="img" aria-label="'+r[0]+' · Architecture Advisor 2" viewBox="0 0 320 226"><g opacity=".15">'+shade+'</g>'+out+figure+'<g transform="translate(22 26)" fill="#183f3b"><path d="M0 -12L-4 6L0 3L4 6Z" transform="rotate('+(Math.atan2(Math.sin(north),sp*Math.cos(north))/rad)+')"/><text x="-4" y="20" font-size="11">N</text></g><text x="312" y="220" text-anchor="end" font-size="8" fill="#8a948f">↻ arrasta para rodar</text></svg>'
+}
 function home27(a,env){
+ if(a.arch)return archHome27(a,env?.arch?env:archEnv27(a))
  if(a.id)return model({...a,wing27:true,env})
  // Conventional gable for the illustration only. Keep the study and section untouched.
  const faces=env?.faces??Array.from({length:4},()=>({wwr:.2,depth:0}))
@@ -1535,22 +2051,23 @@ function section27(a,env,f){
 
 function formal24(a){
  const host=document.getElementById('formal24'),f=v=>Number(v).toLocaleString('pt-PT',{maximumFractionDigits:2})
- const plan=a.id?families[a.id][0]:a.r<1.005?'Planta quadrada':'Planta retangular'
+ const plan=a.arch?a.arch[0]:a.id?families[a.id][0]:a.r<1.005?'Planta quadrada':'Planta retangular'
  const test=study25(a),env=test?.valid?test:null
  const walls=2*(a.shape.along*a.L+a.shape.across*a.W)*a.Z
  const floor=+area.value/a.floors,met=annual11.met
- const status=!met?'Geometria provisória · sem série horária':a.rec?.exact?'Rácio e eixo · série correspondente':a.rec?'Geometria por analogia climática':'Estimativa de exposição solar e térmica'
- const orientation=Math.abs(latitude)===90?'Meridiano convencional':!met?'Orientação por confirmar':'Eixo '+f(a.angle)+'° · normal de fachada '+f(a.az)+'°'
+ const status=a.arch?'Arquitetura popular · Architecture Advisor 2 · '+(a.sci?'calibrada pela literatura':'proporção original')+' · índice simples de exposição':!met?'Geometria provisória · sem série horária':a.rec?.exact?'Rácio e eixo · série correspondente':a.rec?'Geometria por analogia climática':'Estimativa de exposição solar e térmica'
+ const orientation=a.arch?'Eixo '+f(a.angle)+'° · normal de fachada '+f(a.az)+'°'+(a.sci?' · proporção ajustada à faixa de Olgyay (popular 1:'+f(a.popRatio)+')':' · tradicional · menor exposição calculada a '+f(a.optAngle)+'°'):Math.abs(latitude)===90?'Meridiano convencional':!met?'Orientação por confirmar':'Eixo '+f(a.angle)+'° · normal de fachada '+f(a.az)+'°'
  const cell=(title,value,detail)=>'<div><small>'+title+'</small><strong>'+value+'</strong><span>'+detail+'</span></div>'
- const envelope=env?{basis:(env.applied?'Mesma série e geometria':'Analogia')+' · '+env.r.city+' · eixo '+env.r.axis+'°',title:['Compromisso','Ganhos constantes','Uso diurno','Uso residencial'][use26],report:'Cargas sensíveis anuais em kWh/m². Ganhos constantes '+f(env.r.loads[0])+', uso diurno '+f(env.r.loads[1])+', uso residencial '+f(env.r.loads[2])+'.',sda:env.r.sda,solar:(env.faces.some(x=>x.depth)?env.faces.filter(x=>x.depth).map(x=>'Pala de '+f(x.depth)+' m a '+f(x.az)+'°').join(' · '):'Sem palas')+'. '+env.roof+' a '+env.r.slope+'°.'}:null
+ const envelope=env&&!a.arch?{basis:(env.applied?'Mesma série e geometria':'Analogia')+' · '+env.r.city+' · eixo '+env.r.axis+'°',title:['Compromisso','Ganhos constantes','Uso diurno','Uso residencial'][use26],report:'Cargas sensíveis anuais em kWh/m². Ganhos constantes '+f(env.r.loads[0])+', uso diurno '+f(env.r.loads[1])+', uso residencial '+f(env.r.loads[2])+'.',sda:env.r.sda,solar:(env.faces.some(x=>x.depth)?env.faces.filter(x=>x.depth).map(x=>'Pala de '+f(x.depth)+' m a '+f(x.az)+'°').join(' · '):'Sem palas')+'. '+env.roof+' a '+env.r.slope+'°.'}:null
  const play=play23({envelope,name:plan,typ:['B','P','L','U','h','t'][a.id],length:a.L,width:a.W,height:a.Z,floors:a.floors,av:a.av,source:status,orientation,detail:families[a.id][2]+(env?' · '+env.roof+' a '+env.r.slope+'°. '+env.faces.map(v=>f(v.az)+'° · '+f(100*v.wwr)+' %'+(v.depth?' com pala de '+f(v.depth)+' m':'')).join(' / '):'')})
- host.innerHTML='<article><div class="top24"><div><small>'+status+'</small><h2>'+plan+'</h2></div>'+play+'</div>'+options26(env)+
- '<div class="draft24 views" inert>'+home27(a,env)+compass(a)+'</div><div class="axis24">'+orientation+' · norte geográfico'+(!a.id?' · Casa ilustrativa de 10 × 8 m com duas águas. O corte mostra a cobertura calculada.':'')+'</div>'+
+ archRotN27=0;archRot27=[]
+ host.innerHTML='<article><div class="top24"><div><small>'+status+'</small><h2>'+plan+'</h2></div>'+play+'</div>'+(arch27?archPicker27():'')+options26(a.arch?null:env)+
+ '<div class="draft24 views"'+(a.arch?'':' inert')+'>'+home27(a,env)+(a.arch?'<div class="cmp27" title="Arrasta para rodar o edifício" style="cursor:grab;touch-action:none;user-select:none">'+compass(a)+'<small style="display:block;text-align:center;color:#8a948f;font-size:11px">↻ arrasta para rodar o edifício</small></div>':compass(a))+'</div><div class="axis24">'+(a.arch?'Eixo '+f(a.angle)+'° · fachada principal a '+f(a.az)+'°'+info27('Norte geográfico. Base científica: Hyde, Bioclimatic Housing (2008), tabelas 3.1–3.3 para o clima mediterrânico (proporção, orientação e vidro por fachada). O eixo de menor exposição calculado pela app para este local é '+f(a.optAngle)+'° (fachada a '+f(a.optAngle+90)+'°), usado dentro do intervalo do Hyde. '+(a.sci?'Proporção do arquétipo: 1:'+f(a.popRatio)+'. ':'Proporção e orientação do arquétipo. ')+'Eixo de menor exposição calculado para este local: '+f(a.optAngle)+'°. Desenho gerado a partir dos dados do arquétipo (Architecture Advisor 2). Área e pisos são editáveis.'):orientation+' · norte geográfico')+'</div>'+
  '<div class="cells24">'+cell('Implantação · '+f(floor)+' m²','1 ∶ '+f(a.r),f(a.L)+' × '+f(a.W)+' m'+(a.id?' · limites exteriores':''))+
  cell('Fator de forma · A/V',a.av.toFixed(3).replace('.',',')+' m⁻¹',a.floors+(a.floors===1?' piso':' pisos')+' · '+f(a.Z)+' m até ao teto')+
- cell('Vãos / fachada · WWR',env?f(env.wwr*100)+' %':'20 %',env?f(env.glass)+' m² de vidro · média ponderada':f(.2*walls)+' m² de vidro · hipótese')+
- cell('Cobertura',env?env.roof:'Plana',env?env.r.slope+'° · '+f(floor/Math.cos(env.r.slope*rad))+' m²':f(floor)+' m² · hipótese')+'</div>'+section27(a,env,f)+diagram25(a,test,f)+
- '<p class="ground24">A porta, as caixilharias e a divisão dos vãos são ilustrativas. O cálculo utiliza a área de vidro por orientação. '+(a.id===1?'Pátio central de '+f(a.L/2)+' × '+f(a.W/2)+' m. ':a.id?families[a.id][2]+'. ':'')+'Implantação de referência ao nível do solo. O cálculo inicial da planta usa 20 % de vidro e cobertura plana. A seleção da envolvente é posterior.'+(a.rec?' Rácio selecionado entre sete valores para blocos, com eixos a 0° ou 90°. Pátios sem validação para seleção automática neste método.':'')+'</p></article>'
+ cell('Vãos / fachada · WWR',env?f(env.wwr*100)+' %':'20 %',a.arch?archBd27(env,f)+' %':env?f(env.glass)+' m² de vidro · média ponderada':f(.2*walls)+' m² de vidro · hipótese')+
+ cell('Cobertura',env?env.roof:'Plana',env?env.r.slope+'° · '+f(floor/Math.cos(env.r.slope*rad))+' m²'+(env.bei?' · beiral '+f(env.bei)+' m':''):f(floor)+' m² · hipótese')+'</div>'+(a.arch?archScore27(a,f)+archNote27(a,env,f)+archPopCells27(a,env,f,cell):section27(a,env,f)+diagram25(a,test,f))+
+ '<p class="ground24">'+(a.arch?'Estudo prévio sobre arquétipos populares.'+info27('Os resultados EnergyPlus desta app só valem para 600 m², um piso e 3 m. Para os arquétipos usa-se o índice simples de exposição (vidro de 20 % e fator solar 0,50 no cálculo); os vãos reais do arquétipo só entram no desenho e na tabela. '+(a.id===2?'Cobertura da planta em L desenhada plana. ':'')+'A porta, as caixilharias e a divisão dos vãos são ilustrativas. Implantação de referência ao nível do solo.'):(archLoc27&&!arch27?'Fora de Portugal não há arquétipo do Architecture Advisor 2: mostra-se a geometria genérica. ':'')+' A porta, as caixilharias e a divisão dos vãos são ilustrativas. O cálculo utiliza a área de vidro por orientação. '+(a.id===1?'Pátio central de '+f(a.L/2)+' × '+f(a.W/2)+' m. ':a.id?families[a.id][2]+'. ':'')+'Implantação de referência ao nível do solo. O cálculo inicial da planta usa 20 % de vidro e cobertura plana. A seleção da envolvente é posterior.'+(a.rec?' Rácio selecionado entre sete valores para blocos, com eixos a 0° ou 90°. Pátios sem validação para seleção automática neste método.':''))+'</p></article>'
  const auto=document.getElementById('compare24')
  if(variant11&&!auto.dataset.modified)auto.open=true
  if(!variant11){delete auto.dataset.modified;if(auto.dataset.place!==latitude+'/'+longitude)auto.open=false}
@@ -1571,7 +2088,7 @@ function compare11(){
  const diagram=home27(x,applied)+compass(x)
  const info=applied?'<div class="summary25">'+env.faces.map(v=>Number(v.az.toFixed(1))+'° · '+Math.round(v.wwr*100)+' %'+(v.depth?' · pala '+fmt(v.depth)+' m':'')).join('　')+'<br>'+env.roof+' '+env.r.slope+'° · '+env.r.city+' · eixo ensaiado '+env.r.axis+'°<br>O índice abaixo mantém 20 % de vidro e cobertura plana.</div>':''
 
- return '<article class="model '+(locked?'fixed11':'trial11')+'"><div class="caption11">'+text+'</div><h3>'+heading+'</h3><div class="views" '+(locked?'inert':'')+'>'+diagram+'</div>'+(!x.id?'<small>Casa ilustrativa com duas águas · cobertura calculada nos dados da proposta</small>':'')+info+play23({name:families[x.id][0],typ:['B','P','L','U','h','t'][x.id],length:x.L,width:x.W,height:x.Z,floors:x.floors,av:x.av,source:text,orientation:'Eixo '+fmt(x.angle)+'°',detail:families[x.id][2]})+'<div class="spec"><strong>1 : '+x.r.toFixed(2)+'</strong><span>'+fmt(x.L)+' × '+fmt(x.W)+' m</span></div><div class="spec"><b>'+x.floors+(x.floors===1?' piso':' pisos')+' · '+fmt(x.Z)+' m</b><em>Eixo '+x.angle.toFixed(1)+'°</em></div>'+
+ return '<article class="model '+(locked?'fixed11':'trial11')+'"><div class="caption11">'+text+'</div><h3>'+heading+'</h3><div class="views" '+(locked?'inert':'')+'>'+diagram+'</div>'+(!x.id?'<small>Casa ilustrativa · volume, vãos e cobertura do estudo</small>':'')+info+play23({name:families[x.id][0],typ:['B','P','L','U','h','t'][x.id],length:x.L,width:x.W,height:x.Z,floors:x.floors,av:x.av,source:text,orientation:'Eixo '+fmt(x.angle)+'°',detail:families[x.id][2]})+'<div class="spec"><strong>1 : '+x.r.toFixed(2)+'</strong><span>'+fmt(x.L)+' × '+fmt(x.W)+' m</span></div><div class="spec"><b>'+x.floors+(x.floors===1?' piso':' pisos')+' · '+fmt(x.Z)+' m</b><em>Eixo '+x.angle.toFixed(1)+'°</em></div>'+
  row('A/V · m⁻¹',x.av,locked?null:a.av,3)+(met?row('Índice de exposição',x.cost,locked?null:a.cost,2)+row('Calor · fachadas',x.hot,locked?null:a.hot,2)+row('Frio · fachadas',x.cold,locked?null:a.cold,2):'')+
  (locked?'<small>'+x.count.toLocaleString('pt-PT')+' combinações · '+(fixedFloors?'pisos definidos no programa':'1 a 8 pisos')+'</small>':
  '<div class="adjust11"><label>Pisos<input type="number" aria-label="Pisos da variante" min="1" max="8" value="'+nf+'" onchange="if(this.value&&this.checkValidity())setFloor(+this.value)"></label><label>Rácio<input type="number" min="1" step="any" value="'+x.r.toFixed(3)+'" onchange="if(this.checkValidity()&&this.value){ratio11=+this.value;variant11=true;paint()}"></label><label>Eixo °<input type="number" step="any" value="'+x.angle+'" onchange="if(this.value)turn(+this.value)"></label></div><button class="reset11" onclick="resetVariant()">Repor referência</button>')+'</article>'
@@ -2208,7 +2725,7 @@ function paint17(){
  }
  }
  map3.getSource('sun17').setData({type:'FeatureCollection',features})
- map3.setPaintProperty('buildingStudy','fill-extrusion-color',x?x.cap:'#e87540')
+ map3.setPaintProperty('buildingStudy','fill-extrusion-color',(arch27&&ref11?.arch)?['coalesce',['get','color'],'#e8dcc4']:(x?x.cap:'#e87540'))
  map3.setLayoutProperty('shadow11','visibility',[1,3].includes(activeDesk)?'visible':'none')
  map3.setLayoutProperty('cast','visibility',[1,3].includes(activeDesk)?'visible':'none')
  if(activeDesk===4&&wind17)upload17()
@@ -2319,6 +2836,7 @@ el('climateRange28').oninput=e=>{climate28.play=false;el('climatePlay28').textCo
 climateControls.addEventListener('click',e=>{const b=e.target.closest('[data-month]');if(b){climate28.play=false;el('climatePlay28').textContent='▶ Ano';selectClimate28(+b.dataset.month)}})
 function stopClimate28(){
  pin.hidden=false
+ if(el('bldControls28'))el('bldControls28').hidden=false
  climate28.play=false;el('climatePlay28').textContent='▶ Ano'
  cancelAnimationFrame(climate28.frame);climate28.frame=0
  climate28.worker?.terminate();climate28.worker=climate28.job=null
@@ -2327,18 +2845,22 @@ function stopClimate28(){
   map3.getSource('climateWind28').pause()
   map3.setLayoutProperty('climateWind28','visibility','none')
   map3.setLight({anchor:'viewport',position:[1.5,210,30],color:'#ffffff',intensity:.5})
+  if(map3.getLayer('neighbours'))map3.setPaintProperty('neighbours','fill-extrusion-opacity',.52)
  }
 }
 function climateGeometry28(){
  const x=currentForm(),radius=+radius11.value,extent=radius*2.8
  // Same three-dimensional solver and grid as the Wind workspace.
  const N=Math.max(48,Math.min(80,2*Math.ceil(extent/10))),dx=extent/N
- const blocks=footprint(x),heights=new Float32Array(N*N)
- const key=[terrainKey,x.Z,pinPoint.join(','),hood.length,N].join('|')
+ const blocks=footprint(x).map(r=>r.map(([u,v])=>[u+bldOff27[0],v+bldOff27[1]])),heights=new Float32Array(N*N)
+ const roofParts=arch27&&ref11?.arch?roof27(x,(x.angle-90+(reversed?180:0))*rad).map(f=>({
+  h:f.properties.height,rings:f.geometry.coordinates.map(r=>r.map(([lon,lat])=>[(lon-pinPoint[0])*111320*Math.cos(pinPoint[1]*rad),(pinPoint[1]-lat)*111320]))
+ })):[]
+ const key=[terrainKey,x.Z,pinPoint.join(','),bldOff27.join(','),roofParts.at(-1)?.h,hood.length,N].join('|')
  if(climate28.geometry?.key===key)return climate28.geometry
  for(let j=0;j<heights.length;j++){
   const u=(j%N+.5-N/2)*dx,v=((j/N|0)+.5-N/2)*dx
-  if(blocks.some(p=>inside11([u,v],[p])))heights[j]=x.Z
+  if(blocks.some(p=>inside11([u,v],[p])))heights[j]=Math.max(x.Z,...roofParts.filter(r=>inside11([u,v],r.rings)).map(r=>r.h))
   else if(Math.abs(u)<gridHalf&&Math.abs(v)<gridHalf)heights[j]=wallField[Math.floor(v+gridHalf)*sizeGrid+Math.floor(u+gridHalf)]
  }
  // Invalidate series of cached CFD sectors when the terrain or project changes.
@@ -2418,6 +2940,7 @@ function climateLight28(s){
  const height=Math.asin(clamp28(z[0],-1,1))/rad,az=(Math.atan2(z[1],z[2])/rad+360)%360,cloud=s.cloud??.5
  map3.setLight({anchor:'map',position:[1.5,az,90-clamp28(height,1,89)],color:cloud>.6?'#e4edf5':'#fff3dc',intensity:clamp28(.2+.58*(1-cloud)*Math.max(.15,z[0]),.15,.85)})
  mapCanvas.style.filter='brightness('+(.81+.27*(1-cloud))+') saturate('+(.72+.28*(1-cloud))+')'
+ if(map3.getLayer('neighbours'))map3.setPaintProperty('neighbours','fill-extrusion-opacity',.92)
  map3.setPaintProperty('cast','fill-opacity',clamp28(.08+.45*(1-cloud),.06,.53))
  if(map3.getLayer('shadow11'))map3.setPaintProperty('shadow11','raster-opacity',.12+.32*(1-cloud))
 }
@@ -2464,6 +2987,8 @@ function climateFrame28(time){
 }
 function updateClimate28(){
  pin.hidden=true
+ if(el('bldControls28'))el('bldControls28').hidden=true
+ if(bldMarker27)bldMarker27.getElement().style.display='none'
  climateControls.hidden=climateRead28.hidden=weatherCanvas28.hidden=windStatus28.hidden=false
  if(+period.value)climate28.month=+period.value;else period.value=climate28.month
  el('climateRange28').value=climate28.month;el('climateMonth28').textContent=climateMonthNames[climate28.month-1]
@@ -2478,9 +3003,11 @@ function updateClimate28(){
  if(!climate28.frame)climate28.frame=requestAnimationFrame(climateFrame28)
 }
 
+let bldMode27=0,bldMarker27=null,bldOff27=[0,0],bldDrag27=null,bldEnd27=0
 let map3=null,mapOK=false,pinPoint=null,clockTimer=null,filterZone=-1,previousToken=-1
 function chooseForm(i){variant11=true;ratio11=null;profile11=null;chosen=i;typePicker.value=i;pair.dataset.focus='';paint()}
-function changeDesk(i){if(i!==3){stopClimate28();mapCanvas.style.filter='';if(mapOK){map3.setPaintProperty('cast','fill-opacity',.38);map3.setPaintProperty('shadow11','raster-opacity',.38)}climate28.light=null}
+function changeDesk(i){if(i===3&&activeDesk!==3){climate28.oldPeriod=period.value;period.value=climate28.month}
+ if(activeDesk===3&&i!==3){period.value=climate28.oldPeriod??'0';stopClimate28();mapCanvas.style.filter='';if(mapOK){map3.setPaintProperty('cast','fill-opacity',.38);map3.setPaintProperty('shadow11','raster-opacity',.38)}climate28.light=null}
  activeDesk=i;document.body.classList.toggle('chart11',i===5);stopSun();if(!i)sync11()
  navLinks.forEach((a,j)=>{if(j===i)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
  document.body.classList.toggle('analysisMode',i!==0)
@@ -2807,13 +3334,13 @@ function openSite(){
  map3.addControl(new maplibregl.NavigationControl())
  map3.on('error',()=>{mapNote.textContent='Cartografia incompleta. Verifique a ligação ao mapa.'})
  map3.on('mousemove',ev=>inspect18((ev.lngLat.wrap().lng-pinPoint[0])*111320*Math.cos(pinPoint[1]*rad),(pinPoint[1]-ev.lngLat.lat)*111320))
- map3.on('click',ev=>{if(activeDesk===3)return;pinPoint=ev.lngLat.wrap().toArray();refreshDesk()})
+ map3.on('click',ev=>{if(activeDesk===3)return;if(Date.now()-bldEnd27<150)return;if(bldMode27){if(!(arch27&&map3.queryRenderedFeatures(ev.point,{layers:['buildingStudy']}).length))bld27Mode(0);return};if(arch27&&map3.getLayer('buildingStudy')&&map3.queryRenderedFeatures(ev.point,{layers:['buildingStudy']}).length)return;pinPoint=ev.lngLat.wrap().toArray();bldOff27=[0,0];refreshDesk()})
  map3.on('load',()=>{
  const source=Object.keys(map3.getStyle().sources).find(k=>map3.getStyle().sources[k].type==='vector')
  if(source)map3.addLayer({id:'neighbours',type:'fill-extrusion',source,'source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#bdc4c0','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-opacity':.52}})
  for(const id of ['cast','buildingStudy']){
  map3.addSource(id,{type:'geojson',data:{type:'FeatureCollection',features:[]}})
- map3.addLayer(id==='cast'?{id,source:id,type:'fill',paint:{'fill-color':'#142949','fill-opacity':.38}}:{id,source:id,type:'fill-extrusion',paint:{'fill-extrusion-color':'#e87540','fill-extrusion-height':['get','height']}})
+ map3.addLayer(id==='cast'?{id,source:id,type:'fill',paint:{'fill-color':'#142949','fill-opacity':.38}}:{id,source:id,type:'fill-extrusion',paint:{'fill-extrusion-color':['coalesce',['get','color'],'#e87540'],'fill-extrusion-height':['get','height'],'fill-extrusion-base':['coalesce',['get','base'],0]}})
  }
  map3.addSource('range11',{type:'geojson',data:ring11()})
  map3.addLayer({id:'range11',type:'line',source:'range11',paint:{'line-color':'#1378af','line-width':2,'line-dasharray':[4,3]}})
@@ -2826,10 +3353,123 @@ function openSite(){
  map3.addSource('climateWind28',{type:'canvas',canvas:windCanvas28,animate:false,coordinates:[geo11(-100,-100),geo11(100,-100),geo11(100,100),geo11(-100,100)]})
  map3.addLayer({id:'climateWind28',type:'raster',source:'climateWind28',layout:{visibility:'none'},paint:{'raster-opacity':.95,'raster-fade-duration':0}},'cast')
  map3.addSource('hood18',{type:'geojson',data:{type:'FeatureCollection',features:[]}})
- map3.addLayer({id:'hood18',type:'fill-extrusion',source:'hood18',paint:{'fill-extrusion-height':['get','h'],'fill-extrusion-color':['get','c'],'fill-extrusion-opacity':1}},'buildingStudy')
+ map3.addLayer({id:'hood18',type:'fill-extrusion',source:'hood18',paint:{'fill-extrusion-height':['get','h'],'fill-extrusion-color':['get','c'],'fill-extrusion-opacity':.8}},'buildingStudy')
+ bld27Controls()
  mapOK=true;flatMap.hidden=Math.abs(latitude)<=85;climate28.light=null;mapNote.textContent='OpenFreeMap · alturas da envolvente indicativas, 6 m quando omissas. Confirme se a parcela está livre.';drawSite();if(activeDesk===3)updateClimate28()
  })
  }catch{mapNote.textContent='Sem WebGL. Vista local em planta, norte para cima.'}
+}
+function geo27(x,a,l,w){
+ const [lon0,lat0]=pinPoint,u=l*Math.cos(a)-w*Math.sin(a)+bldOff27[0],v=l*Math.sin(a)+w*Math.cos(a)+bldOff27[1]
+ return [lon0+u/111320/Math.max(.001,Math.cos(lat0*rad)),lat0-v/111320]
+}
+function roof27(x,a){
+ const ov=roofOv27,r=ARQ27[arch27],n=ov?ov.n:r[7],th=ov?ov.th:r[8]
+ if(!n||!th)return []
+ const L=x.L,W=x.W,N=14,out=[],h=Math.tan(th*rad)*(n===1?W:W/2)
+ for(let k=0;k<N;k++){
+  const f=1-(k+.5)/N
+  let l0=-L/2,l1=L/2,w0=-W*f/2,w1=W*f/2
+  if(n===1){w0=W/2-W*f;w1=W/2}
+  else if(n===4){l0=-L/2+W*(1-f)/2;l1=L/2-W*(1-f)/2}
+  if(l1<=l0)continue
+  const P=[[l0,w0],[l1,w0],[l1,w1],[l0,w1]].map(([l,w])=>geo27(x,a,l,w))
+  out.push({type:'Feature',properties:{base:x.Z+h*k/N,height:x.Z+h*(k+1)/N,color:'#b5573a'},geometry:{type:'Polygon',coordinates:[[...P,P[0]]]}})
+ }
+ return out
+}
+function windows27(x,a){
+ const env=archEnv27(x),H=x.Z/x.floors,sill=.9,head=Math.min(H-.35,2.3),wh=head-sill,out=[]
+ if(wh<.5)return out
+ const L=x.L,W=x.W
+ const side=[{c:[0,-W/2],t:[1,0],n:[0,-1]},{c:[L/2,0],t:[0,1],n:[1,0]},{c:[0,W/2],t:[-1,0],n:[0,1]},{c:[-L/2,0],t:[0,-1],n:[-1,0]}]
+ env.faces.forEach((f,i)=>{
+  const s=side[i],Lf=f.length
+  if(f.wwr<.02)return
+  let ww=1.1,n=Math.max(1,Math.round(f.wwr*Lf*H/(wh*ww)))
+  n=Math.min(n,Math.max(1,Math.floor(Lf/(ww+.5))))
+  ww=Math.min(Lf/n-.4,Math.max(.6,f.wwr*Lf*H/(n*wh)))
+  if(ww<.4)return
+  const pitch=Lf/n
+  for(let k=0;k<n;k++){
+   const sc=-Lf/2+pitch*(k+.5)
+   const q=(sv,d)=>[s.c[0]+s.t[0]*sv+s.n[0]*d,s.c[1]+s.t[1]*sv+s.n[1]*d]
+   const P=[q(sc-ww/2,0),q(sc+ww/2,0),q(sc+ww/2,.09),q(sc-ww/2,.09)].map(([l,w])=>geo27(x,a,l,w))
+   for(let fl=0;fl<x.floors;fl++)out.push({type:'Feature',properties:{base:fl*H+sill,height:fl*H+head,color:'#33505f'},geometry:{type:'Polygon',coordinates:[[...P,P[0]]]}})
+  }
+ })
+ return out
+}
+const BLD27_ROT='<svg viewBox="-45 -45 90 90" width="92" height="92" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.55))"><g fill="none" stroke-linecap="round"><path d="M-30,-10A32,32 0 0 1 20,-25" stroke="#1378af" stroke-width="10"/><path d="M30,10A32,32 0 0 1 -20,25" stroke="#1378af" stroke-width="10"/><path d="M-30,-10A32,32 0 0 1 20,-25" stroke="#fff" stroke-width="5"/><path d="M30,10A32,32 0 0 1 -20,25" stroke="#fff" stroke-width="5"/></g><g fill="#fff" stroke="#1378af" stroke-width="3" stroke-linejoin="round"><polygon points="12,-40 34,-20 6,-14"/><polygon points="-12,40 -34,20 -6,14"/></g></svg>'
+const BLD27_MOVE='<svg viewBox="-45 -45 90 90" width="92" height="92" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.55))"><g fill="none" stroke-linecap="round"><path d="M0,-30V30M-30,0H30" stroke="#1378af" stroke-width="10"/><path d="M0,-30V30M-30,0H30" stroke="#fff" stroke-width="5"/></g><g fill="#fff" stroke="#1378af" stroke-width="3" stroke-linejoin="round"><polygon points="0,-42 -10,-28 10,-28"/><polygon points="0,42 -10,28 10,28"/><polygon points="-42,0 -28,-10 -28,10"/><polygon points="42,0 28,-10 28,10"/></g></svg>'
+function bld27Cursor(){
+ const c=map3.getCanvas()
+ c.style.cursor=bldDrag27?(bldMode27===1?'alias':'grabbing'):''
+}
+function bld27Marker(x,a){
+ if(!map3||!window.maplibregl)return
+ const cp=geo27(x,0,0,0)
+ if(!bldMarker27){
+  const el=document.createElement('div')
+  el.style.cssText='pointer-events:none;text-align:center;font:600 12px system-ui;color:#fff'
+  bldMarker27=new maplibregl.Marker({element:el}).setLngLat(cp).addTo(map3)
+ }
+ bldMarker27.setLngLat(cp)
+ const el=bldMarker27.getElement()
+ el.style.display=bldMode27&&activeDesk!==3?'block':'none'
+ if(bldMode27){
+  const txt=bldMode27===1?'Arrasta para rodar · fachada '+Math.round(x.az)+'°':'Arrasta para mover'
+  el.innerHTML=(bldMode27===1?BLD27_ROT:BLD27_MOVE)+'<div style="margin-top:-4px;display:inline-block;background:rgba(20,22,24,.85);border-radius:6px;padding:2px 7px;white-space:nowrap">'+txt+'</div>'
+ }
+}
+function bld27Mode(m){bldMode27=m;if(arch27&&ref11?.arch)drawSite()}
+function bld27Controls(){
+ const cv=map3.getCanvas(),mpe=ev=>[(ev.lngLat.lng-pinPoint[0])*111320*Math.cos(pinPoint[1]*rad),(pinPoint[1]-ev.lngLat.lat)*111320]
+ const over=pt=>activeDesk!==3&&arch27&&ref11?.arch&&map3.getLayer('buildingStudy')&&map3.queryRenderedFeatures(pt,{layers:['buildingStudy']}).length>0
+ const azOf=m=>Math.atan2(m[0]-bldOff27[0],-(m[1]-bldOff27[1]))/rad
+ map3.on('mousemove',ev=>{
+  if(!bldDrag27){const o=over(ev.point);cv.style.cursor=o?(bldMode27===1?'alias':bldMode27===2?'move':'pointer'):'';return}
+  const d=bldDrag27
+  if(!d.moved&&Math.hypot(ev.point.x-d.x0,ev.point.y-d.y0)<5)return
+  if(!d.moved){d.moved=true;if(!bldMode27)bldMode27=2}
+  const m=mpe(ev);if(d.raf)return
+  d.raf=requestAnimationFrame(()=>{d.raf=0
+   if(bldMode27===1)archAng27(Math.round(d.az0+azOf(m)-d.a0))
+   else bldOff27=[d.off0[0]+m[0]-d.m0[0],d.off0[1]+m[1]-d.m0[1]]
+   drawSite()})
+  cv.style.cursor=bldMode27===1?'alias':'grabbing'
+ })
+ const start=ev=>{
+  if(!over(ev.point))return
+  if(ev.preventDefault)ev.preventDefault()
+  map3.dragPan.disable();map3.dragRotate.disable();map3.touchZoomRotate.disable()
+  bldDrag27={x0:ev.point.x,y0:ev.point.y,moved:false,m0:mpe(ev),off0:[...bldOff27],az0:ref11.az,a0:0}
+  bldDrag27.a0=azOf(bldDrag27.m0)
+ }
+ map3.on('mousedown',start);map3.on('touchstart',start)
+ const end=()=>{
+  const d=bldDrag27;if(!d)return
+  bldDrag27=null;bldEnd27=Date.now()
+  map3.dragPan.enable();map3.dragRotate.enable();map3.touchZoomRotate.enable()
+  if(!d.moved)bldMode27=bldMode27===1?2:1
+  drawSite();cv.style.cursor=bldMode27===1?'alias':bldMode27===2?'move':''
+ }
+ map3.on('mouseup',end);map3.on('touchend',end);window.addEventListener('mouseup',end)
+ window.addEventListener('keydown',e=>{
+  if(activeDesk===3||!bldMode27||!arch27||!ref11?.arch||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return
+  if(e.key==='Escape'){bld27Mode(0);return}
+  const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!k)return
+  e.preventDefault()
+  if(bldMode27===1)archAng27(ref11.az+(k[0]||-k[1])*(e.shiftKey?5:1))
+  else bldOff27=[bldOff27[0]+k[0]*(e.shiftKey?2:.5),bldOff27[1]+k[1]*(e.shiftKey?2:.5)]
+  drawSite()
+ })
+ const box=document.createElement('div')
+ box.id='bldControls28';box.hidden=activeDesk===3
+ box.style.cssText='position:absolute;left:10px;bottom:34px;display:flex;flex-wrap:wrap;max-width:calc(100% - 70px);gap:8px;align-items:center;background:rgba(20,22,24,.82);color:#e8eef0;border-radius:8px;padding:6px 10px;font:12px system-ui;z-index:3'
+ box.innerHTML='<span>Clica no edifício: 1× roda · 2× move · clica fora para soltar</span><button type=button data-c title="Edifício de volta ao ponto de projeto" style="padding:3px 8px;font:inherit">Centrar</button>'
+ box.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();bldOff27=[0,0];drawSite()}
+ map3.getContainer().appendChild(box)
 }
 function drawSite(){
  if(!pinPoint||![1,2,3,4].includes(activeDesk))return
@@ -2848,6 +3488,7 @@ function drawSite(){
  const pts=[[0,0],[1,0],[1,1],[0,1]].map(([u,v])=>{
  const l=((i+u)/nx-.5)*x.L,w=((j+v)/ny-.5)*x.W
  return [l*Math.cos(a)-w*Math.sin(a),l*Math.sin(a)+w*Math.cos(a)]})
+ pts.forEach(p=>{p[0]+=bldOff27[0];p[1]+=bldOff27[1]})
  blocks.push(pts)
  if(alpha>=1&&[1,3].includes(activeDesk)){
  const roof=pts.map(([u,v])=>[u-east*x.Z/z,v+north*x.Z/z])
@@ -2867,7 +3508,10 @@ function drawSite(){
  return
  }
  const collection=arr=>({type:'FeatureCollection',features:arr.map(p=>({type:'Feature',properties:{height:x.Z},geometry:{type:'Polygon',coordinates:[[...p,p[0]].map(([u,v])=>[lon0+u/111320/Math.max(.001,Math.cos(phi)),lat0-v/111320])]}}))})
- paint17();if([1,3].includes(activeDesk))shadow11(z,east,north,alpha);map3.getSource('buildingStudy').setData(collection(blocks));map3.getSource('cast').setData(collection(shadow))
+ paint17();if([1,3].includes(activeDesk))shadow11(z,east,north,alpha);const bs=collection(blocks)
+ if(arch27&&ref11?.arch){const wc=/pombalino|gaioleiro/.test(arch27)?'#e2b64b':'#e8dcc4';bs.features.forEach(f=>f.properties.color=wc);bs.features.push(...roof27(x,a));if(cells.length===1)bs.features.push(...windows27(x,a));bld27Marker(x,a)}
+ else if(bldMarker27){bldMarker27.remove();bldMarker27=null}
+ map3.getSource('buildingStudy').setData(bs);map3.getSource('cast').setData(collection(shadow))
 }
 const tools11=document.createElement('aside')
 tools11.id='tools11'
@@ -2969,13 +3613,13 @@ function trace11(ctx,rings){
  for(const ring of rings){ring.forEach(([u,v],i)=>i?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.closePath()}
 }
 function makeTerrain(x){
- const key=[activeDesk,el('strict18').checked,tileKey,radius11.value,include11.checked,x.id,x.angle,x.L,x.W,x.Z,reversed].join('/')
+ const key=[activeDesk,el('strict18').checked,tileKey,radius11.value,include11.checked,x.id,x.angle,x.L,x.W,x.Z,reversed,activeDesk===3?bldOff27.join(','):''].join('/')
  if(key===terrainKey)return
  terrainKey=key;wallField.fill(0);hood=[]
  const canvas=document.createElement('canvas');canvas.width=canvas.height=sizeGrid
  const c=canvas.getContext('2d',{willReadFrequently:true})
  c.translate(gridHalf,gridHalf)
- const project=footprint(x),R=+radius11.value
+ const project=footprint(x).map(r=>activeDesk===3?r.map(([u,v])=>[u+bldOff27[0],v+bldOff27[1]]):r),R=+radius11.value
  let omitted=0
  if(include11.checked)for(const obj of volumes18().sort((a,b)=>a.h-b.h)){
  const {rings,h}=obj
@@ -3221,6 +3865,7 @@ function volumes18(){
 }
 function mapHood18(){
  const on=activeDesk===4||(activeDesk===3&&!map3.getLayer('neighbours'))
+ map3.setPaintProperty('hood18','fill-extrusion-opacity',activeDesk===3?1:.8)
  if(map3.getLayer('neighbours'))map3.setLayoutProperty('neighbours','visibility',on&&hood.length?'none':'visible')
  map3.getSource('hood18').setData({type:'FeatureCollection',features:on?hood.map(o=>({type:'Feature',properties:{h:o.h,c:activeDesk===3?'#bdc4c0':o.direct?'#647e8f':'#bdc4c0'},geometry:{type:'Polygon',coordinates:o.rings.map(r=>r.map(([x,y])=>geo11(x,y)))}})):[]})
 }
