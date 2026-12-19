@@ -18,7 +18,7 @@ class Handler(BaseHTTPRequestHandler):
   try:
    if p.startswith('modelos/') and p.endswith('.svg') and p.count('/')==1 and (root/p).is_file():data=(root/p).read_bytes();mime='image/svg+xml'
    elif p.startswith('epw/') and p[4:].isdigit() and int(p[4:])<len(stations):data=fetch(int(p[4:]));mime='text/plain'
-   elif p in ['inter.woff2','Csc.epw.gz','Cwc.epw.gz','Dsd.epw.gz','index.html','thermal.js','vegetation.js','ambiente.js','context.js','north.json','validacao.html','formas.html','metodo15.md','patios.html','metodo14.md','stations.json','selecao.csv','vernacular.csv','README.md','normas.md','climas.csv']:
+   elif p in ['inter.woff2','Csc.epw.gz','Cwc.epw.gz','Dsd.epw.gz','index.html','thermal.js','vegetation.js','ambiente.js','ruido/lisboa-2020.json','ruido/lisboa-lden-2020.png','ruido/lisboa-ln-2020.png','context.js','north.json','validacao.html','formas.html','metodo15.md','patios.html','metodo14.md','stations.json','selecao.csv','vernacular.csv','README.md','normas.md','climas.csv']:
     data=(root/p).read_bytes();mime={'woff2':'font/woff2','html':'text/html','json':'application/json','csv':'text/csv','js':'text/javascript'}.get(p.split('.')[-1],'text/plain')
    else:return self.send_error(404)
   except Exception:return self.send_error(502)

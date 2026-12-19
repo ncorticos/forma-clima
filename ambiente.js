@@ -4,7 +4,8 @@
 // ferramentas 2.5 e 4.5; propagação simplificada segundo ISO 9613-2 (divergência, ar, solo duro, difração no topo dos edifícios).
 // Limites: DL 9/2007, art. 3.º e 11.º; OMS, Environmental Noise Guidelines 2018.
 // Ar: CAMS via Open-Meteo; OMS Air Quality Guidelines 2021; Diretiva (UE) 2024/2881 (valores-limite a cumprir em 2030).
-// Não é um mapa de ruído nem uma medição oficial.
+// Em Lisboa mostra também o Mapa de Ruído oficial de 2020 (ruido/, gerado por ruido_cml.py).
+// A estimativa própria não é um mapa de ruído nem uma medição oficial.
 const Ambiente=(()=>{
 const F=[63,125,250,500,1000,2000,4000,8000]
 const AW=[-26.2,-16.1,-8.6,-3.2,0,1.2,1,-1.1] // ponderação A (IEC 61672)
@@ -38,7 +39,7 @@ function linePower(cls,speed,period,oneway){
   return e?sum10(e):-99})
 }
 
-let cache={},state={zone:'none',metric:'lden'}
+let cache={},state={zone:'none',metric:'lden',source:'cml'}
 const key=()=>pinPoint.map(v=>v.toFixed(4)).join(',')
 const local=(lon,lat)=>[(lon-pinPoint[0])*111320*Math.cos(pinPoint[1]*Math.PI/180),(pinPoint[1]-lat)*111320] // u este, v sul
 async function getJSON(url,options){const r=await fetch(url,{...options,signal:AbortSignal.timeout(40000)});if(!r.ok)throw Error(r.status);return r.json()}
@@ -137,6 +138,41 @@ async function computeNoise(progress){
  return {data,proj,n,grid,facade,sources:src.length}
 }
 
+// ---------- mapa oficial de Lisboa (CML, 2020) ----------
+// Projeção ETRS89 / PT-TM06 (transversa de Mercator, GRS80); WGS84 ≈ ETRS89 a menos de 1 m.
+function tm06(lon,lat){
+ const a=6378137,f=1/298.257222101,e2=f*(2-f),ep=e2/(1-e2),r=Math.PI/180,p=lat*r,p0=39.66825833333333*r
+ const M=q=>a*((1-e2/4-3*e2**2/64-5*e2**3/256)*q-(3*e2/8+3*e2**2/32+45*e2**3/1024)*Math.sin(2*q)+(15*e2**2/256+45*e2**3/1024)*Math.sin(4*q)-(35*e2**3/3072)*Math.sin(6*q))
+ const N=a/Math.sqrt(1-e2*Math.sin(p)**2),T=Math.tan(p)**2,C=ep*Math.cos(p)**2,A=(lon+8.133108333333334)*r*Math.cos(p)
+ return [N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep)*A**5/120),M(p)-M(p0)+N*Math.tan(p)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep)*A**6/720)]
+}
+let rasters={}
+function raster(metric){
+ return rasters[metric]??=(async()=>{
+  const meta=await getJSON('ruido/lisboa-2020.json'),blob=await (await fetch('ruido/lisboa-'+metric+'-2020.png')).blob()
+  const image=await createImageBitmap(blob,{colorSpaceConversion:'none'}),canvas=document.createElement('canvas')
+  canvas.width=meta.width;canvas.height=meta.height
+  const g=canvas.getContext('2d',{willReadFrequently:true});g.drawImage(image,0,0)
+  return {meta,g}
+ })().catch(e=>{delete rasters[metric];throw e})
+}
+// devolve uma função (u,v) → limite inferior da classe oficial (0 = sem dados), ou null fora de Lisboa
+async function officialSampler(metric){
+ const [x,y]=tm06(...pinPoint)
+ if(Math.abs(x+89300)>6200||Math.abs(y+102100)>5800)return null
+ const {meta,g}=await raster(metric),half=250
+ const c0=Math.floor((x-half-meta.x0)/meta.res),r0=Math.floor((meta.y1-y-half)/meta.res),n=Math.ceil(2*half/meta.res)
+ const data=g.getImageData(c0,r0,n,n).data
+ const at=(u,v)=>{const i=Math.floor((x+u-meta.x0)/meta.res)-c0,j=Math.floor((meta.y1-y+v)/meta.res)-r0;return i>=0&&j>=0&&i<n&&j<n?data[(j*n+i)*4]:0}
+ let any=false;for(let v=-HALF;v<HALF&&!any;v+=10)for(let u=-HALF;u<HALF;u+=10)if(at(u,v)){any=true;break}
+ return any?at:null
+}
+// classe no ponto ou, se cair num edifício (sem dados), na célula válida mais próxima até 15 m
+function near(at,u,v){
+ for(let d=0;d<=15;d+=3)for(let k=0;k<(d?12:1);k++){const t=k*Math.PI/6,value=at(u+d*Math.cos(t),v+d*Math.sin(t));if(value)return value}
+ return 0
+}
+
 const CARD=['N','NE','E','SE','S','SO','O','NO']
 const card=d=>CARD[Math.round(d/45)%8]
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
@@ -154,14 +190,28 @@ function plan(canvas,half,draw){
 function paintNoise(){
  const r=cache.noise;if(!r)return
  const metric=state.metric,value=l=>metric==='lden'?lden(...l):l[2]
+ const official=state.source==='cml'?cache.official?.[metric]:null
  plan(panel.querySelector('canvas'),HALF,(g,P,path,px)=>{
-  r.grid.forEach((l,k)=>{if(!l)return;const i=k%r.n,j=(k/r.n)|0;g.fillStyle=BANDS.find(b=>value(l)<=b[0])[1];const [x,y]=P(-HALF+i*STEP,-HALF+j*STEP);g.fillRect(x,y,STEP*px+1,STEP*px+1)})
+  r.grid.forEach((l,k)=>{const i=k%r.n,j=(k/r.n)|0,low=official?official(-HALF+(i+.5)*STEP,-HALF+(j+.5)*STEP):0;if(official?!low:!l)return;g.fillStyle=BANDS.find(b=>(official?low+2.5:value(l))<=b[0])[1];const [x,y]=P(-HALF+i*STEP,-HALF+j*STEP);g.fillRect(x,y,STEP*px+1,STEP*px+1)})
   g.fillStyle='#5d665d';for(const b of r.data.buildings){path(b.pts);g.fill()}
   g.strokeStyle='#1316117a';g.lineWidth=2;for(const road of r.data.roads){g.beginPath();road.pts.forEach((p,i)=>i?g.lineTo(...P(...p)):g.moveTo(...P(...p)));g.stroke()}
   g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=4;for(const ring of r.proj.rings){path(ring);g.fill();g.stroke()}
  })
  const [name,max,maxN]=LIMITS[state.zone],limit=metric==='lden'?max:maxN
  const out=panel.querySelector('[data-result]')
+ panel.querySelector('[data-status]').textContent=official?'Mapa de Ruído de Lisboa 2020 · Câmara Municipal de Lisboa (classes de 5 dB; não inclui o edifício do projeto)':(state.source==='cml'&&!cache.official?'Fora do mapa oficial de Lisboa: ':'')+'Estimativa da app · '+r.data.roads.length+' troços de via do OpenStreetMap · receção a 4 m'
+ if(official){
+  const points=r.facade.map(f=>({...f,low:near(official,f.u,f.v)})).filter(f=>f.low)
+  if(!points.length){out.innerHTML='<p>Sem dados oficiais junto às fachadas.</p>';return}
+  points.sort((a,b)=>a.low-b.low||value(a.l)-value(b.l))
+  const card5=(title,f,extra)=>{
+   const high=f.low+5,kind=high<=limit?'ok':f.low>=limit?'bad':'mid'
+   const verdict=kind==='ok'?'cumpre':kind==='bad'?'excede':'o limite está dentro da classe'
+   return '<div class="amb-card '+kind+'"><small>'+title+' · '+card(f.dir)+'</small><b>'+f.low+'–'+high+' dB(A)</b><span>'+(extra||verdict+' · limite '+limit+' ('+name+')')+'</span><span>estimativa da app: '+num(value(f.l))+' dB(A)</span></div>'
+  }
+  out.innerHTML='<div class="amb-cards">'+card5('Fachada mais exposta',points.at(-1))+card5('Fachada mais silenciosa',points[0])+'</div>'
+  return
+ }
  if(!r.facade.length){out.innerHTML='<p>Sem fachadas livres para avaliar.</p>';return}
  const sorted=[...r.facade].sort((a,b)=>value(a.l)-value(b.l)),quiet=sorted[0],loud=sorted.at(-1),ok=value(loud.l)<=limit
  out.innerHTML='<div class="amb-cards">'+
@@ -171,6 +221,7 @@ function paintNoise(){
 async function showNoise(force){
  panel.innerHTML='<div class="amb-t" role="heading" aria-level="2">Ruído do tráfego rodoviário</div><div class="amb-row">'+
   '<label>Indicador <select data-metric><option value="lden">Lden (dia-entardecer-noite)</option><option value="ln">Ln (noite, 23–07 h)</option></select></label>'+
+  '<label>Mapa <select data-source><option value="cml">Oficial CML 2020 (só Lisboa)</option><option value="app">Estimativa da app</option></select></label>'+
   '<label>Referência <select data-zone>'+Object.entries(LIMITS).map(([k,v])=>'<option value="'+k+'">'+v[0]+' · '+v[1]+'/'+v[2]+'</option>').join('')+'</select></label></div>'+
   '<p data-status>A carregar ruas e edifícios…</p><canvas role="img" aria-label="Planta de níveis de ruído a 4 m de altura"></canvas>'+
   '<div class="amb-legend">'+BANDS.map(b=>'<span><i style="background:'+b[1]+'"></i>'+b[2]+'</span>').join('')+' dB(A)</div><div data-result></div>'+
@@ -178,23 +229,27 @@ async function showNoise(force){
   Object.entries(traffic).map(([k,c])=>'<tr><td>'+c.n+'</td>'+c.q.map((q,i)=>'<td><input type="number" min="0" step="25" data-q="'+k+','+i+'" value="'+q+'"></td>').join('')+'<td>'+(c.guia?'WG-AEN':'<em>hipótese</em>')+'</td></tr>').join('')+
   '</table><button data-recalc>Recalcular</button></details>'+
   '<details><summary>Método, normas e limites</summary><p>Emissão CNOSSOS-EU (<a href="https://eur-lex.europa.eu/eli/dir/2015/996/oj" target="_blank" rel="noopener">Diretiva (UE) 2015/996</a>), ligeiros e pesados, pavimento de referência. Indicadores Lden e Ln a 4 m (<a href="https://eur-lex.europa.eu/eli/dir/2002/49/oj" target="_blank" rel="noopener">Diretiva 2002/49/CE</a>). Tráfego e % de pesados por defeito: <a href="https://www.bruit.fr/images/stories/pdf/bonnes_pratiques_cartographie.pdf" target="_blank" rel="noopener">guia WG-AEN v2</a>, ferramentas 2.5 e 4.5; a correspondência com as classes de via do OpenStreetMap é nossa. Limites: <a href="https://diariodarepublica.pt/dr/detalhe/decreto-lei/9-2007-518528" target="_blank" rel="noopener">DL 9/2007</a> e <a href="https://www.who.int/europe/publications/i/item/9789289053563" target="_blank" rel="noopener">OMS 2018</a>.</p>'+
-  '<p>Simplificações: propagação ISO 9613-2 só com divergência, ar, solo duro e difração no topo dos edifícios; sem reflexões, contorno lateral, cruzamentos, declives, comboios, aviões ou indústria. Estimativa de estudo prévio — não substitui o mapa de ruído municipal (Lisboa: <a href="https://dados.cm-lisboa.pt/dataset/mapa-do-ruido" target="_blank" rel="noopener">mapa de 2020</a>) nem medições.</p></details>'
+  '<p>Simplificações: propagação ISO 9613-2 só com divergência, ar, solo duro e difração no topo dos edifícios; sem reflexões, contorno lateral, cruzamentos, declives, comboios, aviões ou indústria. A estimativa da app é de estudo prévio e não substitui o mapa municipal nem medições.</p><p>Mapa oficial: <a href="https://dados.cm-lisboa.pt/dataset/mapa-do-ruido" target="_blank" rel="noopener">Mapa de Ruído de Lisboa 2020</a>, © Câmara Municipal de Lisboa (Lisboa Aberta, CC BY), Lden e Ln, convertido para uma grelha de 5 m.</p></details>'
  const status=panel.querySelector('[data-status]')
  panel.querySelector('[data-metric]').value=state.metric;panel.querySelector('[data-zone]').value=state.zone
  panel.querySelector('[data-metric]').onchange=e=>{state.metric=e.target.value;paintNoise()}
  panel.querySelector('[data-zone]').onchange=e=>{state.zone=e.target.value;paintNoise()}
+ panel.querySelector('[data-source]').value=state.source;panel.querySelector('[data-source]').onchange=e=>{state.source=e.target.value;paintNoise()}
  panel.querySelector('[data-recalc]').onclick=()=>{panel.querySelectorAll('[data-q]').forEach(i=>{const [k,p]=i.dataset.q.split(',');traffic[k].q[+p]=Math.max(0,+i.value||0)});showNoise(true)}
  const sig=key()+JSON.stringify(project())+JSON.stringify(traffic),mine=token
  try{
+  let official=null
+  try{const [a,b]=await Promise.all([officialSampler('lden'),officialSampler('ln')]);if(a&&b)official={lden:a,ln:b}}catch(e){console.warn('Mapa oficial:',e)}
+  if(mine!==token)return
+  cache.official=official
+  if(!official)panel.querySelector('[data-source] option[value="cml"]').disabled=true,panel.querySelector('[data-source]').value='app'
   if(force||cache.noiseSig!==sig){
    cache.noise=null
    const result=await computeNoise(f=>{if(mine===token)status.textContent='A calcular… '+Math.round(f*100)+' %'})
    if(mine!==token)return
    cache.noise=result;cache.noiseSig=sig
   }
-  const roads=cache.noise.data.roads
-  status.textContent=roads.length?roads.length+' troços de via do OpenStreetMap ('+roads.filter(r=>r.mapped).length+' com velocidade cartografada) · receção a 4 m':'Sem vias cartografadas neste local.'
-  paintNoise()
+   paintNoise()
  }catch(e){if(mine===token)status.textContent='Não foi possível obter as ruas (OpenStreetMap). Tente novamente.';console.warn('Ruído:',e)}
 }
 
@@ -280,7 +335,7 @@ async function showAir(){
 const style=document.createElement('style')
 style.textContent='#ambiente{grid-column:2;min-width:0;width:100%;box-sizing:border-box;overflow-x:auto;background:#f3f6ed;color:#131611;border-radius:10px;padding:22px;align-self:start;font:14px/1.5 Inter,Arial,sans-serif}body.envMode main>.desk,body.envMode main>#tools11{display:none!important}body:not(.envMode) #ambiente{display:none}'+
  '#ambiente .amb-t{color:#131611;margin:0 0 12px;font:700 22px/1.3 Inter,Arial,sans-serif}#ambiente .amb-s{color:#131611;margin:22px 0 8px;font:700 17px/1.3 Inter,Arial,sans-serif}#ambiente canvas{display:block;width:100%;max-width:720px;height:auto;border-radius:8px;margin:8px 0}#ambiente table{width:100%;border-collapse:collapse;margin:8px 0}#ambiente th,#ambiente td{text-align:left;padding:6px 8px;border-bottom:1px solid #d5dbcb}#ambiente td.ok{color:#2e6b1f;background:#dff0c8}#ambiente td.bad{color:#8f1d14;background:#f7d7d3}#ambiente input{width:80px}#ambiente select,#ambiente button,#ambiente input{font:inherit;padding:4px 8px;border:1px solid #b9c2ab;border-radius:6px;background:#fff;color:#131611}#ambiente a{color:#3d5c12}#ambiente details{margin-top:14px}#ambiente summary{cursor:pointer;font-weight:600}'+
- '.amb-row{display:flex;gap:14px;flex-wrap:wrap}.amb-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px}.amb-legend i{display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:-1px}.amb-cards{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}.amb-card{flex:1 1 220px;border-radius:8px;padding:12px;display:flex;flex-direction:column;border-left:6px solid}.amb-card b{font-size:28px}.amb-card.ok{background:#dff0c8;border-color:#4b8f2f}.amb-card.bad{background:#f7d7d3;border-color:#b83227}.amb-note{font-size:12px;color:#515a4b}@media(max-width:820px){#ambiente{grid-column:1/-1;padding:14px}#ambiente table{display:block;overflow-x:auto}}'
+ '.amb-row{display:flex;gap:14px;flex-wrap:wrap}.amb-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px}.amb-legend i{display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:-1px}.amb-cards{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}.amb-card{flex:1 1 220px;border-radius:8px;padding:12px;display:flex;flex-direction:column;border-left:6px solid}.amb-card b{font-size:28px}.amb-card.ok{background:#dff0c8;border-color:#4b8f2f}.amb-card.bad{background:#f7d7d3;border-color:#b83227}.amb-card.mid{background:#fbeec2;border-color:#c99a12}.amb-note{font-size:12px;color:#515a4b}@media(max-width:820px){#ambiente{grid-column:1/-1;padding:14px}#ambiente table{display:block;overflow-x:auto}}'
 document.head.append(style)
 const panel=document.createElement('section');panel.id='ambiente';document.querySelector('main').append(panel)
 const nav=document.querySelector('nav a[data-desk]').parentElement
@@ -302,5 +357,5 @@ let seen=''
 setInterval(()=>{if(!current||!pinPoint){seen='';return}const k=key();if(seen&&k!==seen)open(current);seen=k},1500)
 const start=location.hash==='#noise'?'noise':location.hash==='#air'?'air':''
 if(start)setTimeout(()=>open(start),1200)
-return {linePower,lden,receive,statistics,traffic}
+return {linePower,lden,receive,statistics,traffic,tm06,get cache(){return cache}}
 })()

@@ -17,4 +17,7 @@ assert(near-far>5&&near-far<7,'duplicar a distância ≈ −6 dB')
 assert(near-behind>10,'um edifício no caminho atenua')
 const hourly={pm2_5:Array(24*365).fill(8)}
 const s=A.statistics(hourly).pm2_5;assert(s.annual===8&&s.p99===8)
+// PT-TM06: a origem da projeção é (0, 0) e um grau de latitude mede cerca de 111 km
+assert(Math.hypot(...A.tm06(-8.133108333333334,39.66825833333333))<.001)
+assert(Math.abs(A.tm06(-8.133108333333334,40.66825833333333)[1]-111035)<100)
 console.log('Ambiente: emissão '+slow.toFixed(1)+' dB/m · 20 m '+near.toFixed(1)+' dB · atrás de edifício '+behind.toFixed(1)+' dB · passou.')
