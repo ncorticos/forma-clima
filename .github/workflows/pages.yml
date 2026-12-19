@@ -48,8 +48,8 @@ jobs:
       - name: Preparar site estático
         run: |
           mkdir public
-          cp -R modelos ruido public/
-          cp index.html context.js thermal.js vegetation.js ambiente.js forma-clima.svg inter.woff2 *.epw.gz north.json validacao.html patios.html metodo14.md formas.html metodo15.md tmyx.json README.md metodo13.md *-LICENSE.txt normas.md *.csv public/
+          cp -R modelos ruido vendor public/
+          cp index.html context.js thermal.js vegetation.js ambiente.js gaveto-viewer.js gaveto-renderer.js forma-clima.svg inter.woff2 *.epw.gz north.json validacao.html patios.html metodo14.md formas.html metodo15.md tmyx.json README.md metodo13.md *-LICENSE.txt normas.md *.csv public/
           python3 - <<'PY'
           import json, pathlib, shutil
           pathlib.Path('public/epw').mkdir()
