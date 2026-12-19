@@ -16,6 +16,7 @@ class Handler(BaseHTTPRequestHandler):
   if self.headers.get('Host') not in ['127.0.0.1:8766','localhost:8766'] or self.headers.get('Sec-Fetch-Site')=='cross-site' and self.path.startswith('/epw/'):return self.send_error(403)
   p=self.path.split('?')[0].lstrip('/') or 'index.html'
   try:
+   if p.startswith('modelos/') and p.endswith('.jpg') and p.count('/')==1 and (root/p).is_file():data=(root/p).read_bytes();mime='image/jpeg'
    if p.startswith('modelos/') and p.endswith('.svg') and p.count('/')==1 and (root/p).is_file():data=(root/p).read_bytes();mime='image/svg+xml'
    elif p.startswith('epw/') and p[4:].isdigit() and int(p[4:])<len(stations):data=fetch(int(p[4:]));mime='text/plain'
    elif p in ['inter.woff2','Csc.epw.gz','Cwc.epw.gz','Dsd.epw.gz','index.html','thermal.js','vegetation.js','ambiente.js','ruido/lisboa-2020.json','ruido/lisboa-lden-2020.png','ruido/lisboa-ln-2020.png','context.js','north.json','validacao.html','formas.html','metodo15.md','patios.html','metodo14.md','stations.json','selecao.csv','vernacular.csv','README.md','normas.md','climas.csv']:
