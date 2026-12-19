@@ -1,0 +1,306 @@
+// Forma e Clima · abas Ruído e Poluição.
+// Ruído rodoviário: emissão CNOSSOS-EU (Diretiva (UE) 2015/996, coeficientes alterados em 2020/2021, transcritos do NoiseModelling,
+// Univ. Gustave Eiffel); indicadores Lden/Ln e recetor a 4 m (Diretiva 2002/49/CE); tráfego por defeito do guia WG-AEN v2 (2006),
+// ferramentas 2.5 e 4.5; propagação simplificada segundo ISO 9613-2 (divergência, ar, solo duro, difração no topo dos edifícios).
+// Limites: DL 9/2007, art. 3.º e 11.º; OMS, Environmental Noise Guidelines 2018.
+// Ar: CAMS via Open-Meteo; OMS Air Quality Guidelines 2021; Diretiva (UE) 2024/2881 (valores-limite a cumprir em 2030).
+// Não é um mapa de ruído nem uma medição oficial.
+const Ambiente=(()=>{
+const F=[63,125,250,500,1000,2000,4000,8000]
+const AW=[-26.2,-16.1,-8.6,-3.2,0,1.2,1,-1.1] // ponderação A (IEC 61672)
+const ATM=[.1,.4,1,1.9,3.7,9.7,32.8,117] // dB/km, ISO 9613-2 quadro 2, 10 °C e 70 %
+const VEH={light:{ar:[83.1,89.2,87.7,93.1,100.1,96.7,86.8,76.2],br:[30,41.5,38.9,25.7,32.5,37.2,39,40],ap:[97.9,92.5,90.7,87.2,84.7,88,84.4,77.1],bp:[-1.3,7.2,7.7,8,8,8,8,8]},
+ heavy:{ar:[91.7,96.2,98.2,104.9,105.1,98.5,91.1,85.6],br:[30,33.5,31.3,25.4,31.8,37.1,38.6,40.6],ap:[108.8,104.2,103.5,102.9,102.6,98.5,93.8,87.5],bp:[0,3,4.6,5,5,5,5,5]}}
+const HOURS=[13,3,8] // diurno 07–20, entardecer 20–23, noturno 23–07
+// veículos por período e % de pesados (WG-AEN). "guia:false" = o guia manda contar; valor é hipótese nossa.
+const CLASSES={dead:{n:'Sem saída / acesso',q:[175,50,25],p:[2,1,0],guia:true},
+ service:{n:'Acesso local (residencial)',q:[350,100,50],p:[5,2,1],guia:true},
+ collect:{n:'Distribuidora',q:[700,200,100],p:[10,6,3],guia:true},
+ small:{n:'Secundária',q:[1400,400,200],p:[15,10,5],guia:true},
+ main:{n:'Principal',q:[7000,2000,1000],p:[20,15,10],guia:false},
+ motor:{n:'Autoestrada / via rápida',q:[20000,6000,4000],p:[25,35,45],guia:false}}
+const OSMCLASS={motorway:'motor',motorway_link:'motor',trunk:'motor',trunk_link:'motor',primary:'main',primary_link:'main',secondary:'small',secondary_link:'small',tertiary:'collect',tertiary_link:'collect',unclassified:'collect',residential:'service',living_street:'dead',service:'dead'}
+const BANDS=[[45,'#b8d6a0','≤45'],[50,'#e6e88c','45–50'],[55,'#f5d76e','50–55'],[60,'#f5b041','55–60'],[65,'#e67e22','60–65'],[70,'#d64541','65–70'],[75,'#8e44ad','70–75'],[999,'#4a235a','>75']]
+const LIMITS={none:['Zona não classificada',63,53],mixed:['Zona mista',65,55],sensitive:['Zona sensível',55,45],who:['OMS 2018 (saúde)',53,45]}
+const traffic=JSON.parse(JSON.stringify(CLASSES))
+const log10=Math.log10,sum10=a=>10*log10(a)
+const lden=(d,e,n)=>10*log10((13*10**(d/10)+3*10**((e+5)/10)+8*10**((n+10)/10))/24)
+
+// potência sonora por metro de via e por banda (CNOSSOS 2.2): LW' = LW + 10 lg(Q / 1000 v)
+function linePower(cls,speed,period,oneway){
+ const c=traffic[cls],v=Math.max(20,Math.min(130,speed)),total=c.q[period]*(oneway&&(cls==='main'||cls==='motor')?.5:1)/HOURS[period],heavy=c.p[period]/100
+ return F.map((f,i)=>{let e=0
+  for(const [kind,q] of [['light',total*(1-heavy)],['heavy',total*heavy]]){
+   if(!(q>0))continue
+   const k=VEH[kind],vv=kind==='heavy'?Math.min(v,90):v,roll=k.ar[i]+k.br[i]*log10(vv/70),prop=k.ap[i]+k.bp[i]*(vv-70)/70
+   e+=10**((sum10(10**(roll/10)+10**(prop/10))+10*log10(q/(1000*vv)))/10)
+  }
+  return e?sum10(e):-99})
+}
+
+let cache={},state={zone:'none',metric:'lden'}
+const key=()=>pinPoint.map(v=>v.toFixed(4)).join(',')
+const local=(lon,lat)=>[(lon-pinPoint[0])*111320*Math.cos(pinPoint[1]*Math.PI/180),(pinPoint[1]-lat)*111320] // u este, v sul
+async function getJSON(url,options){const r=await fetch(url,{...options,signal:AbortSignal.timeout(40000)});if(!r.ok)throw Error(r.status);return r.json()}
+
+async function osm(){
+ const k=key();if(cache['osm'+k])return cache['osm'+k]
+ const lat=pinPoint[1],lon=pinPoint[0],dy=330/111320,dx=dy/Math.cos(lat*Math.PI/180),box=[lon-dx,lat-dy,lon+dx,lat+dy]
+ let ways=[]
+ try{
+  const d=await getJSON('https://api.openstreetmap.org/api/0.6/map.json?bbox='+box.map(v=>v.toFixed(5)))
+  const nodes=new Map(d.elements.filter(e=>e.type==='node').map(e=>[e.id,[e.lon,e.lat]]))
+  ways=d.elements.filter(e=>e.type==='way'&&e.tags).map(w=>({tags:w.tags,pts:w.nodes.map(n=>nodes.get(n)).filter(Boolean)}))
+ }catch{
+  const b=[box[1],box[0],box[3],box[2]].map(v=>v.toFixed(5))
+  const d=await getJSON('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent('[out:json][timeout:30];(way[highway]('+b+');way[building]('+b+'););out tags geom;'),headers:{'Content-Type':'application/x-www-form-urlencoded'}})
+  ways=d.elements.filter(e=>e.geometry).map(w=>({tags:w.tags||{},pts:w.geometry.map(p=>[p.lon,p.lat])}))
+ }
+ const roads=[],buildings=[]
+ for(const w of ways){
+  const t=w.tags,pts=w.pts.map(p=>local(...p))
+  if(t.highway&&OSMCLASS[t.highway]&&t.tunnel!=='yes'){
+   const cls=OSMCLASS[t.highway]
+   roads.push({pts,cls,name:t.name||'',oneway:t.oneway==='yes',speed:parseFloat(t.maxspeed)||(cls==='motor'?100:50),mapped:!!parseFloat(t.maxspeed)})
+  }else if(t.building&&pts.length>3){
+   const h=parseFloat(t.height)||parseFloat(t['building:levels'])*3||6
+   buildings.push({pts,h})
+  }
+ }
+ return cache['osm'+k]={roads,buildings}
+}
+
+function inside(p,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function project(){
+ try{const x=currentForm();return {rings:footprint(x).map(r=>r.map(p=>[p[0]+bldOff27[0],p[1]+bldOff27[1]])),h:x.Z}}catch{return {rings:[],h:0}}
+}
+
+const HALF=150,STEP=4,CELL=2,EXT=332
+function scene(data,proj){
+ const n=Math.ceil(2*EXT/CELL),height=new Float32Array(n*n)
+ const fill=(ring,h)=>{const xs=ring.map(p=>p[0]),ys=ring.map(p=>p[1]),lo=v=>Math.max(0,Math.floor((v+EXT)/CELL)),hi=v=>Math.min(n-1,Math.ceil((v+EXT)/CELL))
+  for(let j=lo(Math.min(...ys));j<=hi(Math.max(...ys));j++)for(let i=lo(Math.min(...xs));i<=hi(Math.max(...xs));i++)if(inside([(i+.5)*CELL-EXT,(j+.5)*CELL-EXT],ring))height[j*n+i]=Math.max(height[j*n+i],h)}
+ const projectCells=proj.rings
+ for(const b of data.buildings){const c=b.pts.reduce((s,p)=>[s[0]+p[0]/b.pts.length,s[1]+p[1]/b.pts.length],[0,0]);if(!projectCells.some(r=>inside(c,r)))fill(b.pts,b.h)}
+ for(const r of projectCells)fill(r,proj.h)
+ return {n,height,at:(u,v)=>{const i=Math.floor((u+EXT)/CELL),j=Math.floor((v+EXT)/CELL);return i>=0&&j>=0&&i<n&&j<n?height[j*n+i]:0}}
+}
+function sources(data){
+ const out=[]
+ for(const r of data.roads){
+  const power=[0,1,2].map(p=>linePower(r.cls,r.speed,p,r.oneway))
+  for(let s=1;s<r.pts.length;s++){
+   const a=r.pts[s-1],b=r.pts[s],len=Math.hypot(b[0]-a[0],b[1]-a[1]),m=Math.ceil(len/8)
+   for(let k=0;k<m;k++){const u=a[0]+(b[0]-a[0])*(k+.5)/m,v=a[1]+(b[1]-a[1])*(k+.5)/m
+    if(Math.abs(u)>EXT||Math.abs(v)>EXT)continue
+    out.push({u,v,p:power.map(bands=>bands.map((l,i)=>10**((l+10*log10(len/m)+AW[i])/10)))})}
+  }
+ }
+ return out
+}
+// nível no recetor (u,v) a 4 m: devolve [Ld,Le,Ln]
+function receive(u,v,src,sc,hr=4){
+ const e=[0,0,0],hs=.05,t=new Float64Array(8)
+ for(const s of src){
+  const du=u-s.u,dv=v-s.v,flat=Math.max(2,Math.hypot(du,dv)),d=Math.hypot(flat,hr-hs)
+  let z=0
+  for(let q=CELL;q<flat-1;q+=CELL){
+   const f=q/flat,h=sc.at(s.u+du*f,s.v+dv*f)
+   if(h>hs+(hr-hs)*f){const path=Math.hypot(q,h-hs)+Math.hypot(flat-q,h-hr)-d;if(path>z)z=path}
+  }
+  for(let i=0;i<8;i++){
+   const bar=z>0?Math.min(20,10*log10(3+20*F[i]*z/340)):0
+   // ISO 9613-2: Adiv = 20 lg d + 11; solo duro = −3 dB, substituído pela difração quando há obstáculo
+   t[i]=10**((-20*log10(d)-11-ATM[i]*d/1000+(bar?-bar:3))/10)
+  }
+  for(let p=0;p<3;p++)for(let i=0;i<8;i++)e[p]+=s.p[p][i]*t[i]
+ }
+ return e.map(x=>x>0?sum10(x):0)
+}
+async function computeNoise(progress){
+ const data=await osm(),proj=project(),sc=scene(data,proj),src=sources(data)
+ const n=Math.floor(2*HALF/STEP),grid=new Array(n*n).fill(null)
+ let t=performance.now()
+ for(let j=0;j<n;j++){
+  for(let i=0;i<n;i++){const u=-HALF+(i+.5)*STEP,v=-HALF+(j+.5)*STEP;if(!sc.at(u,v))grid[j*n+i]=receive(u,v,src,sc)}
+  if(performance.now()-t>60){progress(j/n);await new Promise(r=>setTimeout(r));t=performance.now()}
+ }
+ // fachadas do projeto: pontos a 2 m para fora, com a orientação de cada uma
+ const facade=[]
+ for(const ring of proj.rings)for(let s=0;s<ring.length;s++){
+  const a=ring[s],b=ring[(s+1)%ring.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<2)continue
+  let nu=(b[1]-a[1])/len,nv=-(b[0]-a[0])/len
+  const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(inside([mid[0]+nu*.5,mid[1]+nv*.5],ring)){nu=-nu;nv=-nv}
+  const u=mid[0]+nu*2.5,v=mid[1]+nv*2.5;if(sc.at(u,v))continue
+  facade.push({u,v,len,dir:(Math.atan2(nu,-nv)*180/Math.PI+360)%360,l:receive(u,v,src,sc,Math.min(4,proj.h))})
+ }
+ return {data,proj,n,grid,facade,sources:src.length}
+}
+
+const CARD=['N','NE','E','SE','S','SO','O','NO']
+const card=d=>CARD[Math.round(d/45)%8]
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+const num=(v,d=0)=>v.toFixed(d).replace('.',',')
+
+function plan(canvas,half,draw){
+ const size=900;canvas.width=canvas.height=size
+ const g=canvas.getContext('2d'),P=(u,v)=>[(u+half)/(2*half)*size,(v+half)/(2*half)*size]
+ const path=ring=>{g.beginPath();ring.forEach((p,i)=>i?g.lineTo(...P(...p)):g.moveTo(...P(...p)));g.closePath()}
+ g.fillStyle='#eef0ea';g.fillRect(0,0,size,size)
+ draw(g,P,path,size/(2*half))
+ g.fillStyle='#131611';g.font='bold 22px Inter,Arial';g.fillText('N ↑',16,30)
+ const bar=half>1000?1000:50;g.fillRect(16,size-22,bar*size/(2*half),5);g.fillText(bar>=1000?'1 km':'50 m',16,size-30)
+}
+function paintNoise(){
+ const r=cache.noise;if(!r)return
+ const metric=state.metric,value=l=>metric==='lden'?lden(...l):l[2]
+ plan(panel.querySelector('canvas'),HALF,(g,P,path,px)=>{
+  r.grid.forEach((l,k)=>{if(!l)return;const i=k%r.n,j=(k/r.n)|0;g.fillStyle=BANDS.find(b=>value(l)<=b[0])[1];const [x,y]=P(-HALF+i*STEP,-HALF+j*STEP);g.fillRect(x,y,STEP*px+1,STEP*px+1)})
+  g.fillStyle='#5d665d';for(const b of r.data.buildings){path(b.pts);g.fill()}
+  g.strokeStyle='#1316117a';g.lineWidth=2;for(const road of r.data.roads){g.beginPath();road.pts.forEach((p,i)=>i?g.lineTo(...P(...p)):g.moveTo(...P(...p)));g.stroke()}
+  g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=4;for(const ring of r.proj.rings){path(ring);g.fill();g.stroke()}
+ })
+ const [name,max,maxN]=LIMITS[state.zone],limit=metric==='lden'?max:maxN
+ const out=panel.querySelector('[data-result]')
+ if(!r.facade.length){out.innerHTML='<p>Sem fachadas livres para avaliar.</p>';return}
+ const sorted=[...r.facade].sort((a,b)=>value(a.l)-value(b.l)),quiet=sorted[0],loud=sorted.at(-1),ok=value(loud.l)<=limit
+ out.innerHTML='<div class="amb-cards">'+
+  '<div class="amb-card '+(ok?'ok':'bad')+'"><small>Fachada mais exposta · '+card(loud.dir)+'</small><b>'+num(value(loud.l))+' dB(A)</b><span>'+(ok?'cumpre':'excede em '+num(value(loud.l)-limit)+' dB')+' · limite '+limit+' ('+name+')</span></div>'+
+  '<div class="amb-card '+(value(quiet.l)<=limit?'ok':'bad')+'"><small>Fachada mais silenciosa · '+card(quiet.dir)+'</small><b>'+num(value(quiet.l))+' dB(A)</b><span>para quartos e ventilação natural</span></div></div>'
+}
+async function showNoise(force){
+ panel.innerHTML='<div class="amb-t" role="heading" aria-level="2">Ruído do tráfego rodoviário</div><div class="amb-row">'+
+  '<label>Indicador <select data-metric><option value="lden">Lden (dia-entardecer-noite)</option><option value="ln">Ln (noite, 23–07 h)</option></select></label>'+
+  '<label>Referência <select data-zone>'+Object.entries(LIMITS).map(([k,v])=>'<option value="'+k+'">'+v[0]+' · '+v[1]+'/'+v[2]+'</option>').join('')+'</select></label></div>'+
+  '<p data-status>A carregar ruas e edifícios…</p><canvas role="img" aria-label="Planta de níveis de ruído a 4 m de altura"></canvas>'+
+  '<div class="amb-legend">'+BANDS.map(b=>'<span><i style="background:'+b[1]+'"></i>'+b[2]+'</span>').join('')+' dB(A)</div><div data-result></div>'+
+  '<details><summary>Tráfego usado (veículos por período) — substituir por contagens</summary><table><tr><th>Via</th><th>07–20</th><th>20–23</th><th>23–07</th><th>Fonte</th></tr>'+
+  Object.entries(traffic).map(([k,c])=>'<tr><td>'+c.n+'</td>'+c.q.map((q,i)=>'<td><input type="number" min="0" step="25" data-q="'+k+','+i+'" value="'+q+'"></td>').join('')+'<td>'+(c.guia?'WG-AEN':'<em>hipótese</em>')+'</td></tr>').join('')+
+  '</table><button data-recalc>Recalcular</button></details>'+
+  '<details><summary>Método, normas e limites</summary><p>Emissão CNOSSOS-EU (<a href="https://eur-lex.europa.eu/eli/dir/2015/996/oj" target="_blank" rel="noopener">Diretiva (UE) 2015/996</a>), ligeiros e pesados, pavimento de referência. Indicadores Lden e Ln a 4 m (<a href="https://eur-lex.europa.eu/eli/dir/2002/49/oj" target="_blank" rel="noopener">Diretiva 2002/49/CE</a>). Tráfego e % de pesados por defeito: <a href="https://www.bruit.fr/images/stories/pdf/bonnes_pratiques_cartographie.pdf" target="_blank" rel="noopener">guia WG-AEN v2</a>, ferramentas 2.5 e 4.5; a correspondência com as classes de via do OpenStreetMap é nossa. Limites: <a href="https://diariodarepublica.pt/dr/detalhe/decreto-lei/9-2007-518528" target="_blank" rel="noopener">DL 9/2007</a> e <a href="https://www.who.int/europe/publications/i/item/9789289053563" target="_blank" rel="noopener">OMS 2018</a>.</p>'+
+  '<p>Simplificações: propagação ISO 9613-2 só com divergência, ar, solo duro e difração no topo dos edifícios; sem reflexões, contorno lateral, cruzamentos, declives, comboios, aviões ou indústria. Estimativa de estudo prévio — não substitui o mapa de ruído municipal (Lisboa: <a href="https://dados.cm-lisboa.pt/dataset/mapa-do-ruido" target="_blank" rel="noopener">mapa de 2020</a>) nem medições.</p></details>'
+ const status=panel.querySelector('[data-status]')
+ panel.querySelector('[data-metric]').value=state.metric;panel.querySelector('[data-zone]').value=state.zone
+ panel.querySelector('[data-metric]').onchange=e=>{state.metric=e.target.value;paintNoise()}
+ panel.querySelector('[data-zone]').onchange=e=>{state.zone=e.target.value;paintNoise()}
+ panel.querySelector('[data-recalc]').onclick=()=>{panel.querySelectorAll('[data-q]').forEach(i=>{const [k,p]=i.dataset.q.split(',');traffic[k].q[+p]=Math.max(0,+i.value||0)});showNoise(true)}
+ const sig=key()+JSON.stringify(project())+JSON.stringify(traffic),mine=token
+ try{
+  if(force||cache.noiseSig!==sig){
+   cache.noise=null
+   const result=await computeNoise(f=>{if(mine===token)status.textContent='A calcular… '+Math.round(f*100)+' %'})
+   if(mine!==token)return
+   cache.noise=result;cache.noiseSig=sig
+  }
+  const roads=cache.noise.data.roads
+  status.textContent=roads.length?roads.length+' troços de via do OpenStreetMap ('+roads.filter(r=>r.mapped).length+' com velocidade cartografada) · receção a 4 m':'Sem vias cartografadas neste local.'
+  paintNoise()
+ }catch(e){if(mine===token)status.textContent='Não foi possível obter as ruas (OpenStreetMap). Tente novamente.';console.warn('Ruído:',e)}
+}
+
+// ---------- poluição do ar ----------
+// [chave, nome, OMS anual, OMS curto prazo, UE 2030 anual, período curto]
+const POLL=[['pm2_5','PM2,5',5,15,10,'24 h'],['pm10','PM10',15,45,20,'24 h'],['nitrogen_dioxide','NO₂',10,25,20,'24 h'],['ozone','O₃',null,100,null,'máx. 8 h'],['sulphur_dioxide','SO₂',null,40,20,'24 h'],['carbon_monoxide','CO',null,4000,null,'24 h']]
+function statistics(hourly){
+ const out={}
+ for(const [k] of POLL){
+  const values=hourly[k]||[],valid=values.filter(v=>v!=null);if(valid.length<24*200)continue
+  const days=[]
+  for(let d=0;d+24<=values.length;d+=24){
+   if(k==='ozone'){let best=null;for(let h=0;h<24;h++){const w=values.slice(Math.max(0,d+h-7),d+h+1).filter(v=>v!=null);if(w.length>=6){const m=w.reduce((a,b)=>a+b,0)/w.length;best=best==null?m:Math.max(best,m)}}if(best!=null)days.push(best)}
+   else{const w=values.slice(d,d+24).filter(v=>v!=null);if(w.length>=18)days.push(w.reduce((a,b)=>a+b,0)/w.length)}
+  }
+  days.sort((a,b)=>a-b)
+  out[k]={annual:valid.reduce((a,b)=>a+b,0)/valid.length,p99:days[Math.min(days.length-1,Math.ceil(days.length*.99)-1)],days:days.length}
+ }
+ return out
+}
+async function airData(){
+ const k='air'+key();if(cache[k])return cache[k]
+ const day=o=>new Date(Date.now()-o*864e5).toISOString().slice(0,10)
+ const base='https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+pinPoint[1].toFixed(4)+'&longitude='+pinPoint[0].toFixed(4)
+ const [year,now]=await Promise.all([getJSON(base+'&start_date='+day(366)+'&end_date='+day(2)+'&hourly='+POLL.map(p=>p[0])),getJSON(base+'&current=european_aqi').catch(()=>null)])
+ return cache[k]={stats:statistics(year.hourly),aqi:now?.current?.european_aqi,from:day(366),to:day(2)}
+}
+async function overpass(query){
+ const options={method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(query)}
+ try{return await getJSON('https://overpass-api.de/api/interpreter',options)}catch{return getJSON('https://overpass.kumi.systems/api/interpreter',options)}
+}
+async function industry(){
+ const k='ind'+key();if(cache[k])return cache[k]
+ const lat=pinPoint[1],lon=pinPoint[0],dy=5000/111320,dx=dy/Math.cos(lat*Math.PI/180),out={areas:[],plants:[],failed:[]}
+ await Promise.all([
+  overpass('[out:json][timeout:30];(way["landuse"="industrial"](around:5000,'+lat+','+lon+'););out tags geom;')
+   .then(d=>{out.areas=d.elements.filter(e=>e.geometry).map(e=>({name:e.tags?.name||'',pts:e.geometry.map(p=>local(p.lon,p.lat))}))}).catch(()=>out.failed.push('zonas industriais (OpenStreetMap)')),
+  getJSON('https://air.discomap.eea.europa.eu/arcgis/rest/services/Air/EprtrFacilities_Dyna_WGS84/MapServer/0/query?where=ReportingYear%3D2017&geometry='+[lon-dx,lat-dy,lon+dx,lat+dy].map(v=>v.toFixed(4))+'&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects&outFields=FacilityName,IASectorCode&f=geojson')
+   .then(d=>{const seen=new Set();out.plants=d.features.filter(f=>!seen.has(f.properties.FacilityName)&&seen.add(f.properties.FacilityName)).map(f=>({name:f.properties.FacilityName,p:local(...f.geometry.coordinates)}))}).catch(()=>out.failed.push('instalações E-PRTR (EEA)'))
+ ])
+ if(!out.failed.length)cache[k]=out
+ return out
+}
+// percentagem de horas do ano em que o vento vem de cada um dos 8 rumos (ficheiro climático)
+function windShare(){
+ const n=Array(8).fill(0);let total=0
+ for(const row of series){const d=row[20],s=row[21];if(s>.5&&d>=0&&d<=360){n[Math.round(d/45)%8]++}if(s>=0&&s<99)total++}
+ return total?n.map(v=>100*v/total):null
+}
+async function showAir(){
+ panel.innerHTML='<div class="amb-t" role="heading" aria-level="2">Poluição do ar</div><p data-status>A obter um ano de dados…</p><div data-air></div><div class="amb-s" role="heading" aria-level="3">Fontes próximas</div><div data-src><p>A procurar tráfego e indústria…</p></div>'+
+  '<details><summary>Método, normas e limites</summary><p>Concentrações do <a href="https://atmosphere.copernicus.eu/" target="_blank" rel="noopener">Copernicus Atmosphere Monitoring Service</a> via <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0): modelo com malha de cerca de 11 km na Europa e 40 km no resto do mundo. É a poluição de fundo da zona; <b>não distingue a rua</b>. Junto a vias intensas os valores reais de NO₂ e partículas são em regra mais altos.</p>'+
+  '<p>Referências: <a href="https://www.who.int/publications/i/item/9789240034228" target="_blank" rel="noopener">OMS 2021</a> (curto prazo avaliado no percentil 99) e <a href="https://eur-lex.europa.eu/eli/dir/2024/2881/oj" target="_blank" rel="noopener">Diretiva (UE) 2024/2881</a> (valores-limite anuais para 2030). Medições oficiais: <a href="https://qualar.apambiente.pt/" target="_blank" rel="noopener">QualAr (APA)</a>. O CO₂ é um gás com efeito de estufa e não tem limite de qualidade do ar exterior nestas normas; por isso não é avaliado.</p></details>'
+ const mine=token,status=panel.querySelector('[data-status]')
+ airData().then(d=>{
+  if(mine!==token)return
+  status.textContent='Média de '+d.from+' a '+d.to+' · µg/m³'+(d.aqi!=null?' · Índice Europeu de Qualidade do Ar agora: '+d.aqi+' ('+['bom','razoável','moderado','fraco','muito fraco','extremamente fraco'][Math.min(5,Math.floor(d.aqi/20))]+')':'')
+  const mark=(v,l)=>l==null?'<td>—</td>':'<td class="'+(v<=l?'ok':'bad')+'">'+l+'</td>'
+  panel.querySelector('[data-air]').innerHTML='<table><tr><th>Poluente</th><th>Média anual</th><th>OMS</th><th>UE 2030</th><th>Curto prazo (p99)</th><th>OMS</th></tr>'+POLL.map(([k,n,wa,ws,eu,per])=>{const s=d.stats[k];return s?'<tr><td>'+n+'</td><td><b>'+num(s.annual,1)+'</b></td>'+mark(s.annual,wa)+mark(s.annual,eu)+'<td><b>'+num(s.p99,1)+'</b> <small>'+per+'</small></td>'+mark(s.p99,ws)+'</tr>':'<tr><td>'+n+'</td><td colspan="5">sem dados</td></tr>'}).join('')+'</table><p class="amb-note">Verde: cumpre o valor de referência. Vermelho: excede.</p>'
+ }).catch(e=>{if(mine===token)status.textContent='Dados de qualidade do ar indisponíveis neste momento.';console.warn('Ar:',e)})
+ const [near,ind]=await Promise.all([osm().catch(()=>null),industry()])
+ if(mine!==token)return
+ const wind=windShare(),box=panel.querySelector('[data-src]')
+ const bearing=p=>(Math.atan2(p[0],-p[1])*180/Math.PI+360)%360,dist=p=>Math.hypot(...p)
+ const centre=r=>r.reduce((s,p)=>[s[0]+p[0]/r.length,s[1]+p[1]/r.length],[0,0])
+ const list=[...ind.plants.map(p=>({name:p.name,kind:'instalação E-PRTR (2017)',p:p.p})),...ind.areas.map(a=>({name:a.name||'Zona industrial',kind:'zona industrial',p:centre(a.pts)}))].filter(s=>dist(s.p)<=5000).sort((a,b)=>dist(a.p)-dist(b.p))
+ const busy=new Map()
+ for(const r of near?.roads||[])if(['main','motor','small'].includes(r.cls)){let d=1e9;for(let i=1;i<r.pts.length;i++){const [ax,ay]=r.pts[i-1],[bx,by]=r.pts[i],dx=bx-ax,dy=by-ay,f=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1)));d=Math.min(d,Math.hypot(ax+f*dx,ay+f*dy))}if(d>330)continue;const name=r.name||traffic[r.cls].n;if(!busy.has(name)||busy.get(name).d>d)busy.set(name,{d,cls:r.cls})}
+ const roads=[...busy].sort((a,b)=>a[1].d-b[1].d).slice(0,5)
+ box.innerHTML='<p><b>Tráfego intenso a menos de 330 m:</b> '+(!near?'indisponível':roads.length?roads.map(([n,r])=>esc(n)+' ('+traffic[r.cls].n.toLowerCase()+', '+Math.round(r.d)+' m)').join(' · '):'não há vias secundárias ou principais cartografadas')+'</p>'+
+  '<canvas role="img" aria-label="Indústria num raio de 5 km"></canvas><p class="amb-note"><span style="color:#8e44ad">■</span> zona industrial · <span style="color:#d64541">●</span> instalação E-PRTR · círculos a 1, 3 e 5 km</p>'+
+  (list.length?'<table><tr><th>Fonte</th><th>Tipo</th><th>Distância</th><th>Rumo</th>'+(wind?'<th>Vento desse rumo</th>':'')+'</tr>'+list.slice(0,8).map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+s.kind+'</td><td>'+num(dist(s.p)/1000,1)+' km</td><td>'+card(bearing(s.p))+'</td>'+(wind?'<td>'+Math.round(wind[Math.round(bearing(s.p)/45)%8])+' % das horas</td>':'')+'</tr>').join('')+'</table>':'<p>'+(ind.failed.length?'':'Sem indústria cartografada num raio de 5 km.')+'</p>')+
+  (ind.failed.length?'<p class="amb-note">Sem resposta: '+ind.failed.join(', ')+'.</p>':'')
+ plan(box.querySelector('canvas'),5200,(g,P,path,px)=>{
+  g.strokeStyle='#1316114d';g.lineWidth=2;for(const km of [1,3,5]){g.beginPath();g.arc(...P(0,0),km*1000*px,0,7);g.stroke()}
+  g.fillStyle='#8e44ad';for(const a of ind.areas){path(a.pts);g.fill()}
+  g.fillStyle='#d64541';for(const p of ind.plants){g.beginPath();g.arc(...P(...p.p),8,0,7);g.fill()}
+  g.fillStyle='#131611';g.beginPath();g.arc(...P(0,0),10,0,7);g.fill()
+ })
+}
+
+// ---------- abas ----------
+const style=document.createElement('style')
+style.textContent='#ambiente{grid-column:2;min-width:0;width:100%;box-sizing:border-box;overflow-x:auto;background:#f3f6ed;color:#131611;border-radius:10px;padding:22px;align-self:start;font:14px/1.5 Inter,Arial,sans-serif}body.envMode main>.desk,body.envMode main>#tools11{display:none!important}body:not(.envMode) #ambiente{display:none}'+
+ '#ambiente .amb-t{color:#131611;margin:0 0 12px;font:700 22px/1.3 Inter,Arial,sans-serif}#ambiente .amb-s{color:#131611;margin:22px 0 8px;font:700 17px/1.3 Inter,Arial,sans-serif}#ambiente canvas{display:block;width:100%;max-width:720px;height:auto;border-radius:8px;margin:8px 0}#ambiente table{width:100%;border-collapse:collapse;margin:8px 0}#ambiente th,#ambiente td{text-align:left;padding:6px 8px;border-bottom:1px solid #d5dbcb}#ambiente td.ok{color:#2e6b1f;background:#dff0c8}#ambiente td.bad{color:#8f1d14;background:#f7d7d3}#ambiente input{width:80px}#ambiente select,#ambiente button,#ambiente input{font:inherit;padding:4px 8px;border:1px solid #b9c2ab;border-radius:6px;background:#fff;color:#131611}#ambiente a{color:#3d5c12}#ambiente details{margin-top:14px}#ambiente summary{cursor:pointer;font-weight:600}'+
+ '.amb-row{display:flex;gap:14px;flex-wrap:wrap}.amb-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px}.amb-legend i{display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:-1px}.amb-cards{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}.amb-card{flex:1 1 220px;border-radius:8px;padding:12px;display:flex;flex-direction:column;border-left:6px solid}.amb-card b{font-size:28px}.amb-card.ok{background:#dff0c8;border-color:#4b8f2f}.amb-card.bad{background:#f7d7d3;border-color:#b83227}.amb-note{font-size:12px;color:#515a4b}@media(max-width:820px){#ambiente{grid-column:1/-1;padding:14px}#ambiente table{display:block;overflow-x:auto}}'
+document.head.append(style)
+const panel=document.createElement('section');panel.id='ambiente';document.querySelector('main').append(panel)
+const nav=document.querySelector('nav a[data-desk]').parentElement
+let token=0,current=''
+function open(tab){
+ token++;current=tab;document.body.classList.add('envMode','analysisMode')
+ nav.querySelectorAll('a').forEach(a=>a.toggleAttribute('aria-current',false));nav.querySelector('[data-env="'+tab+'"]').setAttribute('aria-current','page')
+ if(!pinPoint){panel.innerHTML='<p>Escolha primeiro o local do projeto.</p>';return}
+ tab==='noise'?showNoise():showAir()
+}
+for(const [tab,label,hash] of [['noise','Ruído','#noise'],['air','Poluição','#air']]){
+ const a=document.createElement('a');a.href=hash;a.dataset.env=tab;a.textContent=label
+ a.onclick=e=>{e.preventDefault();history.replaceState(null,'',hash);if(typeof stopSun==='function')stopSun();open(tab);window.scrollTo(0,0)}
+ nav.insertBefore(a,nav.querySelector('[data-desk="5"]'))
+}
+nav.addEventListener('click',e=>{const a=e.target.closest('a[data-desk]');if(a){token++;current='';document.body.classList.remove('envMode');nav.querySelectorAll('[data-env]').forEach(x=>x.removeAttribute('aria-current'))}},true)
+// mudar de local com a aba aberta volta a calcular
+let seen=''
+setInterval(()=>{if(!current||!pinPoint){seen='';return}const k=key();if(seen&&k!==seen)open(current);seen=k},1500)
+const start=location.hash==='#noise'?'noise':location.hash==='#air'?'air':''
+if(start)setTimeout(()=>open(start),1200)
+return {linePower,lden,receive,statistics,traffic}
+})()
