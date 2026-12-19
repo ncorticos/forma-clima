@@ -46,13 +46,15 @@ jobs:
         run: |
           mkdir public
           cp -R modelos public/
-          cp index.html context.js thermal.js forma-clima.svg inter.woff2 *.epw.gz north.json validacao.html patios.html metodo14.md formas.html metodo15.md tmyx.json README.md metodo13.md *-LICENSE.txt normas.md *.csv public/
+          cp index.html context.js thermal.js vegetation.js forma-clima.svg inter.woff2 *.epw.gz north.json validacao.html patios.html metodo14.md formas.html metodo15.md tmyx.json README.md metodo13.md *-LICENSE.txt normas.md *.csv public/
           python3 - <<'PY'
           import json, pathlib, shutil
           pathlib.Path('public/epw').mkdir()
           for entry in json.load(open('tmyx.json')):
               shutil.copyfile('epw/'+entry[2],'public/epw/'+entry[2])
           PY
+          # falha a publicação se faltar um script que a página carrega
+          for f in $(grep -oE '<script src="[^":?]+' public/index.html | cut -d'"' -f2); do test -f "public/$f" || { echo "Falta $f no site"; exit 1; }; done
           test "$(du -sb public | cut -f1)" -lt 1000000000
       - uses: actions/upload-pages-artifact@v4
         with:

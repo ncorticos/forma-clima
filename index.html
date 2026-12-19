@@ -781,6 +781,8 @@ onmessage=async({data})=>{
 <script src="context.js?v=2.8.7"></script>
 <script src="thermal.js?v=2.9.8"></script>
 <script src="vegetation.js?v=2.9.9a"></script>
+<script>// sem vegetation.js o edifício e as sombras continuam a ser desenhados
+if(typeof Veg27==='undefined')window.Veg27={transmission:()=>1,thermalList:()=>[],shadowVolumes:()=>[],leafShare:()=>1,version:0}</script>
 <script>
 const rad=Math.PI/180,fmt=x=>x.toFixed(2),days=[31,28,31,30,31,30,31,31,30,31,30,31]
 let latitude=38.72,longitude=-9.14,token=0,hours=[],mode='Geometria',optionsList=[],city='Lisboa'
