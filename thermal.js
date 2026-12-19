@@ -9,7 +9,7 @@
   const hourCount = 8760;
   const blockHours = 168;
   const warmupHours = 30 * 24;
-  const weatherWidth = 8;
+  const weatherWidth = 11; // air, wind, longwave, DNI, DHI, solar vector, RH, precipitation, pressure
   const stepSeconds = 1800;
   const layer = (name, thickness, conductivity, density, specificHeat) => ({name, thickness, conductivity, density, specificHeat});
   const render = layer('Reboco', .02, .80, 1800, 850);
@@ -22,9 +22,22 @@
   const ceramic = layer('Telha cerâmica', .02, 1.0, 1800, 920);
   const asphalt = layer('Asfalto', .07, 1.15, 2300, 920);
   const substrate = layer('Base granular', .20, 1.3, 2000, 850);
-  const soil = layer('Solo mineral', .70, .85, 1550, 1150);
+  const soil = {...layer('Solo mineral (seco)', .70, .85, 1550, 1150), porous: true};
+  const surfaceSoil = (name, thickness, conductivity, density, specificHeat) => ({...layer(name, thickness, conductivity, density, specificHeat), porous: true});
+  const soilTextures = {
+    sand: {name: 'Arenoso', field: .17, wilting: .07, dry: .03, infiltration: 24, wetK: 2.0},
+    loam: {name: 'Franco', field: .30, wilting: .13, dry: .06, infiltration: 12, wetK: 1.65},
+    clay: {name: 'Argiloso', field: .40, wilting: .23, dry: .10, infiltration: 5, wetK: 1.45}
+  };
+  const hydrology = {
+    sealed: {type: 'sealed', film: .6, resistance: 0, aerodynamic: 140},
+    soil: {type: 'soil', depth: .15, resistance: 100, aerodynamic: 208, depletion: .5},
+    grass: {type: 'plant', depth: .30, resistance: 70, aerodynamic: 208, depletion: .5},
+    trees: {type: 'plant', depth: .70, resistance: 100, aerodynamic: 145, depletion: .5},
+    greenRoof: {type: 'plant', depth: .12, resistance: 100, aerodynamic: 208, depletion: .45}
+  };
   const built = (name, group, solar, emissivity, layers) => ({name, group, solar, emissivity, layers, interior: true});
-  const paving = (name, solar, emissivity, layers) => ({name, group: 'ground', solar, emissivity, layers, interior: false});
+  const paving = (name, solar, emissivity, layers, hydro=hydrology.sealed) => ({name, group: 'ground', solar, emissivity, layers, interior: false, hydro});
   const materials = {
     wallLight: built('Reboco claro sobre alvenaria', 'wall', .35, .90, [render, brick, wool, gypsum]),
     wallDark: built('Reboco escuro sobre alvenaria', 'wall', .80, .90, [render, brick, wool, gypsum]),
@@ -42,8 +55,10 @@
     groundAsphalt: paving('Asfalto', .90, .93, [asphalt, substrate, soil]),
     groundConcrete: paving('Betão / lancis e passeios', .60, .90, [layer('Betão de pavimento', .10, 1.75, 2400, 880), substrate, soil]),
     groundStone: paving('Calçada / pedra clara', .40, .90, [layer('Granito de pavimento', .10, 2.8, 2650, 790), substrate, soil]),
-    groundSoil: paving('Solo exposto seco', .70, .92, [layer('Solo superficial seco', .10, .50, 1450, 1000), soil]),
-    groundGreen: paving('Solo vegetado · seco', .75, .95, [layer('Solo superficial com vegetação', .10, .65, 1350, 1200), soil])
+    groundSoil: paving('Solo exposto permeável', .70, .92, [surfaceSoil('Solo superficial', .10, .50, 1450, 1000), soil], hydrology.soil),
+    groundGreen: paving('Relva / vegetação baixa', .77, .95, [surfaceSoil('Solo superficial com vegetação', .10, .65, 1350, 1200), soil], hydrology.grass),
+    groundWood: paving('Solo sob árvores', .75, .96, [surfaceSoil('Solo superficial arborizado', .12, .60, 1300, 1200), soil], hydrology.trees),
+    roofGreen: {...built('Cobertura verde extensiva', 'roof', .75, .95, [surfaceSoil('Substrato vegetal', .12, .45, 1150, 1150), wool, concrete, gypsum]), hydro: hydrology.greenRoof}
   };
 
   function capacity(material) {
@@ -56,10 +71,11 @@
       const target = index === 0 ? .025 : !material.interior && index === material.layers.length - 1 ? .10 : .055;
       const count = Math.max(1, Math.ceil(item.thickness / target));
       const dx = item.thickness / count;
-      for (let i = 0; i < count; i++) nodes.push({c: dx * item.density * item.specificHeat / stepSeconds, r: dx / (2 * item.conductivity)});
+      for (let i = 0; i < count; i++) nodes.push({c: dx * item.density * item.specificHeat / stepSeconds, r: dx / (2 * item.conductivity), dx, dryCapacity: item.density * item.specificHeat, dryK: item.conductivity, porous: !!item.porous});
     }
     const links = nodes.slice(0, -1).map((node, i) => 1 / (node.r + nodes[i + 1].r));
-    return {nodes, links, skinG: 1 / nodes[0].r, rearG: 1 / (nodes.at(-1).r + (material.interior ? (material.group === 'roof' ? .10 : .13) : 0))};
+    const rearFilm = material.interior ? (material.group === 'roof' ? .10 : .13) : 0;
+    return {nodes, links, skinG: 1 / nodes[0].r, rearG: 1 / (nodes.at(-1).r + rearFilm), rearFilm};
   }
 
   function column(material) {
@@ -74,11 +90,11 @@
 
   // Backward Euler, with linearized longwave radiation and a massless outer face.
   // The implicit tridiagonal balance is stable for thin/high-conductivity layers.
-  function advance(column, air, wind, radiant, incident, rear) {
+  function advance(column, air, wind, radiant, incident, rear, latentFlux = 0) {
     const {material, nodes, links, skinG, rearG, t, upper, rhs} = column;
     const hc = 5.7 + 3.8 * wind, tk = column.skin + 273.15, rk = radiant + 273.15;
     const hr = material.emissivity * sigma * (tk + rk) * (tk * tk + rk * rk);
-    const externalG = hc + hr, source = hc * air + hr * radiant + material.solar * incident;
+    const externalG = hc + hr, source = hc * air + hr * radiant + material.solar * incident - latentFlux;
     const outerG = skinG * externalG / (skinG + externalG), outerSource = skinG * source / (skinG + externalG);
     for (let i = 0; i < nodes.length; i++) {
       const left = i ? links[i - 1] : outerG, right = i + 1 < nodes.length ? links[i] : rearG;
@@ -90,6 +106,62 @@
     for (let i = nodes.length - 1; i >= 0; i--) t[i] = rhs[i] + (i + 1 < nodes.length ? upper[i] * t[i + 1] : 0);
     column.skin = (source + skinG * t[0]) / (externalG + skinG);
     return column.skin;
+  }
+
+  const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
+  const latentHeat = air => 2501000 - 2361 * air;
+  function updateMoisture(column, theta, texture) {
+    if (!column.nodes.some(n => n.porous) || theta === column.theta) return;
+    column.theta = theta;
+    // Volumetric heat capacity adds the water phase (4.18 MJ/m³K per unit θ).
+    // Conductivity uses a bounded dry-to-wet interpolation for the soil texture.
+    for (const node of column.nodes) if (node.porous) {
+      const wet = clamp(theta / texture.field, 0, 1);
+      node.c = node.dx * (node.dryCapacity + 4180000 * theta) / stepSeconds;
+      node.r = node.dx / (2 * (node.dryK + Math.max(0, texture.wetK - node.dryK) * wet));
+    }
+    for (let i = 0; i < column.links.length; i++) column.links[i] = 1 / (column.nodes[i].r + column.nodes[i + 1].r);
+    column.skinG = 1 / column.nodes[0].r;
+    column.rearG = 1 / (column.nodes.at(-1).r + column.rearFilm);
+  }
+  function evapClimate(air, rh, wind, pressure) {
+    const es = 610.8 * Math.exp(17.27 * air / (air + 237.3)), slope = 4098 * es / (air + 237.3) ** 2;
+    const density = pressure / (287.05 * (air + 273.15)), gamma = 1005 * pressure / (.622 * latentHeat(air));
+    // Weather wind at 10 m is converted to the 2 m reference height (FAO-56).
+    return {air, slope, density, gamma, vpd: es * (1 - clamp(rh, 0, 100) / 100), wind2: Math.max(.15, .748 * wind)};
+  }
+  function evapDemand(material, climate, incident, longwave, daylight, vegetationActivity = 1) {
+    if (climate.air <= 0) return 0;
+    const hydro = material.hydro, ra = hydro.aerodynamic / climate.wind2;
+    const rs = hydro.resistance / (hydro.type === 'plant' ? vegetationActivity : 1);
+    const radiation = material.solar * incident + material.emissivity * (longwave - sigma * (climate.air + 273.15) ** 4);
+    // General Penman–Monteith resistance form. FAO hourly ground-flux fractions
+    // approximate the energy available to a reference surface during day/night.
+    const available = radiation * (daylight ? .9 : .5);
+    const latent = (climate.slope * available + climate.density * 1005 * climate.vpd / ra) / (climate.slope + climate.gamma * (1 + rs / ra));
+    return Math.max(0, latent) * 3600 / latentHeat(climate.air); // kg/m² = mm water per hour
+  }
+  function waterLimits(material, texture) {
+    const hydro = material.hydro;
+    if (hydro.type === 'sealed') return {capacity: hydro.film, minimum: 0, depth: 0};
+    const minimum = hydro.type === 'plant' ? texture.wilting : texture.dry;
+    return {capacity: 1000 * hydro.depth * (texture.field - minimum), minimum, depth: hydro.depth};
+  }
+  function waterStep(state, hydro, limits, texture, rain, demand, air, hour, mode) {
+    const initial = state.water + state.snow, sealed = hydro.type === 'sealed', dry = mode === 'dry' && !sealed;
+    let irrigation = 0, runoff = 0, drainage = 0, liquid = dry ? 0 : rain;
+    if (air <= 0 && !dry) {state.snow += liquid;liquid = 0;}
+    else if (!dry && state.snow > 0) {const melt = Math.min(state.snow, Math.max(0, air) * .125);state.snow -= melt;liquid += melt;}
+    if (!sealed) {runoff = Math.max(0, liquid - texture.infiltration);liquid -= runoff;}
+    state.water += liquid;
+    const excess = Math.max(0, state.water - limits.capacity);state.water -= excess;
+    if (sealed) runoff += excess;else drainage += excess;
+    if (mode === 'irrigated' && hydro.type === 'plant' && air > 5 && hour === 5 && state.water < limits.capacity * (1 - hydro.depletion)) {
+      irrigation = limits.capacity - state.water;state.water += irrigation;
+    }
+    const stress = sealed ? 1 : clamp(state.water / (limits.capacity * (1 - hydro.depletion)), 0, 1);
+    const evaporation = Math.min(state.water, demand * stress);state.water -= evaporation;
+    return {evaporation, irrigation, runoff, drainage, input: dry ? 0 : rain, conservation: initial + (dry ? 0 : rain) + irrigation - runoff - drainage - evaporation - state.water - state.snow};
   }
 
   const modHour = i => (i % hourCount + hourCount) % hourCount;
@@ -128,7 +200,39 @@
     return unobstructed ? (1 + normal[2]) * .5 * visible / unobstructed : 0;
   }
 
-  function prepare({samples, heights, size, half, weather, interior}) {
+  // Use observed EPW liquid precipitation where available. Compact weather files
+  // can be supplemented by a representative ERA5 daily sequence.
+  function precipitationFromWeather(series,D){
+   const raw=series.map(r=>Number.isFinite(r[33])&&r[33]>=0&&r[33]<999?r[33]:null),valid=raw.filter(v=>v!==null),months=Array.from({length:12},()=>new Map())
+   if(D?.time)for(let i=0;i<D.time.length;i++){
+    const [year,month,day]=D.time[i].split('-').map(Number),rain=D.precipitation_sum?.[i]
+    if(!Number.isFinite(rain)||rain<0||month===2&&day===29)continue
+    const table=months[month-1];if(!table.has(year))table.set(year,[]);table.get(year)[day-1]=rain
+   }
+   const representative=months.map(table=>{
+    const complete=[...table.values()].filter(v=>v.filter(Number.isFinite).length>=28),mean=complete.length?complete.reduce((a,v)=>a+v.reduce((sum,n)=>sum+n,0),0)/complete.length:0
+    return complete.sort((a,b)=>Math.abs(a.reduce((sum,n)=>sum+n,0)-mean)-Math.abs(b.reduce((sum,n)=>sum+n,0)-mean))[0]||[]
+   })
+   const climateTotal=representative.reduce((a,m)=>a+m.reduce((sum,n)=>sum+n,0),0),validTotal=valid.reduce((sum,n)=>sum+n,0),placeholder=valid.length>0&&validTotal<.01&&climateTotal>50
+   const values=new Float32Array(hourCount);let epwHours=0,eraDays=0,unknownDays=0
+   for(let h=0;h<hourCount;h+=24){
+    const [year,month,day]=series[h],observed=placeholder?Array(24).fill(null):raw.slice(h,h+24),count=observed.filter(v=>v!==null).length,known=observed.reduce((sum,v)=>sum+(v??0),0)
+    for(let k=0;k<24;k++)if(observed[k]!==null){values[h+k]=observed[k];epwHours++}
+    if(count===24)continue
+    const table=months[month-1],rain=table.get(year)?.[day-1]??representative[month-1][day-1]
+    if(!Number.isFinite(rain)){unknownDays++;continue}
+    eraDays++;const missing=observed.map((v,i)=>v===null?i:-1).filter(i=>i>=0),amount=Math.max(0,rain-known)
+    if(amount<=0)continue
+    const score=i=>(series[h+i][8]||0)-.035*(series[h+i][13]||0),peak=missing.reduce((best,i)=>score(i)>score(best)?i:best,missing[0]),slots=missing.sort((i,j)=>Math.abs(i-peak)-Math.abs(j-peak)).slice(0,Math.min(missing.length,Math.max(3,Math.min(12,Math.ceil(amount/3)))))
+    for(const i of slots)values[h+i]+=amount/slots.length
+   }
+   // An EPW field can describe a multi-hour accumulation. Distribute that
+   // observation into the preceding interval if those values were recorded as zero.
+   if(!placeholder)for(let i=0;i<series.length;i++){const duration=series[i][34],amount=raw[i];if(Number.isInteger(duration)&&duration>1&&duration<=24&&amount>0&&i>=duration-1&&raw.slice(i-duration+1,i).every(v=>v===0)){for(let j=i-duration+1;j<=i;j++)values[j]=amount/duration}}
+   return {values,source:eraDays?(epwHours?'EPW + ERA5 diário de referência':'ERA5 diário de referência · repartição horária'):epwHours?'Precipitação horária EPW / ERA5':'Precipitação indisponível · cenário sem aporte',epwHours,eraDays,unknownDays,annual:values.reduce((sum,v)=>sum+v,0)}
+  }
+
+  function prepare({samples, heights, canopy=null, size, half, weather, interior, moistureMode='rainfed', soilTexture='loam'}) {
     // Ground temperature at the deep boundary follows the slowly varying climate.
     const deep = new Float32Array(hourCount), averageWindow = 30 * 24;
     let rolling = 0;
@@ -138,42 +242,81 @@
       rolling += weather[i * weatherWidth] - weather[modHour(i - averageWindow) * weatherWidth];
     }
     const geometry = samples.map(sample => {
-      const horizon = obstruction(sample.point, heights, size, half);
-      return {material: sample.material, normal: sample.normal, horizon, skyView: visibleSky(sample.normal, horizon), groundView: (1 - sample.normal[2]) / 2};
+      const horizon = obstruction(sample.point, heights, size, half), trees = canopy ? obstruction(sample.point, canopy, size, half) : new Float32Array(bins);
+      const unobstructedSky = visibleSky(sample.normal, horizon), shelteredSky = visibleSky(sample.normal, horizon.map((s, i) => Math.max(s, trees[i])));
+      return {material: sample.material, normal: sample.normal, horizon, trees, skyView: shelteredSky, openSky: unobstructedSky, groundView: (1 - sample.normal[2]) / 2};
     });
-    return {geometry, weather, deep, interior};
+    const climate = Array.from({length: hourCount}, (_, i) => {const o = i * weatherWidth;return evapClimate(weather[o], weather[o+8], weather[o+1], weather[o+10] > 30000 ? weather[o+10] : 101325);});
+    return {geometry, weather, deep, interior, climate, moistureMode, texture: soilTextures[soilTexture] || soilTextures.loam, waterProfiles: new Map()};
   }
 
-  function solarFlux(geometry, met, offset) {
+  function solarFlux(geometry, met, offset, treeTransmission = .25) {
     const direct = met[offset + 3], diffuse = met[offset + 4], east = met[offset + 5], north = met[offset + 6], z = met[offset + 7];
     const [nx, ny, nz] = geometry.normal;
     const incidence = Math.max(0, nx * east + ny * north + nz * z);
     const horizontal = Math.hypot(east, north), position = azimuth(east, north) * bins / (2 * Math.PI), bin = Math.floor(position), fraction = position - bin;
     const limit = geometry.horizon[bin % bins] * (1 - fraction) + geometry.horizon[(bin + 1) % bins] * fraction;
-    const beam = z > 0 && incidence > 0 && z > limit * horizontal ? direct * incidence : 0;
-    return beam + diffuse * geometry.skyView + .2 * (diffuse + direct * Math.max(0, z)) * geometry.groundView;
+    const treeLimit = geometry.trees[bin % bins] * (1 - fraction) + geometry.trees[(bin + 1) % bins] * fraction;
+    const beam = z > 0 && incidence > 0 && z > limit * horizontal ? direct * incidence * (z > treeLimit * horizontal ? 1 : treeTransmission) : 0;
+    const sky = geometry.skyView + treeTransmission * (geometry.openSky - geometry.skyView);
+    return beam + diffuse * sky + .2 * (diffuse + direct * Math.max(0, z)) * geometry.groundView;
+  }
+
+  function annualWaterProfile(prepared, sample, material) {
+    const {weather, climate, deep, texture, moistureMode} = prepared, hydro = material.hydro;
+    const limits = waterLimits(material, texture), sealed = hydro.type === 'sealed';
+    const state = {water: moistureMode === 'dry' && !sealed ? 0 : limits.capacity, snow: 0};
+    const demand = new Float32Array(hourCount), moisture = new Uint16Array(hourCount + 1), evap = new Uint16Array(hourCount);
+    for (let h=0;h<hourCount;h++) {
+      const o=h*weatherWidth, transmission=deep[h]<5?.50:.25, incident=solarFlux(sample,weather,o,transmission);
+      const longwave = sample.skyView * weather[o+2] + (1-sample.skyView)*sigma*(weather[o]+273.15)**4;
+      const activity = clamp((deep[h]+5)/15,.15,1);
+      demand[h]=evapDemand(material,climate[h],incident,longwave,weather[o+7]>0,activity);
+    }
+    const theta=()=>sealed?texture.wilting+.25*(texture.field-texture.wilting):limits.minimum+state.water/(1000*limits.depth);
+    const totals={rain:0,irrigation:0,evaporation:0,runoff:0,drainage:0,storageChange:0};
+    for(let pass=0;pass<2;pass++) {
+      const initial=state.water+state.snow;
+      if(pass===1)moisture[0]=Math.round(theta()*10000);
+      for(let h=0;h<hourCount;h++) {
+        const o=h*weatherWidth, flux=waterStep(state,hydro,limits,texture,Math.max(0,weather[o+9]),demand[h],weather[o],h%24,moistureMode);
+        if(pass===1) {
+          evap[h]=Math.round(flux.evaporation*10000);moisture[h+1]=Math.round(theta()*10000);
+          totals.rain+=flux.input;totals.irrigation+=flux.irrigation;totals.evaporation+=flux.evaporation;totals.runoff+=flux.runoff;totals.drainage+=flux.drainage;
+        }
+      }
+      if(pass===1)totals.storageChange=state.water+state.snow-initial;
+    }
+    return {moisture,evap,totals,sealed};
   }
 
   function solveBlock(prepared, start) {
     const count = Math.min(blockHours, hourCount - start), {geometry, weather, deep, interior} = prepared;
-    const result = new Float32Array((count + 1) * geometry.length);
+    const result = new Float32Array((count + 1) * geometry.length), moisture = new Float32Array(result.length).fill(NaN), evap = new Float32Array(result.length).fill(NaN);
     for (const [sampleIndex, sample] of geometry.entries()) {
       const mat = materials[sample.material], state = column(mat), initial = modHour(start - warmupHours);
+      let water = prepared.waterProfiles.get(sampleIndex);
+      if(!water && mat.hydro){water=annualWaterProfile(prepared,sample,mat);prepared.waterProfiles.set(sampleIndex,water);}
       initialize(state, weather[initial * weatherWidth], mat.interior ? interior : deep[initial]);
       for (let h = -warmupHours; h < count; h++) {
         const index = modHour(start + h), offset = index * weatherWidth;
         const air = weather[offset], wind = weather[offset + 1], skyFlux = weather[offset + 2];
         const radiant = Math.pow((sample.skyView * skyFlux + (1 - sample.skyView) * sigma * (air + 273.15) ** 4) / sigma, .25) - 273.15;
-        const incident = solarFlux(sample, weather, offset), rear = mat.interior ? interior : deep[index];
-        advance(state, air, wind, radiant, incident, rear);
-        advance(state, air, wind, radiant, incident, rear);
-        if (h >= -1) result[(h + 1) * geometry.length + sampleIndex] = state.skin;
+        const incident = solarFlux(sample, weather, offset, deep[index] < 5 ? .50 : .25), rear = mat.interior ? interior : deep[index];
+        const waterLoss=water?water.evap[index]/10000:0, latent=waterLoss*latentHeat(air)/3600;
+        if(water)updateMoisture(state,(water.moisture[index]+water.moisture[index+1])/20000,prepared.texture);
+        advance(state, air, wind, radiant, incident, rear,latent);
+        advance(state, air, wind, radiant, incident, rear,latent);
+        if (h >= -1) {
+          const slot=(h+1)*geometry.length+sampleIndex;result[slot]=state.skin;
+          if(water){if(!water.sealed)moisture[slot]=water.moisture[index+1]/10000;evap[slot]=waterLoss;}
+        }
       }
     }
-    return {start, count, values: result};
+    return {start, count, values: result, moisture, evap};
   }
 
-  const api = {materials, capacity, column, initialize, advance, prepare, solveBlock, blockHours, hourCount, weatherWidth, sigma};
+  const api = {materials, soilTextures, precipitationFromWeather, capacity, column, initialize, advance, updateMoisture, evapClimate, evapDemand, annualWaterProfile, waterLimits, waterStep, prepare, solveBlock, blockHours, hourCount, weatherWidth, sigma};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else if (typeof document !== 'undefined') scope.FormaThermal296 = api;
   else {
@@ -184,7 +327,7 @@
         if (message.type === 'init') { prepared = prepare(message); scope.postMessage({type: 'ready'}); }
         else if (message.type === 'block' && prepared) {
           const result = solveBlock(prepared, message.start);
-          scope.postMessage({type: 'block', ...result}, [result.values.buffer]);
+          scope.postMessage({type: 'block', ...result}, [result.values.buffer,result.moisture.buffer,result.evap.buffer]);
         }
       } catch (error) { scope.postMessage({type: 'error', message: error.message}); }
     };

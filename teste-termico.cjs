@@ -42,7 +42,7 @@ const size = 100, half = size / 2, heights = new Float32Array(size * size);
 for (let y = 35; y < 65; y++) for (let x = 56; x < 60; x++) heights[y * size + x] = 18;
 for (let h = 0; h < thermal.hourCount; h++) {
   const time = h % 24, altitude = Math.max(0, Math.sin((time - 6) * Math.PI / 12));
-  weather.set([20 + 4 * Math.sin((time - 9) * Math.PI / 12), 2, 350, altitude > 0 ? 700 : 0, 80 * altitude, Math.sqrt(1 - altitude ** 2), 0, altitude], h * thermal.weatherWidth);
+  weather.set([20 + 4 * Math.sin((time - 9) * Math.PI / 12), 2, 350, altitude > 0 ? 700 : 0, 80 * altitude, Math.sqrt(1 - altitude ** 2), 0, altitude, 55, 0, 101325], h * thermal.weatherWidth);
 }
 const samples = [
   {point: [0, 0, .1], normal: [0, 0, 1], material: 'groundAsphalt'},
@@ -59,3 +59,54 @@ const peak = i => Math.max(...first.values.filter((_, n) => n % samples.length =
 assert(peak(1) > peak(0));
 assert(peak(1) > peak(2));
 console.log('Thermal model: equilibrium, energy balance, absorptance, inertia, shade, pavement and weekly continuity passed.');
+
+// Soil water, energy and evapotranspiration: compare identical meteorology and
+// exposure under sequeiro, irrigated and intentionally dry vegetation.
+const humid = thermal.evapClimate(28, 90, 2, 101325), arid = thermal.evapClimate(28, 30, 2, 101325);
+assert(thermal.evapDemand(thermal.materials.groundGreen, arid, 700, 350, true) > thermal.evapDemand(thermal.materials.groundGreen, humid, 700, 350, true));
+const soilColumn = thermal.column(thermal.materials.groundGreen);
+thermal.updateMoisture(soilColumn, .10, thermal.soilTextures.loam);
+const dryC = soilColumn.nodes[0].c, dryR = soilColumn.nodes[0].r;
+thermal.updateMoisture(soilColumn, .29, thermal.soilTextures.loam);
+assert(soilColumn.nodes[0].c > dryC && soilColumn.nodes[0].r < dryR);
+const summer = new Float32Array(thermal.hourCount * thermal.weatherWidth);
+for(let h=0;h<thermal.hourCount;h++){
+  const time=h%24,z=Math.max(0,Math.sin((time-6)*Math.PI/12));
+  summer.set([26,2,350,700*z,100*z,Math.sqrt(1-z*z),0,z,45,h%168===12?10:0,101325],h*thermal.weatherWidth);
+}
+const commonSamples=[{point:[0,0,.1],normal:[0,0,1],material:'groundAsphalt'},{point:[0,0,.1],normal:[0,0,1],material:'groundGreen'}];
+const environment={samples:commonSamples,heights:new Float32Array(size*size),size,half,weather:summer,interior:22};
+const rainfed=thermal.prepare({...environment,moistureMode:'rainfed'}),irrigated=thermal.prepare({...environment,moistureMode:'irrigated'}),dry=thermal.prepare({...environment,moistureMode:'dry'});
+const rainBlock=thermal.solveBlock(rainfed,0),wetBlock=thermal.solveBlock(irrigated,0),dryBlock=thermal.solveBlock(dry,0);
+for(const simulation of [rainfed,irrigated,dry])for(const profile of simulation.waterProfiles.values()){
+  const a=profile.totals;assert(Math.abs(a.rain+a.irrigation-a.evaporation-a.runoff-a.drainage-a.storageChange)<1e-5);
+}
+const noon=12*commonSamples.length+1;
+assert(wetBlock.moisture[noon]>rainBlock.moisture[noon]&&rainBlock.moisture[noon]>dryBlock.moisture[noon]);
+assert(wetBlock.evap[noon]>dryBlock.evap[noon]&&dryBlock.evap[noon]===0);
+assert(wetBlock.values[noon]<dryBlock.values[noon]&&wetBlock.values[noon]<wetBlock.values[noon-1]);
+assert(irrigated.waterProfiles.get(1).totals.irrigation>0);
+assert(Number.isNaN(wetBlock.moisture[noon-1]));
+// The ground below a permeable tree canopy receives less shortwave and has
+// reduced evaporative demand relative to the same exposed ground.
+const treeGrid=new Float32Array(size*size);for(let y=42;y<58;y++)for(let x=42;x<58;x++)treeGrid[y*size+x]=8;
+const tree=thermal.prepare({...environment,canopy:treeGrid,moistureMode:'irrigated'}),treeBlock=thermal.solveBlock(tree,0);
+assert(tree.geometry[1].skyView<irrigated.geometry[1].skyView);
+assert(treeBlock.values[noon]<wetBlock.values[noon]);
+console.log('Hydrothermal model: humidity demand, moisture-dependent properties, annual water balance, rain/irrigation/dry scenarios, wet ground cooling and canopy shade passed.');
+
+// Compact TMY weather files contain only seven fields. When rainfall is
+// absent, preserve discrete wet days from the daily reference climatology.
+const compact = [], dates = [], totals = [];
+for(let ordinal=0;ordinal<365;ordinal++){
+  const date=new Date(Date.UTC(2023,0,1+ordinal)),month=date.getUTCMonth()+1,day=date.getUTCDate();
+  dates.push(date.toISOString().slice(0,10));totals.push(day===5?10:0);
+  for(let h=1;h<=24;h++){const row=[2023,month,day,h,60];row[8]=65;row[13]=200;compact.push(row);}
+}
+const rainfall=thermal.precipitationFromWeather(compact,{time:dates,precipitation_sum:totals});
+assert(Math.abs(rainfall.annual-120)<.001&&rainfall.eraDays===365);
+assert(rainfall.values.filter(v=>v>0).length<100);
+const observed=compact.map(row=>{const r=row.slice();r[33]=0;r[34]=1;return r;});observed[100][33]=12;observed[100][34]=3;
+const measured=thermal.precipitationFromWeather(observed,{time:dates,precipitation_sum:totals});
+assert.equal(measured.annual,12);assert.deepEqual([...measured.values.slice(98,101)],[4,4,4]);
+console.log('Rainfall reconstruction: legacy compact EPW and multi-hour precipitation passed.');
