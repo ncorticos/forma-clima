@@ -40,11 +40,13 @@ jobs:
         if: inputs.global_catalog
         run: |
           python3 -c "import json; assert len(json.load(open('tmyx.json'))) >= .95 * len(json.load(open('stations.json'))), 'Cobertura inferior a 95%. Repetir a execução para completar.'"
+      - name: Verificar balanço térmico
+        run: node teste-termico.cjs
       - name: Preparar site estático
         run: |
           mkdir public
           cp -R modelos public/
-          cp index.html context.js forma-clima.svg inter.woff2 *.epw.gz north.json validacao.html patios.html metodo14.md formas.html metodo15.md tmyx.json README.md metodo13.md *-LICENSE.txt normas.md *.csv public/
+          cp index.html context.js thermal.js forma-clima.svg inter.woff2 *.epw.gz north.json validacao.html patios.html metodo14.md formas.html metodo15.md tmyx.json README.md metodo13.md *-LICENSE.txt normas.md *.csv public/
           python3 - <<'PY'
           import json, pathlib, shutil
           pathlib.Path('public/epw').mkdir()
