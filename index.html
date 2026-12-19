@@ -779,7 +779,8 @@ onmessage=async({data})=>{
 }
 </script>
 <script src="context.js?v=2.8.7"></script>
-<script src="thermal.js?v=2.9.7"></script>
+<script src="thermal.js?v=2.9.8"></script>
+<script src="vegetation.js?v=2.9.8d"></script>
 <script>
 const rad=Math.PI/180,fmt=x=>x.toFixed(2),days=[31,28,31,30,31,30,31,31,30,31,30,31]
 let latitude=38.72,longitude=-9.14,token=0,hours=[],mode='Geometria',optionsList=[],city='Lisboa'
@@ -3357,15 +3358,15 @@ function startThermalSimulation296(sim){
  if(surfaceThermal295.sim!==sim)return
  const weather=thermalAnnualWeather296();if(!weather){thermalStatus296('São necessárias 8760 horas meteorológicas válidas.');return}
  sim.scene=thermalScene296(sim.x,sim.radius,sim.center);updateThermalControls296(sim.x,sim.scene)
- const input={type:'init',samples:sim.scene.samples,heights:sim.scene.heights,canopy:sim.scene.canopy,size:sizeGrid,half:gridHalf,weather,interior:thermalSettings296.interior,moistureMode:thermalSettings296.water,soilTexture:thermalSettings296.soil}
+ const crowns=Veg27.thermalList(),input={type:'init',samples:sim.scene.samples,heights:sim.scene.heights,canopy:crowns.length?null:sim.scene.canopy,crowns,size:sizeGrid,half:gridHalf,weather,interior:thermalSettings296.interior,moistureMode:thermalSettings296.water,soilTexture:thermalSettings296.soil}
  function fallback(){if(surfaceThermal295.sim!==sim)return;sim.worker?.terminate();sim.worker=null;setTimeout(()=>{if(surfaceThermal295.sim===sim){try{sim.prepared=FormaThermal296.prepare(input);receiveThermal296(sim,{type:'ready'})}catch(error){receiveThermal296(sim,{type:'error',message:error.message})}}},0)}
- try{sim.worker=new Worker('thermal.js?v=2.9.7');sim.worker.onmessage=event=>receiveThermal296(sim,event.data);sim.worker.onerror=fallback;sim.worker.postMessage(input)}catch{fallback()}
+ try{sim.worker=new Worker('thermal.js?v=2.9.8');sim.worker.onmessage=event=>receiveThermal296(sim,event.data);sim.worker.onerror=fallback;sim.worker.postMessage(input)}catch{fallback()}
 }
 function updateTemperature295(state,force=false){
  if(!state||!surfaceThermal295.enabled||activeDesk!==3||!mapOK||!map3.getSource('surfaceThermal295'))return
  const x=currentForm(),radius=+radius11.value,center=bldOff27.slice(),met=thermalWeather295(state)
  if(!met){hideThermal295();return}
- const geometryKey=[solar283.geometry,terrainKey,x.id,x.angle,x.L,x.W,x.Z,x.floors,reversed,center.join(','),radius,thermalSettings296.wall,thermalSettings296.roof,thermalSettings296.ground,thermalSettings296.interior,thermalSettings296.soil,thermalSettings296.water].join('|')
+ const geometryKey=[solar283.geometry,terrainKey,x.id,x.angle,x.L,x.W,x.Z,x.floors,reversed,center.join(','),radius,thermalSettings296.wall,thermalSettings296.roof,thermalSettings296.ground,thermalSettings296.interior,thermalSettings296.soil,thermalSettings296.water,Veg27.version].join('|')
  const key=[state.day.month,state.day.day,Math.floor(state.minute/10),geometryKey].join('|'),start=Math.floor(met.index/FormaThermal296.blockHours)*FormaThermal296.blockHours
  let sim=surfaceThermal295.sim
  thermalControls296.hidden=false
@@ -4465,6 +4466,7 @@ function collectUrbanShadow284(){
   add(f.geometry.coordinates.map(r=>r.map(p=>realLocal284(p,origin))),f.properties.base||0,f.properties.height,'')
  }
  if(!data.length)for(const p of solar283.prisms)add(p.rings.map(r=>r.map(([x,y])=>realLocal284(geo11(x,y),origin))),p.base,p.height,'')
+ for(const t of Veg27.shadowVolumes())add([t.ring.map(([x,y])=>realLocal284(geo11(x,y),origin))],t.base,t.height,'')
  return {origin,area,prisms,context,estimated}
 }
 function makeUrbanShadowMesh284(model,ground=true){
@@ -5353,7 +5355,7 @@ function roofSurfaceInfo290(x,inputs,preview=false){
  function triangles(p){return p.slice(1,-1).map((v,i)=>[p[0],v,p[i+2]])}
  const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
  const all=planes.flatMap((p,index)=>triangles(p.points).map(([v,b,c])=>({index,v,e1:sub(b,v),e2:sub(c,v)})))
- const c=Math.cos(a),s=Math.sin(a),rays=inputs.rays.map(([e,n,z,flux])=>[e*c-n*s,-e*s-n*c,z,flux,rayBin(e,n),z/Math.max(1e-8,Math.hypot(e,n))])
+ const c=Math.cos(a),s=Math.sin(a),rays=inputs.rays.map(([e,n,z,flux])=>[e*c-n*s,-e*s-n*c,z,flux,rayBin(e,n),z/Math.max(1e-8,Math.hypot(e,n)),[e,-n,z]]),leaf=Veg27.leafShare(+period.value)
  function occludes(origin,dx,dy,dz,triangle){
   const {v:[ax,ay,az],e1:[x1,y1,z1],e2:[x2,y2,z2]}=triangle
   const hx=dy*z2-dz*y2,hy=dz*x2-dx*z2,hz=dx*y2-dy*x2,det=x1*hx+y1*hy+z1*hz
@@ -5377,11 +5379,12 @@ function roofSurfaceInfo290(x,inputs,preview=false){
   for(const {p,area:weight} of samples){
    const barriers=horizon11(meshPoint(x,p[0],p[1]),[p[2]],preview)?.[0]
    let value=inputs.skyDiffuse*(1+nz)/2+inputs.groundReflected*(1-nz)/2
-   for(const [u,v,z,flux,bin,tangent] of rays){
+   const here=meshPoint(x,p[0],p[1]),world=[here[0]+bldOff27[0],here[1]+bldOff27[1],p[2]+.1]
+   for(const [u,v,z,flux,bin,tangent,toSun] of rays){
     const incidence=u*nu+v*nv+z*nz
     if(incidence<=0||barriers&&barriers[bin]>=tangent)continue
     if(blockers.some(q=>occludes(p,u,v,z,q)))continue
-    value+=flux*incidence
+    value+=flux*incidence*Veg27.transmission(world,toSun,leaf)
    }
    energy+=value*weight;surfaceArea+=weight
   }
@@ -6592,7 +6595,7 @@ function overlaps11(p,rings){
 function horizon11(point,zs,preview=false){
  if(!hood?.length)return null
  const out=zs.map(()=>new Float32Array(180))
- const X=point[0]+gridHalf,Y=point[1]+gridHalf
+ const X=point[0]+bldOff27[0]+gridHalf,Y=point[1]+bldOff27[1]+gridHalf
  for(let k=0;k<180;k++){
  const [dx,dy]=dirTable[k]
  let highest=0
@@ -6910,8 +6913,9 @@ function facadeMesh(x,dirs,rays,diffuse,preview=false){
  const weight=[0,0,0,0],total=[0,0,0,0],patches={}
  const blocks=cells.map(({i,j})=>[i*dx,j*dy,(i+1)*dx,(j+1)*dy])
  const a=(x.angle-90+(reversed?180:0))*rad
- let base=0,received=0;const sunLocal=rays.map(([e,n,z,b])=>[e*Math.cos(a)-n*Math.sin(a),-e*Math.sin(a)-n*Math.cos(a),z,b,rayBin(e,n),z/Math.max(.00001,Math.hypot(e,n))])
- const byFace=dirs.map((_,k)=>sunLocal.map(([u,v,z,b,bin,tan])=>[u,v,z,b*[-v,u,v,-u][k],bin,tan]).filter(r=>r[3]>0))
+ let base=0,received=0;const sunLocal=rays.map(([e,n,z,b])=>[e*Math.cos(a)-n*Math.sin(a),-e*Math.sin(a)-n*Math.cos(a),z,b,rayBin(e,n),z/Math.max(.00001,Math.hypot(e,n)),[e,-n,z]])
+ const leaf=Veg27.leafShare(+period.value)
+ const byFace=dirs.map((_,k)=>sunLocal.map(([u,v,z,b,bin,tan,toSun])=>[u,v,z,b*[-v,u,v,-u][k],bin,tan,toSun]).filter(r=>r[3]>0))
  for(const {i,j,edges} of cells)edges.forEach((show,k)=>{
  if(!show)return
  const spans=patches[[i,j,k]]=[]
@@ -6921,7 +6925,8 @@ function facadeMesh(x,dirs,rays,diffuse,preview=false){
  const floors=Array(nf).fill(diffuse)
  const barriers=horizon11(meshPoint(x,u-x.L/2,v-x.W/2),floors.map((_,m)=>(m+.5)*x.Z/nf),preview)
  base+=length*diffuse*nf
- for(const [sx,sy,sz,flux,bin,tan] of byFace[k]){
+ const here=meshPoint(x,u-x.L/2,v-x.W/2)
+ for(const [sx,sy,sz,flux,bin,tan,toSun] of byFace[k]){
  let near=Infinity
  for(const [x0,y0,x1,y1] of blocks){
  const A=(x0-u)/(sx||1e-14),B=(x1-u)/(sx||1e-14),C=(y0-v)/(sy||1e-14),D=(y1-v)/(sy||1e-14)
@@ -6929,7 +6934,7 @@ function facadeMesh(x,dirs,rays,diffuse,preview=false){
  if(entry>1e-7&&entry<Math.min(Math.max(A,B),Math.max(C,D)))near=Math.min(near,entry)
  }
  const shade=x.Z-near*sz
- for(let m=0;m<nf;m++)if((m+.5)*x.Z/nf>=shade){base+=length*flux;if(!barriers||barriers[m][bin]<tan)floors[m]+=flux}
+ for(let m=0;m<nf;m++)if((m+.5)*x.Z/nf>=shade){base+=length*flux;if(!barriers||barriers[m][bin]<tan)floors[m]+=flux*Veg27.transmission([here[0]+bldOff27[0],here[1]+bldOff27[1],(m+.5)*x.Z/nf],toSun,leaf)}
  }
  spans.push(floors)
  total[k]+=length*floors.reduce((a,b)=>a+b,0);weight[k]+=length*nf

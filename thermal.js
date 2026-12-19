@@ -232,7 +232,7 @@
    return {values,source:eraDays?(epwHours?'EPW + ERA5 diário de referência':'ERA5 diário de referência · repartição horária'):epwHours?'Precipitação horária EPW / ERA5':'Precipitação indisponível · cenário sem aporte',epwHours,eraDays,unknownDays,annual:values.reduce((sum,v)=>sum+v,0)}
   }
 
-  function prepare({samples, heights, canopy=null, size, half, weather, interior, moistureMode='rainfed', soilTexture='loam'}) {
+  function prepare({samples, heights, canopy=null, crowns=null, size, half, weather, interior, moistureMode='rainfed', soilTexture='loam'}) {
     // Ground temperature at the deep boundary follows the slowly varying climate.
     const deep = new Float32Array(hourCount), averageWindow = 30 * 24;
     let rolling = 0;
@@ -244,20 +244,59 @@
     const geometry = samples.map(sample => {
       const horizon = obstruction(sample.point, heights, size, half), trees = canopy ? obstruction(sample.point, canopy, size, half) : new Float32Array(bins);
       const unobstructedSky = visibleSky(sample.normal, horizon), shelteredSky = visibleSky(sample.normal, horizon.map((s, i) => Math.max(s, trees[i])));
-      return {material: sample.material, normal: sample.normal, horizon, trees, skyView: shelteredSky, openSky: unobstructedSky, groundView: (1 - sample.normal[2]) / 2};
+      const crown = crowns && crowns.length ? crownTable(sample, crowns) : null;
+      return {material: sample.material, normal: sample.normal, horizon, trees, crown, skyView: crown ? unobstructedSky * crown.sky : shelteredSky, openSky: unobstructedSky, groundView: (1 - sample.normal[2]) / 2};
     });
     const climate = Array.from({length: hourCount}, (_, i) => {const o = i * weatherWidth;return evapClimate(weather[o], weather[o+8], weather[o+1], weather[o+10] > 30000 ? weather[o+10] : 101325);});
     return {geometry, weather, deep, interior, climate, moistureMode, texture: soilTextures[soilTexture] || soilTextures.loam, waterProfiles: new Map()};
   }
 
-  function solarFlux(geometry, met, offset, treeTransmission = .25) {
+  // Transmissão das copas por célula de céu (72 azimutes x 18 alturas), com folha e sem folha.
+  const AZ = 72, EL = 18, STEP = Math.PI / 36;
+  function crownTable(sample, crowns) {
+    const [px, py, pz] = sample.point, leafy = new Float32Array(AZ * EL).fill(1), bare = new Float32Array(AZ * EL).fill(1);
+    let hit = false;
+    for (const t of crowns) {
+      const x = t.x - px, south = t.y - py, dist = Math.hypot(x, south), cz = (t.tr + t.h) / 2, rz = (t.h - t.tr) / 2;
+      if (dist > 70 || t.h <= pz) continue;
+      const inside = dist <= t.r, centre = Math.atan2(x, -south), half = inside ? Math.PI : Math.asin(t.r / dist);
+      const low = Math.max(0, Math.floor(Math.atan2(cz - rz - pz, dist + t.r) / STEP));
+      const high = Math.min(EL - 1, Math.floor((inside ? Math.PI / 2 : Math.atan2(cz + rz - pz, dist - t.r)) / STEP));
+      const first = Math.floor((centre - half) / STEP), last = Math.min(Math.floor((centre + half) / STEP), first + AZ - 1);
+      for (let a = first; a <= last; a++) for (let e = low; e <= high; e++) {
+        const az = (a + .5) * STEP, el = (e + .5) * STEP;
+        const dx = Math.cos(el) * Math.sin(az) / t.r, dy = -Math.cos(el) * Math.cos(az) / t.r, dz = Math.sin(el) / rz;
+        const ox = -x / t.r, oy = -south / t.r, oz = (pz - cz) / rz;
+        const A = dx*dx + dy*dy + dz*dz, B = ox*dx + oy*dy + oz*dz, C = ox*ox + oy*oy + oz*oz - 1, disc = B*B - A*C;
+        if (disc <= 0 || (-B + Math.sqrt(disc)) <= 0) continue;
+        const i = e * AZ + ((a % AZ) + AZ) % AZ;
+        leafy[i] *= 1 - t.d; bare[i] *= 1 - t.d * t.w; hit = true;
+      }
+    }
+    if (!hit) return null;
+    let sum = 0, total = 0;
+    const [nx, ny, nz] = sample.normal;
+    for (let e = 0; e < EL; e++) for (let a = 0; a < AZ; a++) {
+      const az = (a + .5) * STEP, el = (e + .5) * STEP;
+      const w = Math.max(0, nx * Math.cos(el) * Math.sin(az) + ny * Math.cos(el) * Math.cos(az) + nz * Math.sin(el)) * Math.cos(el);
+      total += w; sum += w * leafy[e * AZ + a];
+    }
+    return {leafy, bare, sky: total ? sum / total : 1};
+  }
+  const crownThrough = (crown, east, north, z, leaf) => {
+    const a = Math.floor(((Math.atan2(east, north) + 2 * Math.PI) % (2 * Math.PI)) / STEP) % AZ;
+    const e = Math.min(EL - 1, Math.max(0, Math.floor(Math.asin(Math.min(1, z)) / STEP)));
+    return (leaf ? crown.leafy : crown.bare)[e * AZ + a];
+  };
+
+  function solarFlux(geometry, met, offset, treeTransmission = .25, leaf = true) {
     const direct = met[offset + 3], diffuse = met[offset + 4], east = met[offset + 5], north = met[offset + 6], z = met[offset + 7];
     const [nx, ny, nz] = geometry.normal;
     const incidence = Math.max(0, nx * east + ny * north + nz * z);
     const horizontal = Math.hypot(east, north), position = azimuth(east, north) * bins / (2 * Math.PI), bin = Math.floor(position), fraction = position - bin;
     const limit = geometry.horizon[bin % bins] * (1 - fraction) + geometry.horizon[(bin + 1) % bins] * fraction;
     const treeLimit = geometry.trees[bin % bins] * (1 - fraction) + geometry.trees[(bin + 1) % bins] * fraction;
-    const beam = z > 0 && incidence > 0 && z > limit * horizontal ? direct * incidence * (z > treeLimit * horizontal ? 1 : treeTransmission) : 0;
+    const beam = z > 0 && incidence > 0 && z > limit * horizontal ? direct * incidence * (z > treeLimit * horizontal ? 1 : treeTransmission) * (geometry.crown ? crownThrough(geometry.crown, east, north, z, leaf) : 1) : 0;
     const sky = geometry.skyView + treeTransmission * (geometry.openSky - geometry.skyView);
     return beam + diffuse * sky + .2 * (diffuse + direct * Math.max(0, z)) * geometry.groundView;
   }
@@ -268,7 +307,7 @@
     const state = {water: moistureMode === 'dry' && !sealed ? 0 : limits.capacity, snow: 0};
     const demand = new Float32Array(hourCount), moisture = new Uint16Array(hourCount + 1), evap = new Uint16Array(hourCount);
     for (let h=0;h<hourCount;h++) {
-      const o=h*weatherWidth, transmission=deep[h]<5?.50:.25, incident=solarFlux(sample,weather,o,transmission);
+      const o=h*weatherWidth, transmission=deep[h]<5?.50:.25, incident=solarFlux(sample,weather,o,transmission,h>=2160&&h<8016);
       const longwave = sample.skyView * weather[o+2] + (1-sample.skyView)*sigma*(weather[o]+273.15)**4;
       const activity = clamp((deep[h]+5)/15,.15,1);
       demand[h]=evapDemand(material,climate[h],incident,longwave,weather[o+7]>0,activity);
@@ -302,7 +341,7 @@
         const index = modHour(start + h), offset = index * weatherWidth;
         const air = weather[offset], wind = weather[offset + 1], skyFlux = weather[offset + 2];
         const radiant = Math.pow((sample.skyView * skyFlux + (1 - sample.skyView) * sigma * (air + 273.15) ** 4) / sigma, .25) - 273.15;
-        const incident = solarFlux(sample, weather, offset, deep[index] < 5 ? .50 : .25), rear = mat.interior ? interior : deep[index];
+        const incident = solarFlux(sample, weather, offset, deep[index] < 5 ? .50 : .25, index >= 2160 && index < 8016), rear = mat.interior ? interior : deep[index];
         const waterLoss=water?water.evap[index]/10000:0, latent=waterLoss*latentHeat(air)/3600;
         if(water)updateMoisture(state,(water.moisture[index]+water.moisture[index+1])/20000,prepared.texture);
         advance(state, air, wind, radiant, incident, rear,latent);

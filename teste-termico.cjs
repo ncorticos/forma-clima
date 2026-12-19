@@ -110,3 +110,18 @@ const observed=compact.map(row=>{const r=row.slice();r[33]=0;r[34]=1;return r;})
 const measured=thermal.precipitationFromWeather(observed,{time:dates,precipitation_sum:totals});
 assert.equal(measured.annual,12);assert.deepEqual([...measured.values.slice(98,101)],[4,4,4]);
 console.log('Rainfall reconstruction: legacy compact EPW and multi-hour precipitation passed.');
+
+// Copas individuais: sombra de uma árvore a sul reduz a irradiação e a temperatura no solo.
+{
+  const T = require('./thermal.js'), assert = require('assert');
+  const hours = T.hourCount, width = T.weatherWidth, weather = new Float32Array(hours * width);
+  for (let h = 0; h < hours; h++) weather.set([20, 2, 330, 700, 100, 0, -.5, .866, 50, 0, 101325], h * width);
+  const run = (crowns) => {
+    const p = T.prepare({samples: [{point: [0, 0, .05], normal: [0, 0, 1], material: 'groundAsphalt'}], heights: new Float32Array(100 * 100), size: 100, half: 50, weather, interior: 22, crowns});
+    return T.solveBlock(p, 4320).values[12];
+  };
+  const open = run([]), shaded = run([{x: 0, y: 4, h: 10, tr: 2, r: 4, d: .8, w: 1}]), north = run([{x: 0, y: -20, h: 6, tr: 2, r: 2, d: .8, w: 1}]);
+  assert(shaded < open - 5, 'árvore a sul arrefece o solo: ' + open + ' / ' + shaded);
+  assert(Math.abs(north - open) < 1, 'árvore a norte quase sem efeito');
+  console.log('Copas: sol ' + open.toFixed(1) + ' °C · sombra ' + shaded.toFixed(1) + ' °C.');
+}
