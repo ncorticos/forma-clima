@@ -44,6 +44,7 @@ jobs:
         run: |
           node teste-termico.cjs
           node teste-ambiente.cjs
+          node teste-vaos.cjs
           test -f ambiente.js
       - name: Preparar site estático
         run: |
