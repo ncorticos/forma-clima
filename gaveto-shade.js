@@ -1,0 +1,154 @@
+/* Self-shading by the actual opaque projecting meshes of the Blender model.
+ * All geometry is in the local metre-based u,v,z reference frame. */
+(function(root){
+  'use strict';
+  const EPS=1e-8;
+  function cross(a,b,p){return (b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);}
+  function area(ring){return Math.abs(ring.reduce((sum,p,i)=>{const q=ring[(i+1)%ring.length];return sum+p[0]*q[1]-q[0]*p[1];},0))/2;}
+  function clip(points,distance){
+    const result=[];if(!points.length)return result;
+    let a=points.at(-1),da=distance(a);
+    for(const b of points){const db=distance(b);if((da>=-EPS)!==(db>=-EPS)){const f=da/(da-db);result.push(a.map((x,k)=>x+f*(b[k]-x)));}if(db>=-EPS)result.push(b);a=b;da=db;}
+    return result;
+  }
+  function hull(points){
+    const sorted=points.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    function half(list){const out=[];for(const p of list){while(out.length>=2&&cross(out.at(-2),out.at(-1),p)<=EPS)out.pop();out.push(p);}return out.slice(0,-1);}
+    return half(sorted).concat(half(sorted.reverse()));
+  }
+  function subtractPolygon(polygon,mask){
+    let inside=polygon;const outside=[];
+    for(let i=0;i<mask.length&&inside.length>=3;i++){
+      const a=mask[i],b=mask[(i+1)%mask.length];
+      const piece=clip(inside,p=>-cross(a,b,p));if(piece.length>=3&&area(piece)>EPS)outside.push(piece);
+      inside=clip(inside,p=>cross(a,b,p));
+    }
+    return outside;
+  }
+  function bounds(points){return [Math.min(...points.map(p=>p[0])),Math.min(...points.map(p=>p[1])),Math.max(...points.map(p=>p[0])),Math.max(...points.map(p=>p[1]))];}
+  function overlaps(a,b){return a[0]<b[2]-EPS&&a[2]>b[0]+EPS&&a[1]<b[3]-EPS&&a[3]>b[1]+EPS;}
+  function prepare(parts){
+    return parts.map(part=>{
+      const unique=new Set(),edges=[];
+      for(const face of part.faces)for(let i=0;i<face.length;i++){
+        const a=face[i],b=face[(i+1)%face.length],key=a<b?`${a},${b}`:`${b},${a}`;
+        if(!unique.has(key)){unique.add(key);edges.push([a,b]);}
+      }
+      return {...part,edges};
+    });
+  }
+  function candidates(parts,edge){
+    const n=edge.inward||[-edge.dv/edge.length,edge.du/edge.length];
+    return parts.filter(({bounds:b})=>{
+      const u=n[0]>0?b[0]:b[3],v=n[1]>0?b[1]:b[4];
+      return n[0]*(u-edge.A[0])+n[1]*(v-edge.A[1])<-EPS;
+    });
+  }
+  function merge(intervals){
+    intervals.sort((a,b)=>a[0]-b[0]);const result=[];
+    for(const interval of intervals){const last=result.at(-1);if(last&&interval[0]<=last[1]+EPS)last[1]=Math.max(last[1],interval[1]);else result.push(interval.slice());}
+    return result;
+  }
+  function subtractIntervals(intervals,blocked){
+    if(!blocked.length)return intervals;
+    const result=[];
+    for(const [lo,hi] of intervals){let left=lo;for(const [a,b] of blocked){if(b<=left+EPS)continue;if(a>=hi-EPS)break;if(a>left+EPS)result.push([left,Math.min(a,hi)]);left=Math.max(left,b);if(left>=hi)break;}if(left<hi-EPS)result.push([left,hi]);}
+    return result;
+  }
+  function rayBox(bounds,origin,sx,sy,minimum){
+    let enter=minimum,exit=Infinity;
+    for(let k=0;k<2;k++){
+      const d=k===0?sx:sy;if(Math.abs(d)<EPS){if(origin[k]<bounds[k]-EPS||origin[k]>bounds[k+3]+EPS)return null;continue;}
+      const a=(bounds[k]-origin[k])/d,b=(bounds[k+3]-origin[k])/d;
+      enter=Math.max(enter,Math.min(a,b));exit=Math.min(exit,Math.max(a,b));if(exit<enter-EPS)return null;
+    }
+    return [enter,exit];
+  }
+  // Intersect each opaque convex mesh with the vertical plane of a ray. The
+  // extremal angles of the resulting cross-section describe its whole shadow.
+  function blockedIntervals(parts,origin,sx,sy,first=0,lo=-Infinity,hi=Infinity){
+    const minimum=Math.max(first+1e-6,1e-6),result=[];
+    for(const part of parts){
+      const b=part.bounds,span=rayBox(b,origin,sx,sy,minimum);if(!span)continue;
+      const [near,far]=span,dz0=b[2]-origin[2],dz1=b[5]-origin[2];
+      const boundLo=dz0/(dz0<0?near:far),boundHi=dz1/(dz1>0?near:far);
+      if(boundHi<lo-EPS||boundLo>hi+EPS)continue;
+      const distances=part.vertices.map(p=>(p[0]-origin[0])*sy-(p[1]-origin[1])*sx),points=[];
+      for(const [i,j] of part.edges){
+        const a=part.vertices[i],b=part.vertices[j],da=distances[i],db=distances[j];
+        if(Math.abs(da)<EPS)points.push([(a[0]-origin[0])*sx+(a[1]-origin[1])*sy,a[2]-origin[2]]);
+        if(Math.abs(db)<EPS)points.push([(b[0]-origin[0])*sx+(b[1]-origin[1])*sy,b[2]-origin[2]]);
+        if(da*db<-EPS*EPS){const f=da/(da-db),u=a[0]+f*(b[0]-a[0]),v=a[1]+f*(b[1]-a[1]);points.push([(u-origin[0])*sx+(v-origin[1])*sy,a[2]+f*(b[2]-a[2])-origin[2]]);}
+      }
+      if(!points.length)continue;
+      // A section crossing the aperture plane needs clipping there; all other
+      // sections can be evaluated directly at their vertices.
+      let solid=points;
+      if(points.some(p=>p[0]<minimum)){
+        const all=hull(points);
+        if(all.length>=3)solid=clip(all,p=>p[0]-minimum);
+        else{
+          const sorted=points.slice().sort((a,b)=>a[0]-b[0]),a=sorted[0],b=sorted.at(-1);
+          solid=b[0]<minimum?[]:a[0]>=minimum?[a,b]:[[minimum,a[1]+(b[1]-a[1])*(minimum-a[0])/(b[0]-a[0])],b];
+        }
+      }
+      let low=Infinity,high=-Infinity;
+      for(const [t,z] of solid){if(t<minimum-EPS)continue;const slope=z/Math.max(t,minimum);low=Math.min(low,slope);high=Math.max(high,slope);}
+      low=Math.max(lo,low);high=Math.min(hi,high);if(high>low+EPS)result.push([low,high]);
+    }
+    return merge(result);
+  }
+  // Exact parallel projection of each convex solid onto a pane. Projecting the
+  // clipped vertices and taking their convex hull preserves beveled edges and
+  // the inclined roof planes while avoiding redundant face projections.
+  function shadowPolygons(parts,edge,window,vector){
+    const inward=edge.inward||[-edge.dv/edge.length,edge.du/edge.length],den=inward[0]*vector[0]+inward[1]*vector[1];
+    if(den>=-EPS)return [];
+    const maskBounds=[window.t,window.bottom,window.r,window.top],result=[];
+    function distance(p){return inward[0]*(p[0]-edge.A[0])+inward[1]*(p[1]-edge.A[1]);}
+    function project(p){const t=distance(p)/den,u=p[0]-t*vector[0],v=p[1]-t*vector[1];return [((u-edge.A[0])*edge.du+(v-edge.A[1])*edge.dv)/(edge.length*edge.length),p[2]-t*vector[2]];}
+    for(const part of parts){
+      const b=part.bounds,box=[];
+      for(const u of [b[0],b[3]])for(const v of [b[1],b[4]])for(const z of [b[2],b[5]])box.push(project([u,v,z]));
+      if(!overlaps(bounds(box),maskBounds))continue;
+      const d=part.vertices.map(distance),points=[];
+      if(d.every(v=>v>=-EPS))continue;
+      for(let i=0;i<d.length;i++)if(d[i]<=EPS)points.push(project(part.vertices[i]));
+      for(const [i,j] of part.edges)if(d[i]*d[j]<-EPS*EPS){const t=d[i]/(d[i]-d[j]),a=part.vertices[i],b=part.vertices[j];points.push(project(a.map((p,k)=>p+t*(b[k]-p))));}
+      const polygon=hull(points);if(polygon.length>=3&&area(polygon)>EPS&&overlaps(bounds(polygon),maskBounds))result.push({polygon,bounds:bounds(polygon)});
+    }
+    return result;
+  }
+  function pane(points){const b=bounds(points);return {points,t:b[0],bottom:b[1],r:b[2],top:b[3]};}
+  function sunlitPanes(parts,edge,window,vector){
+    const masks=shadowPolygons(parts,edge,window,vector);if(!masks.length)return window.panes;
+    let pieces=window.panes.map(p=>p.points);
+    for(const mask of masks)pieces=pieces.flatMap(points=>overlaps(bounds(points),mask.bounds)?subtractPolygon(points,mask.polygon):[points]);
+    return pieces.filter(p=>area(p)>EPS).map(pane);
+  }
+  function centroid(points){
+    let s=0,x=0,y=0;
+    for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length],q=a[0]*b[1]-b[0]*a[1];s+=q;x+=(a[0]+b[0])*q;y+=(a[1]+b[1])*q;}
+    return Math.abs(s)>EPS?[x/(3*s),y/(3*s)]:points[0];
+  }
+  // Integrate the exact clear polygon's area in each quadrature cell. This
+  // samples the full glazing rather than applying a centre-point shade factor.
+  function samples(window,edge,n=4){
+    const list=[];
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+      const t0=window.t+(window.r-window.t)*i/n,t1=window.t+(window.r-window.t)*(i+1)/n,z0=window.bottom+(window.top-window.bottom)*j/n,z1=window.bottom+(window.top-window.bottom)*(j+1)/n;
+      let total=0,t=0,z=0;
+      for(const p of window.panes){
+        if(p.r<=t0||p.t>=t1||p.top<=z0||p.bottom>=z1)continue;
+        let polygon=p.points;for(const test of [q=>q[0]-t0,q=>t1-q[0],q=>q[1]-z0,q=>z1-q[1]])polygon=clip(polygon,test);
+        if(polygon.length<3)continue;const weight=area(polygon);if(weight<=EPS)continue;const center=centroid(polygon);total+=weight;t+=center[0]*weight;z+=center[1]*weight;
+      }
+      if(total>EPS)list.push({t:t/total,z:z/total,area:total*edge.length});
+    }
+    const measured=list.reduce((sum,p)=>sum+p.area,0);if(measured>0)for(const p of list)p.area*=window.clearArea/measured;
+    return list;
+  }
+  const api={prepare,candidates,blockedIntervals,subtractIntervals,sunlitPanes,samples,area};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  else root.GavetoShade=api;
+})(typeof window!=='undefined'?window:globalThis);

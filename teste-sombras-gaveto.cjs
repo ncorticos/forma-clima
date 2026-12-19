@@ -1,0 +1,67 @@
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const Shade=require('./gaveto-shade.js');
+const context={window:{}};
+for(const f of ['pombalino-gaveto-vaos.js','pombalino-gaveto-sombras.js'])vm.runInNewContext(fs.readFileSync(path.join(__dirname,'modelos',f),'utf8'),context);
+const openings=context.window.GavetoOpenings,geometry=context.window.GavetoShadingGeometry;
+assert.equal(geometry.sourceSha256,openings.sourceSha256);
+assert.ok(geometry.parts.some(p=>p.kind==='sacada')&&geometry.parts.some(p=>p.kind==='beiral / cornija')&&geometry.parts.some(p=>p.kind==='beiral de trapeira'));
+const parts=Shade.prepare(geometry.parts);
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),sub=(a,b)=>a.map((v,i)=>v-b[i]);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+// Independent 3-D Möller–Trumbore ray/triangle intersection.
+function intersects(origin,direction,triangle){
+  const [a,b,c]=triangle,e1=sub(b,a),e2=sub(c,a),h=cross(direction,e2),det=dot(e1,h);
+  if(Math.abs(det)<1e-10)return false;
+  const inv=1/det,t=sub(origin,a),u=inv*dot(t,h);if(u<0||u>1)return false;
+  const q=cross(t,e1),v=inv*dot(direction,q);if(v<0||u+v>1)return false;
+  return inv*dot(e2,q)>1e-6;
+}
+const triangles=parts.map(part=>({part,triangles:part.faces.flatMap(face=>face.slice(1,-1).map((v,i)=>[part.vertices[face[0]],part.vertices[v],part.vertices[face[i+2]]]))}));
+function contains(p,ring){return ring.every((a,i)=>{const b=ring[(i+1)%ring.length];return (b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])>=-1e-8;});}
+let checked=0,shaded=0;
+for(const opening of openings.openings){
+  const edge=opening.face===0?{A:[-7.8,opening.plane],du:15.6,dv:0,length:15.6,inward:[0,1]}:{A:[opening.plane,-6.35],du:0,dv:12.7,length:12.7,inward:[-1,0]};
+  const offset=opening.face===0?edge.A[0]:edge.A[1],scale=edge.length;
+  const points=opening.outline.map(([s,z])=>[(s-offset)/scale,z]);
+  const pBounds=ring=>({points:ring,t:Math.min(...ring.map(p=>p[0])),r:Math.max(...ring.map(p=>p[0])),bottom:Math.min(...ring.map(p=>p[1])),top:Math.max(...ring.map(p=>p[1]))});
+  const w={...pBounds(points),panes:opening.panes.map(r=>pBounds(r.map(([s,z])=>[(s-offset)/scale,z]))),clearArea:opening.clearArea};
+  const selected=Shade.candidates(parts,edge),ids=new Set(selected.map(p=>p.id)),independent=triangles.filter(t=>ids.has(t.part.id));
+  const samples=Shade.samples(w,edge,3);assert.ok(Math.abs(samples.reduce((a,p)=>a+p.area,0)-w.clearArea)<1e-7);
+  for(const angle of [-.61,.12,.53])for(const altitude of [.25,.72,1.22]){
+    const outward=edge.inward.map(v=>-v),sx=outward[0]*Math.cos(angle)-outward[1]*Math.sin(angle),sy=outward[0]*Math.sin(angle)+outward[1]*Math.cos(angle),slope=Math.tan(altitude),dir=[sx,sy,slope];
+    const lit=Shade.sunlitPanes(selected,edge,w,dir),litArea=lit.reduce((sum,p)=>sum+Shade.area(p.points)*edge.length,0);
+    assert.ok(litArea<=w.clearArea+1e-4&&litArea>=0);
+    // Use centers of individual convex clear panes, which cannot fall inside a mullion.
+    for(const pane of w.panes.filter((_,i)=>i%Math.max(1,Math.floor(w.panes.length/4))===0)){
+      const p=pane.points.reduce((sum,q)=>[sum[0]+q[0]/pane.points.length,sum[1]+q[1]/pane.points.length],[0,0]);
+      const origin=[edge.A[0]+edge.du*p[0],edge.A[1]+edge.dv*p[0],p[1]];
+      const hit=independent.some(o=>o.triangles.some(t=>intersects(origin,dir,t)));
+      const intervals=Shade.blockedIntervals(selected,origin,sx,sy,0,slope-.00001,slope+.00001),blocked=intervals.some(([lo,hi])=>slope>=lo&&slope<=hi);
+      assert.equal(blocked,hit,`ray/interval ${opening.id} ${angle}/${altitude}`);
+      assert.equal(lit.some(q=>contains(p,q.points)),!hit,`mask/ray ${opening.id} ${angle}/${altitude}`);
+      checked++;if(hit)shaded++;
+    }
+  }
+}
+assert.ok(shaded>0&&shaded<checked);
+console.log(`Blender self-shading: ${parts.length} opaque meshes, ${checked} independent ray/triangle comparisons, ${shaded} shaded rays.`);
+// On the south façade below the continuous fifth-storey balcony, the
+// high summer sun is blocked while the low winter beam is admitted.
+function southFraction(floor,altitude){
+  let lit=0,total=0;
+  for(const w of openings.openings.filter(w=>w.face===1&&w.floor===floor)){
+    const edge={A:[w.plane,-6.35],du:0,dv:12.7,length:12.7,inward:[-1,0]};
+    const normalise=ring=>ring.map(([a,z])=>[(a+6.35)/edge.length,z]);
+    const data=points=>({points,t:Math.min(...points.map(p=>p[0])),r:Math.max(...points.map(p=>p[0])),bottom:Math.min(...points.map(p=>p[1])),top:Math.max(...points.map(p=>p[1]))});
+    const aperture={...data(normalise(w.outline)),panes:w.panes.map(r=>data(normalise(r)))};
+    const angle=altitude*Math.PI/180;
+    lit+=Shade.sunlitPanes(Shade.candidates(parts,edge),edge,aperture,[Math.cos(angle),0,Math.sin(angle)]).reduce((sum,p)=>sum+Shade.area(p.points)*edge.length,0);
+    total+=w.clearArea;
+  }
+  return Math.max(0,Math.min(1,lit/total));
+}
+assert.ok(southFraction(4,28)>.98&&southFraction(4,75)<.02);
+console.log('South-facing floor 4: low winter sun admitted, high summer sun blocked by the actual continuous balcony.');
