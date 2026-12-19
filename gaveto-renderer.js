@@ -47,7 +47,7 @@ function litScene(model, detailed = false) {
   return scene;
 }
 
-let renderer, scene, camera, bounds;
+let renderer, scene, camera, bounds, previewShadows=false;
 async function preview() {
   if (renderer) return;
   const model = (await loadModel()).clone(true);
@@ -95,6 +95,7 @@ export async function redraw(yaw, pitch) {
     Object.assign(camera, { left: -halfHeight * aspect, right: halfHeight * aspect, top: halfHeight, bottom: -halfHeight, near: .1, far: 150 });
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
+    if(!previewShadows){renderer.shadowMap.needsUpdate=true;previewShadows=true;}
     renderer.render(scene, camera);
     for (const canvas of canvases) {
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
@@ -108,63 +109,127 @@ export async function redraw(yaw, pitch) {
   }
 }
 
-// The analytical colours follow the actual façade, floor and roof mesh.
-// Balconies, doors, window glass and joinery retain their material colours.
-function thermalModelParts(model) {
+// Assign the five façade strips and storeys, and the actual roof planes,
+// to the original Blender mesh. Joinery and glass retain their geometry.
+function surfaceModelParts(model, planes) {
   const parts = [];
+  const roof = planes.map((plane,index) => {
+    const points=plane.points.map(p=>new THREE.Vector3(...p));
+    const normal=new THREE.Vector3(...plane.normal);
+    const box=new THREE.Box3().setFromPoints(points);
+    return {index,points,normal,box,name:plane.name};
+  });
   model.updateMatrixWorld(true);
   model.traverse(object => {
     if (!object.isMesh || !['reboco','lioz','lioz claro','telha'].includes(object.material.name)) return;
     object.geometry = object.geometry.clone();
     object.material = object.material.clone();
-    const position = object.geometry.getAttribute('position');
-    const ids = new Uint8Array(position.count), colors = new Float32Array(position.count * 3);
-    const point = new THREE.Vector3();
+    const material=object.material, position=object.geometry.getAttribute('position');
+    const ids=new Uint16Array(position.count), colors=new Float32Array(position.count*3);
+    const point=new THREE.Vector3(),normal=new THREE.Vector3(),normalMatrix=new THREE.Matrix3().getNormalMatrix(object.matrixWorld);
+    const normals=object.geometry.getAttribute('normal');
     for (let i=0;i<position.count;i++) {
       point.fromBufferAttribute(position,i).applyMatrix4(object.matrixWorld);
-      // GLB X east, Z south, Y elevation. Four walls and five storeys.
-      if (point.y < 18 && object.material.name !== 'telha') {
-        const distances=[Math.abs(point.x-6.35),Math.abs(point.z-7.8),Math.abs(point.x+6.35),Math.abs(point.z+7.8)];
-        const face=distances.indexOf(Math.min(...distances));
-        const floor=point.y<4?0:point.y<7.7?1:point.y<11.3?2:point.y<14.7?3:4;
-        ids[i]=face*5+floor;
-      } else {
-        const south=7.8-point.z,east=6.35-point.x;
-        ids[i]=south>=6.35&&east>=6.35?22:south<=east?20:21;
+      normal.fromBufferAttribute(normals,i).applyMatrix3(normalMatrix).normalize();
+      const distances=[Math.abs(point.x-6.35),Math.abs(point.z-7.8),Math.abs(point.x+6.35),Math.abs(point.z+7.8)];
+      const face=distances.indexOf(Math.min(...distances));
+      const fraction=[(point.z+7.8)/15.6,(6.35-point.x)/12.7,(7.8-point.z)/15.6,(point.x+6.35)/12.7][face];
+      const strip=Math.max(0,Math.min(4,Math.floor(fraction*5)));
+      const floor=point.y<4?0:point.y<7.7?1:point.y<11.3?2:point.y<14.7?3:4;
+      ids[i]=face*25+strip*5+floor;
+      if (point.y<18||!roof.length) continue;
+      let best=Infinity,chosen=-1;
+      for(const plane of roof){
+        const vertical=Math.abs(plane.normal.y)<.2;
+        if(material.name==='telha'&&vertical||material.name!=='telha'&&!vertical)continue;
+        const box=plane.box;
+        const outside=Math.hypot(Math.max(box.min.x-point.x,0,point.x-box.max.x),Math.max(box.min.y-point.y,0,point.y-box.max.y),Math.max(box.min.z-point.z,0,point.z-box.max.z));
+        const distance=Math.abs(plane.normal.dot(point)-plane.normal.dot(plane.points[0]));
+        const score=distance+outside*2+(1-Math.abs(plane.normal.dot(normal)))*.12;
+        if(score<best){best=score;chosen=plane.index;}
       }
+      if(chosen>=0&&(material.name==='telha'||best<.36))ids[i]=100+chosen;
     }
-    const attribute = new THREE.BufferAttribute(colors,3).setUsage(THREE.DynamicDrawUsage);
+    const attribute=new THREE.BufferAttribute(colors,3).setUsage(THREE.DynamicDrawUsage);
     object.geometry.setAttribute('color',attribute);
-    parts.push({material:object.material,base:object.material.color.clone(),ids,attribute,
-      blend: ['lioz','lioz claro'].includes(object.material.name) ? .58 : .88});
+    const analytical=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,toneMapped:false});
+    parts.push({object,material,analytical,base:material.color.clone(),ids,attribute,
+      blend:['lioz','lioz claro'].includes(material.name) ? .58 : .88});
   });
   return parts;
 }
-function applyThermalColors(state, values) {
+function applySurfaceColors(state, surface) {
   if (!state?.parts) return;
-  const key=values?.join('|')||'';
-  if (state.thermalKey===key) return;
-  state.thermalKey=key;
-  const palette=values?.map(value=>new THREE.Color(value));
+  const key=surface?surface.mode+'|'+surface.colors.join('|'):'';
+  if(state.surfaceKey===key)return;
+  state.surfaceKey=key;
+  const palette=surface?.colors.map(value=>new THREE.Color(value));
   for(const part of state.parts){
-    const {material,base,ids,attribute,blend}=part;
-    if (!palette) {
-      if(material.vertexColors){material.vertexColors=false;material.color.copy(base);material.needsUpdate=true;}
-      continue;
-    }
-    const colors=palette.map(color=>base.clone().lerp(color,blend));
+    const {object,material,analytical,base,ids,attribute,blend}=part;
+    if(!palette){object.material=material;material.color.copy(base);if(material.vertexColors){material.vertexColors=false;material.needsUpdate=true;}continue;}
+    const solar=surface.mode==='solar';
+    const colors=palette.map(color=>solar?color:base.clone().lerp(color,blend));
     const array=attribute.array;
     for(let i=0;i<ids.length;i++){const color=colors[ids[i]]||base;array[i*3]=color.r;array[i*3+1]=color.g;array[i*3+2]=color.b;}
     attribute.needsUpdate=true;
-    if(!material.vertexColors){material.vertexColors=true;material.color.set(0xffffff);material.needsUpdate=true;}
+    if(solar)object.material=analytical;
+    else{object.material=material;material.color.set(0xffffff);if(!material.vertexColors){material.vertexColors=true;material.needsUpdate=true;}}
   }
 }
-export function updateMapThermal(map, values) {
+export function updateMapSurface(map,surface){
   const state=mapModels.get(map);
-  if (!state) return;
-  state.thermal=values;
-  applyThermalColors(state,values);
+  if(!state)return;
+  state.surface=surface;
+  applySurfaceColors(state,surface);
   map.triggerRepaint();
+}
+
+// Draw the same GLB with the analysis palette and numerical labels, in the
+// isolated maquette as well as in the map. The original form preview is independent.
+let analysisState,analysisRequest=0;
+function canvasLabels(context,canvas,camera,direction,surface,northAngle){
+  const w=canvas.width,h=canvas.height,ratio=w/Math.max(1,canvas.clientWidth),font=Math.max(11,12*ratio),placed=[];
+  const project=p=>{const v=new THREE.Vector3(...p).project(camera);return [(v.x+1)*w/2,(1-v.y)*h/2];};
+  context.save();context.font='650 '+font+'px Arial,sans-serif';context.textAlign='center';context.textBaseline='middle';context.lineJoin='round';
+  for(const label of surface.labels.slice().sort((a,b)=>b.priority-a.priority)){
+    const normal=new THREE.Vector3(...label.normal);
+    if(normal.dot(direction)<.12)continue;
+    const [x,y]=project(label.position),tw=context.measureText(label.text).width+8*ratio,th=font+5*ratio;
+    const box=[x-tw/2,y-th/2,x+tw/2,y+th/2];
+    if(box[0]<0||box[1]<0||box[2]>w||box[3]>h||placed.some(p=>box[0]<p[2]&&box[2]>p[0]&&box[1]<p[3]&&box[3]>p[1]))continue;
+    context.strokeStyle='rgba(255,255,255,.96)';context.lineWidth=3*ratio;context.strokeText(label.text,x,y);
+    context.fillStyle='#182a23';context.fillText(label.text,x,y);placed.push(box);
+  }
+  const a=THREE.MathUtils.degToRad(northAngle),p=project([0,0,0]),q=project([Math.cos(a),0,-Math.sin(a)]),len=Math.hypot(q[0]-p[0],q[1]-p[1]);
+  if(len>0){const dx=(q[0]-p[0])/len,dy=(q[1]-p[1])/len,x=28*ratio,y=62*ratio;context.strokeStyle='#183f3b';context.fillStyle='#183f3b';context.lineWidth=2*ratio;context.beginPath();context.moveTo(x-dx*8*ratio,y-dy*8*ratio);context.lineTo(x+dx*14*ratio,y+dy*14*ratio);context.stroke();context.beginPath();context.moveTo(x+dx*17*ratio,y+dy*17*ratio);context.lineTo(x+dx*6*ratio-dy*4*ratio,y+dy*6*ratio+dx*4*ratio);context.lineTo(x+dx*6*ratio+dy*4*ratio,y+dy*6*ratio-dx*4*ratio);context.closePath();context.fill();context.fillText('N',x,y+24*ratio);}
+  context.restore();
+  canvas.dataset.labels=String(placed.length);
+}
+export async function redrawAnalysis(surface,yaw,pitch,northAngle){
+ const id=++analysisRequest;
+ if(!surface||!document.querySelector('.gavetoAnalysisCanvas'))return;
+ try{
+  await preview();
+  if(id!==analysisRequest)return;
+  if(!analysisState){const model=(await loadModel()).clone(true);if(id!==analysisRequest)return;analysisState={scene:litScene(model),parts:surfaceModelParts(model,surface.planes),camera:new THREE.OrthographicCamera()};}
+  if(id!==analysisRequest)return;
+  applySurfaceColors(analysisState,surface);
+  const camera=analysisState.camera,centre=bounds.getCenter(new THREE.Vector3()),theta=THREE.MathUtils.degToRad(yaw),elevation=THREE.MathUtils.degToRad(pitch);
+  const direction=new THREE.Vector3(-Math.cos(theta)*Math.cos(elevation),Math.sin(elevation),Math.sin(theta)*Math.cos(elevation));
+  camera.position.copy(centre).addScaledVector(direction,65);camera.lookAt(centre);camera.updateMatrixWorld();
+  const corners=[];for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(new THREE.Vector3(x,y,z).applyMatrix4(camera.matrixWorldInverse));
+  const ex=Math.max(...corners.map(p=>Math.abs(p.x)))*1.12,ey=Math.max(...corners.map(p=>Math.abs(p.y)))*1.12;
+  for(const canvas of document.querySelectorAll('.gavetoAnalysisCanvas')){
+   const width=Math.min(1400,Math.max(320,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,2)))),height=Math.round(width*canvas.clientHeight/Math.max(canvas.clientWidth,1));
+   if(!(height>0))continue;
+   const aspect=width/height,half=Math.max(ey,ex/aspect);
+   Object.assign(camera,{left:-half*aspect,right:half*aspect,top:half,bottom:-half,near:.1,far:150});camera.updateProjectionMatrix();
+   renderer.setSize(width,height,false);renderer.render(analysisState.scene,camera);
+   if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+   const context=canvas.getContext('2d');context.clearRect(0,0,width,height);context.drawImage(renderer.domElement,0,0);canvasLabels(context,canvas,camera,direction,surface,northAngle);
+   canvas.dataset.metric=surface.metric;canvas.parentElement.classList.add('gavetoReady');
+  }
+ }catch(error){console.warn('Análise Blender:',error);}
 }
 
 // Use the very same GLB in the geographical scene. MapLibre keeps its
@@ -173,7 +238,7 @@ const mapModels = new WeakMap();
 export async function syncMapModel(map, configuration) {
   let state = mapModels.get(map);
   if (!state) {
-    state = {configuration:null, installed:false, pending:null, thermal:null, thermalKey:null};
+    state = {configuration:null, installed:false, pending:null, surface:null, surfaceKey:null};
     mapModels.set(map, state);
   }
   state.configuration = configuration;
@@ -181,16 +246,17 @@ export async function syncMapModel(map, configuration) {
     if (map.getLayer('buildingStudy')) map.setPaintProperty('buildingStudy', 'fill-extrusion-opacity', show ? 0 : 1);
     map.triggerRepaint();
   };
-  if (!configuration) { state.thermal=null;applyThermalColors(state,null);if (state.installed) setVisibility(false); return; }
-  if (state.installed) { setVisibility(true); return; }
+  if (!configuration) { state.surface=null;applySurfaceColors(state,null);if (state.installed) setVisibility(false); return; }
+  state.surface=configuration.surface;
+  if (state.installed) { applySurfaceColors(state,state.surface);setVisibility(true); return; }
   if (state.pending) return;
   state.pending = (async () => {
     try {
       const model = (await loadModel()).clone(true);
       model.traverse(object => { if (object.isMesh) object.frustumCulled = false; });
       const mapScene = litScene(model);
-      state.parts = thermalModelParts(model);
-      applyThermalColors(state,state.thermal);
+      state.parts = surfaceModelParts(model,configuration.planes);
+      applySurfaceColors(state,state.surface);
       const mapCamera = new THREE.Camera();
       let mapRenderer;
       map.addLayer({

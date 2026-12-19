@@ -9,7 +9,7 @@
     frame = requestAnimationFrame(async () => {
       frame = 0;
       try {
-        viewer ||= import('./gaveto-renderer.js');
+        viewer ||= import('./gaveto-renderer.js?v=2.13.1');
         const module = await viewer;
         await module.redraw(latestYaw, latestPitch);
       } catch (error) { console.warn('Visualização Blender:', error); }
@@ -17,9 +17,19 @@
   };
   window.drawGavetoMap = (map, configuration) => {
     if (!configuration && !viewer) return;
-    viewer ||= import('./gaveto-renderer.js');
+    viewer ||= import('./gaveto-renderer.js?v=2.13.1');
     viewer.then(module => module.syncMapModel(map, configuration)).catch(error => console.warn('Modelo Blender no mapa:',error));
   };
-  window.gavetoThermal = (map, values) => viewer?.then(module => module.updateMapThermal(map,values)).catch(error => console.warn('Temperatura Blender:',error));
-  window.addEventListener('resize', () => window.drawGaveto(latestYaw, latestPitch));
+  let analysisFrame=0,latestAnalysis=null;
+  window.drawGavetoAnalysis = (...args) => {
+    latestAnalysis=args;
+    if(analysisFrame)return;
+    analysisFrame=requestAnimationFrame(async()=>{
+      analysisFrame=0;
+      viewer ||= import('./gaveto-renderer.js?v=2.13.1');
+      try{(await viewer).redrawAnalysis(...latestAnalysis);}catch(error){console.warn('Análise Blender:',error);}
+    });
+  };
+  window.gavetoMapSurface = (map,surface) => viewer?.then(module=>module.updateMapSurface(map,surface)).catch(error=>console.warn('Superfícies Blender:',error));
+  window.addEventListener('resize', () => {window.drawGaveto(latestYaw, latestPitch);if(latestAnalysis&&document.querySelector('.gavetoAnalysisCanvas'))window.drawGavetoAnalysis(...latestAnalysis);});
 })();
