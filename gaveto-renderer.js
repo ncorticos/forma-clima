@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
+import { modularModel } from './gaveto-modular-renderer.js?v=2.14.0';
 
 const assetURL = new URL('./modelos/pombalino-gaveto.glb', import.meta.url);
 let modelPromise;
@@ -48,6 +49,21 @@ function litScene(model, detailed = false) {
 }
 
 let renderer, scene, camera, bounds, previewShadows=false;
+const modularPreviews=new Map();
+const modelKey=config=>config?.layoutKey||'reference';
+async function modelFor(key){
+ if(key==='reference')return (await loadModel()).clone(true);
+ const layout=window.GavetoParametric.get(key);if(!layout)throw Error('Modular layout unavailable: '+key);
+ return modularModel(layout);
+}
+async function previewFor(key){
+ if(key==='reference')return {scene,bounds,reference:true};
+ if(!modularPreviews.has(key)){
+  const model=await modelFor(key);modularPreviews.set(key,{scene:litScene(model,true),bounds:new THREE.Box3().setFromObject(model),shadows:false});
+  if(modularPreviews.size>4){const old=modularPreviews.keys().next().value;modularPreviews.get(old).scene.traverse(o=>{if(o.isLight){o.shadow?.map?.dispose();o.shadow?.mapPass?.dispose();}});modularPreviews.delete(old);}
+ }
+ return modularPreviews.get(key);
+}
 async function preview() {
   if (renderer) return;
   const model = (await loadModel()).clone(true);
@@ -73,22 +89,23 @@ export async function redraw(yaw, pitch) {
   try {
     await preview();
     if (id !== request) return;
-    const centre = bounds.getCenter(new THREE.Vector3());
-    const size = bounds.getSize(new THREE.Vector3());
     const elevation = THREE.MathUtils.degToRad(pitch);
     // Keep the camera in its geographic direction while the plan rotates.
     // Each card has its own orientation; equal views share a single render.
     const views = new Map();
     for (const canvas of document.querySelectorAll('.gavetoCanvas')) {
       const angle = ((yaw + Number(canvas.dataset.modelAngle || 0)) % 360 + 360) % 360;
-      if (!views.has(angle)) views.set(angle, []);
-      views.get(angle).push(canvas);
+      const key=canvas.dataset.layoutKey||'reference',viewKey=key+'|'+angle;
+      if(!views.has(viewKey))views.set(viewKey,{key,angle,canvases:[]});
+      views.get(viewKey).canvases.push(canvas);
     }
-    for (const [angle, canvases] of views) {
+    for (const {key,angle,canvases} of views.values()) {
       const width = Math.min(1400, Math.max(320, ...canvases.map(canvas => Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2)))));
       const height = Math.round(width * 226 / 320);
-      const pending = canvases.filter(canvas => canvas.dataset.renderYaw !== String(angle) || canvas.dataset.renderPitch !== String(pitch) || canvas.width !== width || canvas.height !== height || !canvas.parentElement.classList.contains('gavetoReady'));
+      const pending = canvases.filter(canvas => canvas.dataset.renderLayout!==key||canvas.dataset.renderYaw !== String(angle) || canvas.dataset.renderPitch !== String(pitch) || canvas.width !== width || canvas.height !== height || !canvas.parentElement.classList.contains('gavetoReady'));
       if (!pending.length) continue;
+      const view=await previewFor(key);if(id!==request)return;
+      const bounds=view.bounds,centre=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
       const theta = THREE.MathUtils.degToRad(angle);
       // Browser local coordinates (u,v,z) correspond to glTF (−v,z,u).
       const direction = new THREE.Vector3(-Math.cos(theta) * Math.cos(elevation), Math.sin(elevation), Math.sin(theta) * Math.cos(elevation));
@@ -106,14 +123,14 @@ export async function redraw(yaw, pitch) {
       Object.assign(camera, { left: -halfHeight * aspect, right: halfHeight * aspect, top: halfHeight, bottom: -halfHeight, near: .1, far: 150 });
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
-      if (!previewShadows) { renderer.shadowMap.needsUpdate = true; previewShadows = true; }
-      renderer.render(scene, camera);
+      if (view.reference?!previewShadows:!view.shadows) { renderer.shadowMap.needsUpdate=true;if(view.reference)previewShadows=true;else view.shadows=true; }
+      renderer.render(view.scene, camera);
       for (const canvas of pending) {
         if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
         const context = canvas.getContext('2d');
         context.clearRect(0, 0, width, height);
         context.drawImage(renderer.domElement, 0, 0);
-        canvas.dataset.renderYaw = String(angle);
+        canvas.dataset.renderLayout=key;canvas.dataset.renderYaw = String(angle);
         canvas.dataset.renderPitch = String(pitch);
         canvas.parentElement.classList.add('gavetoReady');
       }
@@ -125,8 +142,8 @@ export async function redraw(yaw, pitch) {
 
 // Assign the five façade strips and storeys, and the actual roof planes,
 // to the original Blender mesh. Joinery and glass retain their geometry.
-function surfaceModelParts(model, planes) {
-  const parts = [];
+function surfaceModelParts(model, planes, dimensions={L:15.6,W:12.7,Z:18,levels:[0,4,7.7,11.3,14.7,18]}) {
+  const parts = [],{L,W,Z,levels}=dimensions,n=levels.length-1,hu=L/2,hv=W/2,roofStart=20*n;
   const roof = planes.map((plane,index) => {
     const points=plane.points.map(p=>new THREE.Vector3(...p));
     const normal=new THREE.Vector3(...plane.normal);
@@ -145,13 +162,14 @@ function surfaceModelParts(model, planes) {
     for (let i=0;i<position.count;i++) {
       point.fromBufferAttribute(position,i).applyMatrix4(object.matrixWorld);
       normal.fromBufferAttribute(normals,i).applyMatrix3(normalMatrix).normalize();
-      const distances=[Math.abs(point.x-6.35),Math.abs(point.z-7.8),Math.abs(point.x+6.35),Math.abs(point.z+7.8)];
+      const distances=[Math.abs(point.x-hv),Math.abs(point.z-hu),Math.abs(point.x+hv),Math.abs(point.z+hu)];
       const face=distances.indexOf(Math.min(...distances));
-      const fraction=[(point.z+7.8)/15.6,(6.35-point.x)/12.7,(7.8-point.z)/15.6,(point.x+6.35)/12.7][face];
+      const fraction=[(point.z+hu)/L,(hv-point.x)/W,(hu-point.z)/L,(point.x+hv)/W][face];
       const strip=Math.max(0,Math.min(4,Math.floor(fraction*5)));
-      const floor=point.y<4?0:point.y<7.7?1:point.y<11.3?2:point.y<14.7?3:4;
-      ids[i]=face*25+strip*5+floor;
-      if (point.y<18||!roof.length) continue;
+      const nextLevel=levels.findIndex(z=>z>point.y);
+      const floor=nextLevel<0?n-1:Math.max(0,nextLevel-1);
+      ids[i]=face*5*n+strip*n+floor;
+      if (point.y<Z||!roof.length) continue;
       let best=Infinity,chosen=-1;
       for(const plane of roof){
         const vertical=Math.abs(plane.normal.y)<.2;
@@ -162,7 +180,7 @@ function surfaceModelParts(model, planes) {
         const score=distance+outside*2+(1-Math.abs(plane.normal.dot(normal)))*.12;
         if(score<best){best=score;chosen=plane.index;}
       }
-      if(chosen>=0&&(material.name==='telha'||best<.36))ids[i]=100+chosen;
+      if(chosen>=0&&(material.name==='telha'||best<.36))ids[i]=roofStart+chosen;
     }
     const attribute=new THREE.BufferAttribute(colors,3).setUsage(THREE.DynamicDrawUsage);
     object.geometry.setAttribute('color',attribute);
@@ -171,6 +189,11 @@ function surfaceModelParts(model, planes) {
       blend:['lioz','lioz claro'].includes(material.name) ? .58 : .88});
   });
   return parts;
+}
+function releaseSurfaceState(state){
+ if(!state)return;
+ for(const part of state.parts||[]){part.object.geometry.dispose();part.material.dispose();part.analytical.dispose();}
+ if(state.glassGroup)state.glassGroup.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
 }
 function applySurfaceColors(state, surface) {
   if (!state?.parts) return;
@@ -262,11 +285,12 @@ export async function redrawAnalysis(surface,yaw,pitch,northAngle){
  try{
   await preview();
   if(id!==analysisRequest)return;
-  if(!analysisState){const model=(await loadModel()).clone(true);if(id!==analysisRequest)return;analysisState={scene:litScene(model),parts:surfaceModelParts(model,surface.planes),camera:new THREE.OrthographicCamera()};}
+  const key=modelKey(surface);
+  if(analysisState?.key!==key){const model=await modelFor(key);if(id!==analysisRequest)return;releaseSurfaceState(analysisState);analysisState={key,scene:litScene(model),parts:surfaceModelParts(model,surface.planes,surface.dimensions),bounds:new THREE.Box3().setFromObject(model),camera:new THREE.OrthographicCamera()};}
   if(id!==analysisRequest)return;
   applySurfaceColors(analysisState,surface);
   applyGlass(analysisState,surface.glass||null);
-  const camera=analysisState.camera,centre=bounds.getCenter(new THREE.Vector3()),theta=THREE.MathUtils.degToRad(yaw),elevation=THREE.MathUtils.degToRad(pitch);
+  const bounds=analysisState.bounds,camera=analysisState.camera,centre=bounds.getCenter(new THREE.Vector3()),theta=THREE.MathUtils.degToRad(yaw),elevation=THREE.MathUtils.degToRad(pitch);
   const direction=new THREE.Vector3(-Math.cos(theta)*Math.cos(elevation),Math.sin(elevation),Math.sin(theta)*Math.cos(elevation));
   camera.position.copy(centre).addScaledVector(direction,65);camera.lookAt(centre);camera.updateMatrixWorld();
   const corners=[];for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(new THREE.Vector3(x,y,z).applyMatrix4(camera.matrixWorldInverse));
@@ -279,7 +303,7 @@ export async function redrawAnalysis(surface,yaw,pitch,northAngle){
    renderer.setSize(width,height,false);renderer.render(analysisState.scene,camera);
    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
    const context=canvas.getContext('2d');context.clearRect(0,0,width,height);context.drawImage(renderer.domElement,0,0);canvasLabels(context,canvas,camera,direction,surface,northAngle);
-   canvas.dataset.metric=surface.metric;canvas.dataset.sunlit=String(surface.glass?.sunlit??0);canvas.dataset.glass=String(surface.glass?.total??0);canvas.dataset.treeShade=String(surface.glass?.treeArea??0);canvas.parentElement.classList.add('gavetoReady');
+   canvas.dataset.layoutKey=key;canvas.dataset.metric=surface.metric;canvas.dataset.sunlit=String(surface.glass?.sunlit??0);canvas.dataset.glass=String(surface.glass?.total??0);canvas.dataset.treeShade=String(surface.glass?.treeArea??0);canvas.parentElement.classList.add('gavetoReady');
   }
  }catch(error){console.warn('Análise Blender:',error);}
 }
@@ -300,18 +324,20 @@ export async function syncMapModel(map, configuration) {
   };
   if (!configuration) { state.surface=null;state.pendingGlass=null;applySurfaceColors(state,null);applyGlass(state,null);if (state.installed) setVisibility(false); return; }
   state.surface=configuration.surface;state.pendingGlass=configuration.glass||null;
-  if (state.installed) { applySurfaceColors(state,state.surface);applyGlass(state,state.pendingGlass);setVisibility(true); return; }
+  if (state.installed&&state.modelKey===modelKey(configuration)) { applySurfaceColors(state,state.surface);applyGlass(state,state.pendingGlass);setVisibility(true); return; }
+  setVisibility(false);
   if (state.pending) return;
   state.pending = (async () => {
     try {
-      const model = (await loadModel()).clone(true);
+      const key=modelKey(configuration),model=await modelFor(key);
+      if(!state.configuration||modelKey(state.configuration)!==key)return;
       model.traverse(object => { if (object.isMesh) object.frustumCulled = false; });
-      const mapScene = litScene(model);state.scene=mapScene;
-      state.parts = surfaceModelParts(model,configuration.planes);
+      const mapScene = litScene(model);releaseSurfaceState(state);state.scene=mapScene;state.modelKey=key;state.surfaceKey=null;state.glass=null;state.glassGroup=null;state.glassKey=null;
+      state.parts = surfaceModelParts(model,configuration.planes,configuration.dimensions);
       applySurfaceColors(state,state.surface);applyGlass(state,state.pendingGlass);
       const mapCamera = new THREE.Camera();
       let mapRenderer;
-      map.addLayer({
+      if(!state.installed)map.addLayer({
         id:'gavetoBlender', type:'custom', renderingMode:'3d',
         onAdd(_map, gl) {
           mapRenderer = new THREE.WebGLRenderer({canvas:map.getCanvas(),context:gl,antialias:true});
@@ -321,13 +347,13 @@ export async function syncMapModel(map, configuration) {
         },
         render(_gl, args) {
           const config = state.configuration;
-          if (!config || !mapRenderer) return;
+          if (!config || !mapRenderer||state.modelKey!==modelKey(config)) return;
           const origin = window.maplibregl.MercatorCoordinate.fromLngLat(config.lngLat,0);
           const scale = origin.meterInMercatorCoordinateUnits(), c = Math.cos(config.angle), s = Math.sin(config.angle);
           const local = new THREE.Matrix4().set(s*scale,0,c*scale,origin.x,-c*scale,0,s*scale,origin.y,0,scale,0,origin.z,0,0,0,1);
           mapCamera.projectionMatrix.fromArray(args.defaultProjectionData.mainMatrix).multiply(local);
           mapRenderer.resetState();
-          mapRenderer.render(mapScene,mapCamera);
+          mapRenderer.render(state.scene,mapCamera);
         },
         onRemove() { mapRenderer?.dispose(); state.installed=false; }
       });
@@ -337,6 +363,6 @@ export async function syncMapModel(map, configuration) {
     } catch (error) {
       console.warn('Modelo Blender no mapa:',error);
       setVisibility(false);
-    } finally { state.pending = null; }
+    } finally { state.pending = null;if(state.configuration&&modelKey(state.configuration)!==modelKey(configuration))syncMapModel(map,state.configuration); }
   })();
 }

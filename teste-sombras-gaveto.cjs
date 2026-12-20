@@ -135,3 +135,33 @@ assert.equal(mid.hours,2);assert.ok(Math.abs(mid.radiation-.6)<1e-10);assert.equ
 assert.equal(Shade.monthlyInterval(monthly[6],0,Infinity).hours,1);
 assert.equal(Shade.monthlyInterval(monthly[1],0,Infinity).light,0);
 console.log('Monthly geometric exposure and independent radiation / illuminance integration verified.');
+
+// The modular building retains the same pane shapes and derives aperture and
+// shadow geometry from the very modules that are rendered in the browser.
+const Parametric=require('./gaveto-parametric.js');
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,'modelos','gaveto-modulos-sombras.js'),'utf8'),context);
+const moduleShadows=context.window.GavetoModuleShadows;
+for(const ratio of [1,1.25,1.5,2,2.5,3]){
+  const W=Math.sqrt(198.12/ratio),L=W*ratio,form={L,W,Z:18,floors:5};
+  const layout=Parametric.layout(form,openings,moduleShadows);
+  assert.ok(Math.abs(layout.L*layout.W-198.12)<1e-8);
+  const count=layout.faces.reduce((sum,f)=>sum+f.count,0);
+  assert.equal(layout.openings.filter(w=>w.floor===2).length,count);
+  assert.equal(layout.openings.filter(w=>w.floor===6).length,layout.dormers.length);
+  assert.equal(new Set(layout.openings.map(w=>w.id)).size,layout.openings.length);
+  for(const w of layout.openings){
+    const area=w.panes.reduce((sum,p)=>sum+Shade.area(p),0);
+    assert.ok(Math.abs(area-w.clearArea)<.001,`pane area ${ratio}/${w.id}`);
+    assert.ok(w.clearArea>0&&w.clearArea<=w.grossArea+1e-5);
+    assert.ok(w.plane>-(W/2)-1e-8&&w.plane<=L/2+1e-8);
+  }
+  const state=Shade.glazingState(layout,Shade.prepare(layout.parts),[.7,-.5,.51]);
+  assert.ok(state.total>0&&state.sunlit>=0&&state.sunlit<=state.total);
+}
+const expanded=[198.12,300,450].map(area=>{const W=Math.sqrt(area/3);return Parametric.layout({L:3*W,W,Z:18,floors:5},openings,moduleShadows)});
+for(let i=1;i<expanded.length;i++){
+  assert.ok(expanded[i].faces[0].count>expanded[i-1].faces[0].count);
+  assert.ok(expanded[i].openings.length>expanded[i-1].openings.length);
+  assert.ok(expanded[i].dormers.length>=expanded[i-1].dormers.length);
+}
+console.log('Modular gaveto: ratios 1:1–1:3, dimensions, bay counts, dormers, net glazing and shadows verified.');

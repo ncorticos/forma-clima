@@ -1,0 +1,92 @@
+import * as THREE from './vendor/three/three.module.min.js';
+import { GLTFLoader } from './vendor/three/GLTFLoader.js';
+import { mergeGeometries } from './vendor/three/BufferGeometryUtils.js';
+
+let kitPromise;
+const variants = new Map();
+const asset = new URL('./modelos/gaveto-modulos.glb', import.meta.url);
+async function loadKit() {
+ if (!kitPromise) kitPromise=(async()=>{
+  let bytes;
+  if(typeof DecompressionStream!=='undefined')try{const response=await fetch(asset.href+'.gz');if(!response.ok)throw Error('compressed kit');bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}catch{}
+  if(!bytes){const response=await fetch(asset);if(!response.ok)throw Error('module kit unavailable');bytes=await response.arrayBuffer();}
+  const {scene}=await new GLTFLoader().parseAsync(bytes,new URL('.',asset).href);
+  scene.updateMatrixWorld(true);
+  const modules=new Map(),materials=new Map();
+  for(const node of scene.children){
+   if(!node.name.startsWith('module_'))continue;
+   const type=node.name.slice(7),meshes=[];
+   node.traverse(o=>{if(o.isMesh){o.material.side=THREE.DoubleSide;materials.set(o.material.name,o.material);meshes.push(o);}});
+   modules.set(type,meshes);
+  }
+  return {modules,materials};
+ })();
+ return kitPromise;
+}
+const world=([u,v,z])=>new THREE.Vector3(-v,z,u);
+function geometryFor(layout,kit){
+ const {L,W,Z,levels,faces}=layout,hu=L/2,hv=W/2,groups=new Map();
+ function add(geometry,material,matrix=null){
+  if(matrix)geometry.applyMatrix4(matrix);
+  for(const name of Object.keys(geometry.attributes))if(name!=='position'&&name!=='normal')geometry.deleteAttribute(name);
+  if(!geometry.index)geometry.setIndex(Array.from({length:geometry.getAttribute('position').count},(_,i)=>i));
+  if(!groups.has(material))groups.set(material,[]);groups.get(material).push(geometry);
+ }
+ function material(name){const value=kit.materials.get(name);if(!value)throw Error('Missing material '+name);return value;}
+ function box(u0,u1,v0,v1,z0,z1,name){
+  if(Math.min(u1-u0,v1-v0,z1-z0)<=.0005)return;
+  const g=new THREE.BoxGeometry(v1-v0,z1-z0,u1-u0);g.translate(-(v0+v1)/2,(z0+z1)/2,(u0+u1)/2);add(g,material(name));
+ }
+ function facade(face,a,b,d0,d1,z0,z1,name){if(face===0)box(a,b,-hv-d1,-hv-d0,z0,z1,name);else box(hu+d0,hu+d1,a,b,z0,z1,name);}
+ function polygon(points,name){
+  const vertices=[];for(let i=1;i<points.length-1;i++)vertices.push(...world(points[0]).toArray(),...world(points[i]).toArray(),...world(points[i+1]).toArray());
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.computeVertexNormals();add(g,material(name));
+ }
+ function cylinder(a,b,r,name){
+  const p=world(a),q=world(b),d=q.clone().sub(p);if(d.length()<.02)return;
+  const g=new THREE.CylinderGeometry(r,r,d.length(),7,1),matrix=new THREE.Matrix4().compose(p.clone().add(q).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()),new THREE.Vector3(1,1,1));add(g,material(name),matrix);
+ }
+ for(const mod of layout.modules){
+  const position=mod.face===0?new THREE.Vector3(hv,mod.z,mod.center):new THREE.Vector3(-mod.center,mod.z,hu);
+  const rotation=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),mod.face===0?0:-Math.PI/2);
+  const matrix=new THREE.Matrix4().compose(position,rotation,new THREE.Vector3(mod.sd,mod.sz,mod.sx));
+  for(const mesh of kit.modules.get(mod.type)||[])add(mesh.geometry.clone(),mesh.material,matrix.clone().multiply(mesh.matrixWorld));
+ }
+ for(const f of faces){
+  const length=f.length;
+  for(let i=0;i<layout.floors;i++){
+   const level=levels[i],bottom=level.z,top=bottom+level.height,row=f.rows[i],xs=[-length/2,length/2,...row.flatMap(w=>[w.center-w.width/2,w.center+w.width/2])].sort((a,b)=>a-b);
+   for(let j=0;j<xs.length-1;j++){
+    const a=xs[j],b=xs[j+1],mid=(a+b)/2,hole=row.find(w=>Math.abs(mid-w.center)<w.width/2-1e-6);
+    if(i===0){
+     for(let z=bottom;z<top-.18;z+=.52*level.scale){const z1=Math.min(top-.18,z+.52*level.scale),lo=hole?Math.max(z,hole.holeTop):z;
+      if(z1-lo<.02)continue;for(let s=a;s<b-.015;s+=1.15)facade(f.face,s+.006,Math.min(b,s+1.15)-.006,-.45,.035,lo+.006,z1-.006,'lioz');}
+    }else if(hole){facade(f.face,a,b,-.45,0,bottom,hole.holeBottom,'reboco');facade(f.face,a,b,-.45,0,hole.holeTop,top,'reboco');}
+    else facade(f.face,a,b,-.45,0,bottom,top,'reboco');
+   }
+   if(i===0){facade(f.face,-length/2,length/2,-.20,.16,top-.22,top-.02,'lioz claro');facade(f.face,-length/2,length/2,-.05,.07,0,.14,'lioz');}
+  }
+  for(const [d,z0,z1,name] of [[.10,Z-.28,Z-.16,'lioz claro'],[.20,Z-.16,Z-.02,'lioz claro'],[.30,Z-.02,Z+.10,'caixilho branco']])facade(f.face,-length/2,length/2,-.3,d,z0,z1,name);
+ }
+ // Alternating dressed-stone corner, solid party walls and slab edges.
+ for(let z=0,i=0;z<Z-.30;z+=.56,i++){
+  const a=i%2?1:.82,b=i%2?.82:1;box(hu-a,hu+.07,-hv-.07,-hv+b,z+.007,Math.min(z+.553,Z-.28),'lioz');
+ }
+ box(-hu,-hu+.30,-hv+.45,hv,0,Z,'reboco');box(-hu+.30,hu-.45,hv-.30,hv,0,Z,'reboco');
+ for(const level of levels){const z=level.z??Z;box(-hu+.30,hu-.50,-hv+.50,hv-.30,Math.max(0,z-.06),z+.02,'aro escuro');}
+ box(-hu+.30,hu-1.30,-hv+1.30,hv-.30,0,Z,'aro escuro');
+ for(const p of layout.roof)polygon(p,'telha');for(const p of layout.roofWalls)polygon(p,'reboco');
+ const base=Z+.12,rise=hv*Math.tan(Math.PI/6);
+ for(let u=-hu+.25;u<hu;u+=.27){const d=Math.min(hu-u,hv);cylinder([u,-hv-.12,base],[u,-hv+d,base+rise*d/hv],.04,'telha');}
+ for(let v=-hv+.25;v<hv;v+=.27){const d=Math.min(v+hv,hv);cylinder([hu+.12,v,base],[hu-d,v,base+rise*d/hv],.04,'telha');}
+ const group=new THREE.Group();group.name='Gaveto modular '+layout.key;
+ for(const [mat,items] of groups){const merged=mergeGeometries(items,false);for(const g of items)g.dispose();if(!merged)throw Error('Could not merge '+mat.name);const mesh=new THREE.Mesh(merged,mat);mesh.name=mat.name;group.add(mesh);}
+ return group;
+}
+export async function modularModel(layout){
+ if(!variants.has(layout.key)){
+  const kit=await loadKit();if(!variants.has(layout.key))variants.set(layout.key,geometryFor(layout,kit));
+  if(variants.size>5){const [key,model]=variants.entries().next().value;if(key!==layout.key){variants.delete(key);model.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}}
+ }
+ return variants.get(layout.key).clone(true);
+}
