@@ -49,7 +49,7 @@
   const s=cls==='urb'?{wall:'#efdfb9',side:'#d3c196',trim:'#f8f3e4',base:'#c3b79f',roof:'#bd7955',glass:'#8da7b7',detail:'urban',texture:'tile'}:cls==='sal'?{wall:'#fbfaf6',side:'#e1e3e0',trim:'#86aac4',base:'#d4d9db',roof:'#bc805f',glass:'#92adbd',detail:'blue',texture:'tile'}:{wall:'#f6f6f3',side:'#e1e6e6',trim:'#fbfbf8',base:'#b9c1c2',roof:'#c68f72',glass:'#90aabb',detail:'plain',texture:'tile'};
   if(!key){s.roof='#dbe0de';s.side='#e3e7e5';s.texture='seam';}
   if(/colmo|colmad/.test(desc)){s.roof='#b19a65';s.texture='thatch';}
-  if(/xisto|lousa|granito|calcario|foiaite|pedra seca/.test(desc)){s.wall=/xisto|lousa/.test(desc)?'#9a8876':'#bcb6a6';s.side='#8e887b';s.trim='#d9d4c6';s.base='#9b9180';s.detail='stone';if(/lousa/.test(desc)&&s.texture!=='thatch'){s.roof='#7c7670';s.texture='tile';}}
+  if(/xisto|lousa|granito|calcario|foiaite|pedra seca/.test(desc)){s.wall=/xisto|lousa/.test(desc)?'#9a8876':'#bcb6a6';s.side='#8e887b';s.trim='#d9d4c6';s.base='#9b9180';s.detail='stone';if(/lousa/.test(desc)&&s.texture!=='thatch'){s.roof='#7c7670';s.texture='slate';}}
   if(/taipa/.test(desc)){s.wall='#eee0c7';s.side='#d4c5ac';s.trim='#f8efd9';}
   if(/palheiro|madeira do litoral|costa nova/.test(desc)){s.wall='#e6d9c1';s.side='#c2b59b';s.trim='#f3eee1';s.detail=/costa nova/.test(desc)?'striped':'wood';if(s.detail==='striped'){s.wall='#6e91a5';s.side='#648193';s.base='#537485';}s.roof='#bc7857';}
   if(/acoteia|platibanda/.test(desc))s.detail='parapet';

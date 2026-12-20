@@ -5,32 +5,41 @@ const cache=new Map();
 const world=([u,v,z])=>new THREE.Vector3(-v,z,u);
 function build(layout){
  const {style,Z,floors,edges,rects,roof}=layout,groups=new Map(),materials=new Map(),h=Z/floors;
- function mat(color,metal=0){const key=color+'|'+metal;if(!materials.has(key)){const material=new THREE.MeshStandardMaterial({name:'typology '+key,color,metalness:metal,roughness:metal?.5:.84,side:THREE.DoubleSide});material.userData.surfaceRole=color===style.roof?'roof':[style.wall,style.side,style.trim,style.base].includes(color)?'wall':'';materials.set(key,material);}return materials.get(key);}
+ // The same finish can occur on a primary surface and on its trim. Keep the
+ // physical role independent of its colour so the analysis can preserve details.
+ function mat(color,metal=0,role='detail'){
+  const key=role+'|'+color+'|'+metal;
+  if(!materials.has(key)){
+   const material=new THREE.MeshStandardMaterial({name:'typology '+key,color,metalness:metal,roughness:metal?.5:.84,side:THREE.DoubleSide});
+   material.userData.surfaceRole=role;materials.set(key,material);
+  }
+  return materials.get(key);
+ }
  function add(geometry,material){
   for(const name of Object.keys(geometry.attributes))if(name!=='position'&&name!=='normal')geometry.deleteAttribute(name);
   if(!geometry.index)geometry.setIndex(Array.from({length:geometry.getAttribute('position').count},(_,i)=>i));
   if(!groups.has(material))groups.set(material,[]);groups.get(material).push(geometry);
  }
- function polygon(points,color,metal=0){
+ function polygon(points,color,metal=0,role='detail'){
   if(points.length<3)return;const vertices=[];for(let i=1;i<points.length-1;i++)vertices.push(...world(points[0]).toArray(),...world(points[i]).toArray(),...world(points[i+1]).toArray());
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.computeVertexNormals();add(g,mat(color,metal));
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.computeVertexNormals();add(g,mat(color,metal,role));
  }
- function solid(points,color,metal=0){const faces=[[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]];for(const f of faces)polygon(f.map(i=>points[i]),color,metal);}
- function box(u0,u1,v0,v1,z0,z1,color){
+ function solid(points,color,metal=0,role='detail'){const faces=[[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]];for(const f of faces)polygon(f.map(i=>points[i]),color,metal,role);}
+ function box(u0,u1,v0,v1,z0,z1,color,role='detail'){
   if(Math.min(u1-u0,v1-v0,z1-z0)<=.0005)return;
-  const g=new THREE.BoxGeometry(v1-v0,z1-z0,u1-u0);g.translate(-(v0+v1)/2,(z0+z1)/2,(u0+u1)/2);add(g,mat(color));
+  const g=new THREE.BoxGeometry(v1-v0,z1-z0,u1-u0);g.translate(-(v0+v1)/2,(z0+z1)/2,(u0+u1)/2);add(g,mat(color,0,role));
  }
- function line(a,b,r,color,metal=0){const p=world(a),q=world(b),d=q.clone().sub(p);if(d.length()<.012)return;const g=new THREE.CylinderGeometry(r,r,d.length(),5,1);g.applyMatrix4(new THREE.Matrix4().compose(p.clone().add(q).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()),new THREE.Vector3(1,1,1)));add(g,mat(color,metal));}
+ function line(a,b,r,color,metal=0,role='detail'){const p=world(a),q=world(b),d=q.clone().sub(p);if(d.length()<.012)return;const g=new THREE.CylinderGeometry(r,r,d.length(),5,1);g.applyMatrix4(new THREE.Matrix4().compose(p.clone().add(q).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()),new THREE.Vector3(1,1,1)));add(g,mat(color,metal,role));}
  const thickness=Math.min(.26,Math.min(layout.L,layout.W)*.08),metal='#35434a',doorColor=style.detail==='plain'?'#426889':'#6d5f4f';
  for(const q of rects)for(let m=0;m<floors;m++)box(q.u0,q.u1,q.v0,q.v1,m*h-.05,m*h+.045,m===0?style.base:'#b6b9b2');
  for(const e of edges){
   const p=(t,z,d=0)=>[e.A[0]+e.du*t+e.normal[0]*d,e.A[1]+e.dv*t+e.normal[1]*d,z],L=e.length;
-  function panel(t,r,z0,z1,d0,d1,color,metal=0){if(Math.min((r-t)*L,z1-z0,d1-d0)<.0005)return;solid([p(t,z0,d0),p(r,z0,d0),p(r,z0,d1),p(t,z0,d1),p(t,z1,d0),p(r,z1,d0),p(r,z1,d1),p(t,z1,d1)],color,metal);}
+  function panel(t,r,z0,z1,d0,d1,color,metal=0,role='detail'){if(Math.min((r-t)*L,z1-z0,d1-d0)<.0005)return;solid([p(t,z0,d0),p(r,z0,d0),p(r,z0,d1),p(t,z0,d1),p(t,z1,d0),p(r,z1,d0),p(r,z1,d1),p(t,z1,d1)],color,metal,role);}
   const wall=e.k%2?style.side:style.wall,trim=style.trim;
   function wallPiece(t,r,z0,z1){
-   if(z1-z0<.001||r-t<.00001)return;panel(t,r,z0,z1,-thickness,0,wall);
-   if(style.detail==='stone')for(let course=Math.floor(z0/.45);course*.45<z1;course++){const z=course*.45,z2=Math.min(z1,z+.45);if(z>=z0)panel(t,r,z,z+.013,0,.012,style.base);const start=course%2?.43:0;for(let x=Math.ceil((t*L-start)/.86)*.86+start;x<r*L;x+=.86)if(x>t*L+.015)panel(x/L,Math.min(r,(x+.012)/L),Math.max(z,z0),z2,0,.013,style.base);}
-   if(style.detail==='wood'||style.detail==='striped'){const pitch=(style.detail==='striped'?.46:.28)/L;for(let j=Math.ceil(t/pitch);j*pitch<r;j++){const a=j*pitch,b=Math.min(r,a+(style.detail==='striped'?pitch*.47:.012/L));if(b>a)panel(a,b,z0,z1,0,.008,style.detail==='striped'?style.trim:style.base);}}
+   if(z1-z0<.001||r-t<.00001)return;panel(t,r,z0,z1,-thickness,0,wall,0,'wall');
+   if(style.detail==='stone')for(let course=Math.floor(z0/.45);course*.45<z1;course++){const z=course*.45,z2=Math.min(z1,z+.45);if(z>=z0)panel(t,r,z,z+.013,0,.012,style.base,0,'cladding');const start=course%2?.43:0;for(let x=Math.ceil((t*L-start)/.86)*.86+start;x<r*L;x+=.86)if(x>t*L+.015)panel(x/L,Math.min(r,(x+.012)/L),Math.max(z,z0),z2,0,.013,style.base,0,'cladding');}
+   if(style.detail==='wood'||style.detail==='striped'){const pitch=(style.detail==='striped'?.46:.28)/L;for(let j=Math.ceil(t/pitch);j*pitch<r;j++){const a=j*pitch,b=Math.min(r,a+(style.detail==='striped'?pitch*.47:.012/L));if(b>a)panel(a,b,z0,z1,0,.008,style.detail==='striped'?style.trim:style.base,0,'cladding');}}
   }
   for(let m=0;m<floors;m++){
    const bottom=m*h,top=(m+1)*h,open=e.windows.filter(w=>w.floor===m+1),ticks=[0,1,...open.flatMap(w=>[w.t,w.r])].sort((a,b)=>a-b);
@@ -45,8 +54,8 @@ function build(layout){
    else if(style.detail==='urban')panel(0,1,bottom-.04,bottom+.04,0,.035,style.base);
    for(const w of open){
     const width=(w.r-w.t)*L,wh=w.top-w.bottom,frame=Math.min(.085/L,(w.r-w.t)*.13),fz=Math.min(.075,wh*.12),d=.022;
-    if(w.door){panel(w.t,w.r,w.bottom,w.top,-.017,.02,doorColor);panel(w.t,w.t+frame,0,w.top,0,.055,trim);panel(w.r-frame,w.r,0,w.top,0,.055,trim);panel(w.t,w.r,w.top-fz,w.top,0,.055,trim);continue;}
-    panel(w.t,w.r,w.bottom,w.top,-.03,.024,style.glass);
+    if(w.door){panel(w.t,w.r,w.bottom,w.top,-.017,.02,doorColor,0,'door');panel(w.t,w.t+frame,0,w.top,0,.055,trim);panel(w.r-frame,w.r,0,w.top,0,.055,trim);panel(w.t,w.r,w.top-fz,w.top,0,.055,trim);continue;}
+    panel(w.t,w.r,w.bottom,w.top,-.03,.024,style.glass,0,'glass');
     panel(w.t,w.t+frame,w.bottom,w.top,d,.060,metal);panel(w.r-frame,w.r,w.bottom,w.top,d,.06,metal);
     panel(w.t,w.r,w.bottom,w.bottom+fz,d,.06,metal);panel(w.t,w.r,w.top-fz,w.top,d,.06,metal);
     const center=(w.t+w.r)/2;panel(center-frame*.23,center+frame*.23,w.bottom,w.top,.028,.065,trim);
@@ -62,23 +71,23 @@ function build(layout){
    }
    if(e.shadeDepth>0&&open.some(w=>!w.door)){const z=Math.min(top-.04,Math.max(...open.filter(w=>!w.door).map(w=>w.top))+.12);panel(0,1,z,z+.09,0,e.shadeDepth,'#acb8bd');}
   }
-  for(let i=0;i<e.profile.length-1;i++){const [t,z]=e.profile[i],[r,z1]=e.profile[i+1];if(Math.max(z,z1)>Z+.001)polygon([p(t,Z),p(r,Z),p(r,z1),p(t,z)],wall);}
+  for(let i=0;i<e.profile.length-1;i++){const [t,z]=e.profile[i],[r,z1]=e.profile[i+1];if(Math.max(z,z1)>Z+.001)polygon([p(t,Z),p(r,Z),p(r,z1),p(t,z)],wall,0,'wall');}
   if(style.detail==='urban')panel(0,1,Z-.23,Z,.0,.14,trim);
   if(style.detail==='parapet'&&!layout.roofType)panel(0,1,Z,Z+.30,-.10,.035,style.wall);
  }
  // Distinct roof materials and actual geometry, including all wings and courtyards.
- for(const face of roof){if(face.name.endsWith('frente'))continue;const p=face.points,wall=face.normal[2]<.1;polygon(p,wall?style.wall:style.roof);
+ for(const face of roof){if(face.name.endsWith('frente'))continue;const p=face.points,wall=face.normal[2]<.1;polygon(p,wall?style.wall:style.roof,0,wall?'wall':'roof');
   if(!wall&&face.main&&layout.roofType&&p.length>=3){const a=p[0],b=p[1],c=p.at(-1),d=p.length===4?p[2]:p.at(-1),length=Math.hypot(b[0]-a[0],b[1]-a[1]);
-   const pitch=style.texture==='thatch'?.34:style.texture==='tile'?.52:1.16,number=Math.max(1,Math.floor(length/pitch)),shade=new THREE.Color(style.roof).multiplyScalar(.78).getStyle();
-   for(let m=1;m<number;m++){const t=m/number,q=a.map((v,k)=>v+(b[k]-v)*t),r=c.map((v,k)=>v+(d[k]-v)*t);q[2]+=.018;r[2]+=.018;line(q,r,style.texture==='thatch'?.024:.013,shade);}
+   const pitch=style.texture==='thatch'?.34:['tile','slate'].includes(style.texture)?.52:1.16,number=Math.max(1,Math.floor(length/pitch)),shade=new THREE.Color(style.roof).multiplyScalar(.78).getStyle();
+   for(let m=1;m<number;m++){const t=m/number,q=a.map((v,k)=>v+(b[k]-v)*t),r=c.map((v,k)=>v+(d[k]-v)*t);q[2]+=.018;r[2]+=.018;line(q,r,style.texture==='thatch'?.024:.013,shade,0,'roof-detail');}
   }
  }
  for(const d of layout.dormers){
   const p=(s,t,z)=>d.ux?[d.u+d.sign*t,d.v+s,z]:[d.u+s,d.v+d.sign*t,z],z=d.z,top=z+d.ht,gw=d.glassHalf,lo=d.glassBottom,hi=d.glassTop;
-  polygon([p(-d.w,0,z),p(-gw,0,z),p(-gw,0,top),p(-d.w,0,top)],style.wall);polygon([p(gw,0,z),p(d.w,0,z),p(d.w,0,top),p(gw,0,top)],style.wall);
-  polygon([p(-gw,0,z),p(gw,0,z),p(gw,0,lo),p(-gw,0,lo)],style.wall);polygon([p(-gw,0,hi),p(gw,0,hi),p(gw,0,top),p(-gw,0,top)],style.wall);
-  polygon([p(-gw,.012,lo),p(gw,.012,lo),p(gw,.012,hi),p(-gw,.012,hi)],style.glass);line(p(0,.026,lo),p(0,.026,hi),.025,style.trim);line(p(-gw,.026,lo),p(gw,.026,lo),.025,style.trim);
-  for(const s of [-d.w,d.w])polygon([p(s,0,z),p(s,-d.p,z),p(s,-d.p,top),p(s,0,top)],style.side);
+  polygon([p(-d.w,0,z),p(-gw,0,z),p(-gw,0,top),p(-d.w,0,top)],style.wall,0,'wall');polygon([p(gw,0,z),p(d.w,0,z),p(d.w,0,top),p(gw,0,top)],style.wall,0,'wall');
+  polygon([p(-gw,0,z),p(gw,0,z),p(gw,0,lo),p(-gw,0,lo)],style.wall,0,'wall');polygon([p(-gw,0,hi),p(gw,0,hi),p(gw,0,top),p(-gw,0,top)],style.wall,0,'wall');
+  polygon([p(-gw,.012,lo),p(gw,.012,lo),p(gw,.012,hi),p(-gw,.012,hi)],style.glass,0,'glass');line(p(0,.026,lo),p(0,.026,hi),.025,style.trim);line(p(-gw,.026,lo),p(gw,.026,lo),.025,style.trim);
+  for(const s of [-d.w,d.w])polygon([p(s,0,z),p(s,-d.p,z),p(s,-d.p,top),p(s,0,top)],style.side,0,'wall');
  }
  if(style.chimney&&layout.roofType){const q=rects[0],u=(q.u0+q.u1)*.5,v=(q.v0+q.v1)*.5,top=Math.max(Z,...roof.filter(p=>p.main).flatMap(p=>p.points.map(q=>q[2])));box(u-.27,u+.27,v-.27,v+.27,top-.65,top+.80,style.wall);box(u-.36,u+.36,v-.36,v+.36,top+.70,top+.82,style.trim);}
  const group=new THREE.Group();group.name='Modular '+layout.key;

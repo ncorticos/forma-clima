@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 import { modularModel } from './gaveto-modular-renderer.js?v=2.14.0';
-import { typologyModel } from './typology-renderer.js?v=2.15.0';
+import { typologyModel } from './typology-renderer.js?v=2.15.1';
 
 const assetURL = new URL('./modelos/pombalino-gaveto.glb', import.meta.url);
 let modelPromise;
@@ -139,8 +139,14 @@ export async function redraw(yaw, pitch) {
   }
 }
 
-// Assign the five façade strips and storeys, and the actual roof planes,
-// to the original Blender mesh. Joinery and glass retain their geometry.
+// The material role is explicit on procedural models. The Blender assets use
+// their original named materials; stone trim, glass and joinery remain intact.
+function analysisRole(material){
+  if(material.userData.surfaceRole)return material.userData.surfaceRole;
+  return {reboco:'wall',telha:'roof',lioz:'stone'}[material.name]||'detail';
+}
+// Assign the façade strips, storeys and roof planes to the physical surfaces.
+// Architectural details keep their original material and geometry.
 function surfaceModelParts(model, planes, dimensions={L:15.6,W:12.7,Z:18,levels:[0,4,7.7,11.3,14.7,18]}) {
   const parts = [],{L,W,Z,levels,edges}=dimensions,n=levels.length-1,hu=L/2,hv=W/2,roofStart=(edges?edges.length:4)*5*n;
   const roof = planes.map((plane,index) => {
@@ -151,7 +157,9 @@ function surfaceModelParts(model, planes, dimensions={L:15.6,W:12.7,Z:18,levels:
   });
   model.updateMatrixWorld(true);
   model.traverse(object => {
-    if(!object.isMesh||!(edges?object.material.userData.surfaceRole:['reboco','lioz','lioz claro','telha'].includes(object.material.name)))return;
+    if(!object.isMesh)return;
+    const role=analysisRole(object.material);
+    if(!['wall','roof','stone'].includes(role))return;
     object.geometry = object.geometry.clone();
     object.material = object.material.clone();
     const material=object.material, position=object.geometry.getAttribute('position');
@@ -177,7 +185,7 @@ function surfaceModelParts(model, planes, dimensions={L:15.6,W:12.7,Z:18,levels:
       if (point.y<Z||!roof.length) continue;
       let best=Infinity,chosen=-1;
       for(const plane of roof){
-        const vertical=Math.abs(plane.normal.y)<.2,isRoof=edges?material.userData.surfaceRole==='roof':material.name==='telha';
+        const vertical=Math.abs(plane.normal.y)<.2,isRoof=role==='roof';
         if(isRoof&&vertical||!isRoof&&!vertical)continue;
         const box=plane.box;
         const outside=Math.hypot(Math.max(box.min.x-point.x,0,point.x-box.max.x),Math.max(box.min.y-point.y,0,point.y-box.max.y),Math.max(box.min.z-point.z,0,point.z-box.max.z));
@@ -185,13 +193,13 @@ function surfaceModelParts(model, planes, dimensions={L:15.6,W:12.7,Z:18,levels:
         const score=distance+outside*2+(1-Math.abs(plane.normal.dot(normal)))*.12;
         if(score<best){best=score;chosen=plane.index;}
       }
-      if(chosen>=0&&((edges?material.userData.surfaceRole==='roof':material.name==='telha')||best<.36))ids[i]=roofStart+chosen;
+      if(chosen>=0&&(role==='roof'||best<.36))ids[i]=roofStart+chosen;
     }
     const attribute=new THREE.BufferAttribute(colors,3).setUsage(THREE.DynamicDrawUsage);
     object.geometry.setAttribute('color',attribute);
     const analytical=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,toneMapped:false});
     parts.push({object,material,analytical,base:material.color.clone(),ids,attribute,
-      blend:['lioz','lioz claro'].includes(material.name) ? .58 : .88});
+      blend:role==='roof'?.25:role==='stone'?.20:.33});
   });
   return parts;
 }
@@ -202,26 +210,35 @@ function releaseSurfaceState(state){
 }
 function applySurfaceColors(state, surface) {
   if (!state?.parts) return;
-  const key=surface?surface.mode+'|'+surface.colors.join('|'):'';
+  // Results may arrive while the user is changing the number of storeys or
+  // the plan. Never apply a palette calculated for a different geometry.
+  const layout=state.modelKey||state.key;
+  if(surface&&modelKey(surface)!==layout)return;
+  const appearance=surface?.appearance||'combined';
+  const key=surface?appearance+'|'+surface.mode+'|'+surface.colors.join('|'):'';
   if(state.surfaceKey===key)return;
   state.surfaceKey=key;
-  const palette=surface?.colors.map(value=>new THREE.Color(value));
+  const palette=surface&&appearance!=='materials'?surface.colors.map(value=>new THREE.Color(value)):null;
   for(const part of state.parts){
     const {object,material,analytical,base,ids,attribute,blend}=part;
     if(!palette){object.material=material;material.color.copy(base);if(material.vertexColors){material.vertexColors=false;material.needsUpdate=true;}continue;}
-    const solar=surface.mode==='solar';
-    const colors=palette.map(color=>solar?color:base.clone().lerp(color,blend));
+    // In the combined mode retain the finish colour, lighting, roof texture
+    // and relief. The scale mode uses the exact palette on the main surfaces.
+    const scale=appearance==='scale';
+    const colors=palette.map(color=>scale?color:base.clone().lerp(color,blend));
     const array=attribute.array;
     for(let i=0;i<ids.length;i++){const color=colors[ids[i]]||base;array[i*3]=color.r;array[i*3+1]=color.g;array[i*3+2]=color.b;}
     attribute.needsUpdate=true;
-    if(solar)object.material=analytical;
+    if(scale)object.material=analytical;
     else{object.material=material;material.color.set(0xffffff);if(!material.vertexColors){material.vertexColors=true;material.needsUpdate=true;}}
   }
+  if(state.mapCanvas)state.mapCanvas.dataset.buildingAppearance=surface?appearance:'materials';
 }
 export function updateMapSurface(map,surface){
   const state=mapModels.get(map);
-  if(!state)return;
+  if(!state||!state.configuration||surface&&modelKey(surface)!==modelKey(state.configuration))return;
   state.surface=surface;
+  if(state.modelKey!==modelKey(state.configuration))return;
   applySurfaceColors(state,surface);
   map.triggerRepaint();
 }
@@ -258,9 +275,9 @@ function applyGlass(state,glass){
   state.treeGlass.geometry.dispose();state.treeGlass.geometry=glassGeometry(glass.windows,'trees');state.glassGroup.visible=true;
 }
 export function updateMapGlass(map,glass){
-  const state=mapModels.get(map);if(!state)return;
+  const state=mapModels.get(map);if(!state||!state.configuration)return;
   state.pendingGlass=glass;
-  applyGlass(state,glass);map.triggerRepaint();
+  if(state.modelKey===modelKey(state.configuration)){applyGlass(state,glass);map.triggerRepaint();}
 }
 
 // Draw the same GLB with the analysis palette and numerical labels, in the
@@ -273,11 +290,12 @@ function canvasLabels(context,canvas,camera,direction,surface,northAngle){
   for(const label of surface.labels.slice().sort((a,b)=>b.priority-a.priority)){
     const normal=new THREE.Vector3(...label.normal);
     if(normal.dot(direction)<.12)continue;
-    const [x,y]=project(label.position),tw=context.measureText(label.text).width+8*ratio,th=font+5*ratio;
+    const [x,y]=project(label.position),swatch=label.color&&surface.appearance!=='scale',extra=swatch?11*ratio:0,tw=context.measureText(label.text).width+8*ratio+extra,th=font+5*ratio;
     const box=[x-tw/2,y-th/2,x+tw/2,y+th/2];
     if(box[0]<0||box[1]<0||box[2]>w||box[3]>h||placed.some(p=>box[0]<p[2]&&box[2]>p[0]&&box[1]<p[3]&&box[3]>p[1]))continue;
-    context.strokeStyle='rgba(255,255,255,.96)';context.lineWidth=3*ratio;context.strokeText(label.text,x,y);
-    context.fillStyle='#182a23';context.fillText(label.text,x,y);placed.push(box);
+    if(swatch){context.beginPath();context.arc(box[0]+6*ratio,y,3.8*ratio,0,Math.PI*2);context.fillStyle=label.color;context.fill();context.strokeStyle='#fff';context.lineWidth=1.2*ratio;context.stroke();}
+    context.strokeStyle='rgba(255,255,255,.96)';context.lineWidth=3*ratio;context.strokeText(label.text,x+extra/2,y);
+    context.fillStyle='#182a23';context.fillText(label.text,x+extra/2,y);placed.push(box);
   }
   const a=THREE.MathUtils.degToRad(northAngle),p=project([0,0,0]),q=project([Math.cos(a),0,-Math.sin(a)]),len=Math.hypot(q[0]-p[0],q[1]-p[1]);
   if(len>0){const dx=(q[0]-p[0])/len,dy=(q[1]-p[1])/len,x=28*ratio,y=62*ratio;context.strokeStyle='#183f3b';context.fillStyle='#183f3b';context.lineWidth=2*ratio;context.beginPath();context.moveTo(x-dx*8*ratio,y-dy*8*ratio);context.lineTo(x+dx*14*ratio,y+dy*14*ratio);context.stroke();context.beginPath();context.moveTo(x+dx*17*ratio,y+dy*17*ratio);context.lineTo(x+dx*6*ratio-dy*4*ratio,y+dy*6*ratio+dx*4*ratio);context.lineTo(x+dx*6*ratio+dy*4*ratio,y+dy*6*ratio-dx*4*ratio);context.closePath();context.fill();context.fillText('N',x,y+24*ratio);}
@@ -308,7 +326,7 @@ export async function redrawAnalysis(surface,yaw,pitch,northAngle){
    renderer.setSize(width,height,false);renderer.render(analysisState.scene,camera);
    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
    const context=canvas.getContext('2d');context.clearRect(0,0,width,height);context.drawImage(renderer.domElement,0,0);canvasLabels(context,canvas,camera,direction,surface,northAngle);
-   canvas.dataset.layoutKey=key;canvas.dataset.metric=surface.metric;canvas.dataset.sunlit=String(surface.glass?.sunlit??0);canvas.dataset.glass=String(surface.glass?.total??0);canvas.dataset.treeShade=String(surface.glass?.treeArea??0);canvas.parentElement.classList.add('gavetoReady');
+   canvas.dataset.layoutKey=key;canvas.dataset.appearance=surface.appearance||'combined';canvas.dataset.metric=surface.metric;canvas.dataset.sunlit=String(surface.glass?.sunlit??0);canvas.dataset.glass=String(surface.glass?.total??0);canvas.dataset.treeShade=String(surface.glass?.treeArea??0);canvas.parentElement.classList.add('gavetoReady');
   }
  }catch(error){console.warn('Análise Blender:',error);}
 }
@@ -319,18 +337,20 @@ const mapModels = new WeakMap();
 export async function syncMapModel(map, configuration) {
   let state = mapModels.get(map);
   if (!state) {
-    state = {configuration:null, installed:false, pending:null, surface:null, surfaceKey:null, pendingGlass:null,mapCanvas:map.getCanvas()};
+    state = {configuration:null, installed:false, show:false, pending:null, surface:null, surfaceKey:null, pendingGlass:null,mapCanvas:map.getCanvas()};
     mapModels.set(map, state);
   }
   state.configuration = configuration;
   const setVisibility = show => {
+    state.show=show;
     if (map.getLayer('buildingStudy')) map.setPaintProperty('buildingStudy', 'fill-extrusion-opacity', show ? 0 : 1);
     map.triggerRepaint();
   };
-  if (!configuration) { state.surface=null;state.pendingGlass=null;applySurfaceColors(state,null);applyGlass(state,null);if (state.installed) setVisibility(false); return; }
-  state.surface=configuration.surface;state.pendingGlass=configuration.glass||null;
-  if (state.installed&&state.modelKey===modelKey(configuration)) { applySurfaceColors(state,state.surface);applyGlass(state,state.pendingGlass);setVisibility(true); return; }
-  setVisibility(false);
+  if (!configuration) { state.surface=null;state.pendingGlass=null;applySurfaceColors(state,null);applyGlass(state,null);if (state.installed) setVisibility(false);delete state.mapCanvas.dataset.modelLayout;return; }
+  state.surface=configuration.surface&&modelKey(configuration.surface)===modelKey(configuration)?configuration.surface:null;state.pendingGlass=configuration.glass||null;
+  if (state.installed&&state.modelKey===modelKey(configuration)) { applySurfaceColors(state,state.surface);applyGlass(state,state.pendingGlass);state.mapCanvas.dataset.modelLayout=state.modelKey;setVisibility(true); return; }
+  // Keep the last detailed model visible until the new modules are ready.
+  setVisibility(!!(state.installed&&state.scene));
   if (state.pending) return;
   state.pending = (async () => {
     try {
@@ -339,6 +359,7 @@ export async function syncMapModel(map, configuration) {
       model.traverse(object => { if (object.isMesh) object.frustumCulled = false; });
       const mapScene = litScene(model);releaseSurfaceState(state);state.scene=mapScene;state.modelKey=key;state.surfaceKey=null;state.glass=null;state.glassGroup=null;state.glassKey=null;
       state.parts = surfaceModelParts(model,configuration.planes,configuration.dimensions);
+      state.mapCanvas.dataset.modelLayout=key;
       applySurfaceColors(state,state.surface);applyGlass(state,state.pendingGlass);
       const mapCamera = new THREE.Camera();
       let mapRenderer;
@@ -352,7 +373,7 @@ export async function syncMapModel(map, configuration) {
         },
         render(_gl, args) {
           const config = state.configuration;
-          if (!config || !mapRenderer||state.modelKey!==modelKey(config)) return;
+          if (!config || !mapRenderer || !state.show) return;
           const origin = window.maplibregl.MercatorCoordinate.fromLngLat(config.lngLat,0);
           const scale = origin.meterInMercatorCoordinateUnits(), c = Math.cos(config.angle), s = Math.sin(config.angle);
           const local = new THREE.Matrix4().set(s*scale,0,c*scale,origin.x,-c*scale,0,s*scale,origin.y,0,scale,0,origin.z,0,0,0,1);
