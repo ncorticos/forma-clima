@@ -120,3 +120,18 @@ for(const angle of [-.6,0,.5])for(const alt of [.12,.4,.8,1.3]){
 }
 assert.ok(maskChecks/contextChecks>.99);
 console.log(`Urban and canopy shadows: ${contextChecks} independent 3-D rays, ${maskChecks} matching projected masks, seasonal transmission verified.`);
+
+// Monthly integration preserves geometric daylight hours, radiation in kWh,
+// and illuminance in lux-hours even when the direct beam is zero (cloud cover).
+const monthly=Shade.monthlyDirections([
+  {u:1,v:0,month:1,slope:.2,radiation:.1,light:19000},
+  {u:1,v:0,month:1,slope:.8,radiation:.6,light:65000},
+  {u:1,v:0,month:1,slope:.5,radiation:0,light:0},
+  {u:1,v:0,month:7,slope:.8,radiation:.7,light:75000}
+],4)[1].months;
+assert.equal(Shade.monthlyInterval(monthly[0],0,Infinity).hours,3);
+const mid=Shade.monthlyInterval(monthly[0],.4,.9);
+assert.equal(mid.hours,2);assert.ok(Math.abs(mid.radiation-.6)<1e-10);assert.equal(mid.light,65000);
+assert.equal(Shade.monthlyInterval(monthly[6],0,Infinity).hours,1);
+assert.equal(Shade.monthlyInterval(monthly[1],0,Infinity).light,0);
+console.log('Monthly geometric exposure and independent radiation / illuminance integration verified.');

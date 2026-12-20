@@ -296,7 +296,26 @@
     const measured=list.reduce((sum,p)=>sum+p.area,0);if(measured>0)for(const p of list)p.area*=window.clearArea/measured;
     return list;
   }
-  const api={prepare,candidates,blockedIntervals,subtractIntervals,sunlitPanes,samples,area,glazingState,environment,urbanIntervals,treeIntervals,weightedIntervals,transmissionAt};
+  // Hourly sun positions, grouped by month and horizontal azimuth. Each
+  // prefix retains geometric daylight hours and both independent fluxes.
+  function monthlyDirections(rays,count=180){
+    const directions=Array.from({length:count},(_,i)=>({sx:Math.sin(2*Math.PI*i/count),sy:-Math.cos(2*Math.PI*i/count),months:Array.from({length:12},()=>({rays:[]}))}));
+    for(const ray of rays){
+      const angle=(Math.atan2(ray.u,-ray.v)+2*Math.PI)%(2*Math.PI),i=Math.round(angle*count/(2*Math.PI))%count;
+      directions[i].months[ray.month-1].rays.push([ray.slope,ray.radiation,ray.light]);
+    }
+    for(const d of directions)for(const m of d.months){
+      m.rays.sort((a,b)=>a[0]-b[0]);m.radiation=new Float64Array(m.rays.length+1);m.light=new Float64Array(m.rays.length+1);
+      for(let i=0;i<m.rays.length;i++){m.radiation[i+1]=m.radiation[i]+m.rays[i][1];m.light[i+1]=m.light[i]+m.rays[i][2];}
+    }
+    return directions;
+  }
+  function monthlyInterval(month,lo,hi){
+    function lower(value){let a=0,b=month.rays.length;while(a<b){const m=(a+b)>>1;if(month.rays[m][0]<value)a=m+1;else b=m;}return a;}
+    const a=lower(lo),b=lower(hi);
+    return {hours:b-a,radiation:month.radiation[b]-month.radiation[a],light:month.light[b]-month.light[a]};
+  }
+  const api={prepare,candidates,blockedIntervals,subtractIntervals,sunlitPanes,samples,area,glazingState,environment,urbanIntervals,treeIntervals,weightedIntervals,transmissionAt,monthlyDirections,monthlyInterval};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.GavetoShade=api;
 })(typeof window!=='undefined'?window:globalThis);
