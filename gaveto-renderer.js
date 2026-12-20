@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 import { modularModel } from './gaveto-modular-renderer.js?v=2.14.0';
+import { typologyModel } from './typology-renderer.js?v=2.15.0';
 
 const assetURL = new URL('./modelos/pombalino-gaveto.glb', import.meta.url);
 let modelPromise;
@@ -53,23 +54,21 @@ const modularPreviews=new Map();
 const modelKey=config=>config?.layoutKey||'reference';
 async function modelFor(key){
  if(key==='reference')return (await loadModel()).clone(true);
+ if(key.startsWith('typology:')){const layout=window.getTypologyLayout27(key);if(!layout)throw Error('Typology layout unavailable');return typologyModel(layout);}
  const layout=window.GavetoParametric.get(key);if(!layout)throw Error('Modular layout unavailable: '+key);
  return modularModel(layout);
 }
 async function previewFor(key){
- if(key==='reference')return {scene,bounds,reference:true};
+ if(key==='reference'){await referencePreview();return {scene,bounds,reference:true};}
  if(!modularPreviews.has(key)){
   const model=await modelFor(key);modularPreviews.set(key,{scene:litScene(model,true),bounds:new THREE.Box3().setFromObject(model),shadows:false});
   if(modularPreviews.size>4){const old=modularPreviews.keys().next().value;modularPreviews.get(old).scene.traverse(o=>{if(o.isLight){o.shadow?.map?.dispose();o.shadow?.mapPass?.dispose();}});modularPreviews.delete(old);}
  }
  return modularPreviews.get(key);
 }
+async function referencePreview(){if(scene)return;const model=(await loadModel()).clone(true);if(scene)return;bounds=new THREE.Box3().setFromObject(model);scene=litScene(model,true);}
 async function preview() {
   if (renderer) return;
-  const model = (await loadModel()).clone(true);
-  if (renderer) return;
-  bounds = new THREE.Box3().setFromObject(model);
-  scene = litScene(model, true);
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -143,7 +142,7 @@ export async function redraw(yaw, pitch) {
 // Assign the five façade strips and storeys, and the actual roof planes,
 // to the original Blender mesh. Joinery and glass retain their geometry.
 function surfaceModelParts(model, planes, dimensions={L:15.6,W:12.7,Z:18,levels:[0,4,7.7,11.3,14.7,18]}) {
-  const parts = [],{L,W,Z,levels}=dimensions,n=levels.length-1,hu=L/2,hv=W/2,roofStart=20*n;
+  const parts = [],{L,W,Z,levels,edges}=dimensions,n=levels.length-1,hu=L/2,hv=W/2,roofStart=(edges?edges.length:4)*5*n;
   const roof = planes.map((plane,index) => {
     const points=plane.points.map(p=>new THREE.Vector3(...p));
     const normal=new THREE.Vector3(...plane.normal);
@@ -152,7 +151,7 @@ function surfaceModelParts(model, planes, dimensions={L:15.6,W:12.7,Z:18,levels:
   });
   model.updateMatrixWorld(true);
   model.traverse(object => {
-    if (!object.isMesh || !['reboco','lioz','lioz claro','telha'].includes(object.material.name)) return;
+    if(!object.isMesh||!(edges?object.material.userData.surfaceRole:['reboco','lioz','lioz claro','telha'].includes(object.material.name)))return;
     object.geometry = object.geometry.clone();
     object.material = object.material.clone();
     const material=object.material, position=object.geometry.getAttribute('position');
@@ -162,9 +161,15 @@ function surfaceModelParts(model, planes, dimensions={L:15.6,W:12.7,Z:18,levels:
     for (let i=0;i<position.count;i++) {
       point.fromBufferAttribute(position,i).applyMatrix4(object.matrixWorld);
       normal.fromBufferAttribute(normals,i).applyMatrix3(normalMatrix).normalize();
-      const distances=[Math.abs(point.x-hv),Math.abs(point.z-hu),Math.abs(point.x+hv),Math.abs(point.z+hu)];
-      const face=distances.indexOf(Math.min(...distances));
-      const fraction=[(point.z+hu)/L,(hv-point.x)/W,(hu-point.z)/L,(point.x+hv)/W][face];
+      let face,fraction;
+      if(edges){
+        let best=Infinity,along=0,chosen=0;const u=point.z,v=-point.x;
+        for(let k=0;k<edges.length;k++){const e=edges[k],t=Math.max(0,Math.min(1,((u-e.A[0])*e.du+(v-e.A[1])*e.dv)/(e.length*e.length))),dx=u-e.A[0]-t*e.du,dy=v-e.A[1]-t*e.dv,distance=dx*dx+dy*dy;if(distance<best){best=distance;chosen=k;along=t;}}
+        face=chosen;fraction=along;
+      }else{
+        const distances=[Math.abs(point.x-hv),Math.abs(point.z-hu),Math.abs(point.x+hv),Math.abs(point.z+hu)];
+        face=distances.indexOf(Math.min(...distances));fraction=[(point.z+hu)/L,(hv-point.x)/W,(hu-point.z)/L,(point.x+hv)/W][face];
+      }
       const strip=Math.max(0,Math.min(4,Math.floor(fraction*5)));
       const nextLevel=levels.findIndex(z=>z>point.y);
       const floor=nextLevel<0?n-1:Math.max(0,nextLevel-1);
@@ -172,15 +177,15 @@ function surfaceModelParts(model, planes, dimensions={L:15.6,W:12.7,Z:18,levels:
       if (point.y<Z||!roof.length) continue;
       let best=Infinity,chosen=-1;
       for(const plane of roof){
-        const vertical=Math.abs(plane.normal.y)<.2;
-        if(material.name==='telha'&&vertical||material.name!=='telha'&&!vertical)continue;
+        const vertical=Math.abs(plane.normal.y)<.2,isRoof=edges?material.userData.surfaceRole==='roof':material.name==='telha';
+        if(isRoof&&vertical||!isRoof&&!vertical)continue;
         const box=plane.box;
         const outside=Math.hypot(Math.max(box.min.x-point.x,0,point.x-box.max.x),Math.max(box.min.y-point.y,0,point.y-box.max.y),Math.max(box.min.z-point.z,0,point.z-box.max.z));
         const distance=Math.abs(plane.normal.dot(point)-plane.normal.dot(plane.points[0]));
         const score=distance+outside*2+(1-Math.abs(plane.normal.dot(normal)))*.12;
         if(score<best){best=score;chosen=plane.index;}
       }
-      if(chosen>=0&&(material.name==='telha'||best<.36))ids[i]=roofStart+chosen;
+      if(chosen>=0&&((edges?material.userData.surfaceRole==='roof':material.name==='telha')||best<.36))ids[i]=roofStart+chosen;
     }
     const attribute=new THREE.BufferAttribute(colors,3).setUsage(THREE.DynamicDrawUsage);
     object.geometry.setAttribute('color',attribute);

@@ -1,0 +1,120 @@
+/* Shared facade modules and roof volumes for the architectural catalogue and
+ * global building-shape families. Coordinates use local u,v,z metres. */
+(function(root){
+ 'use strict';
+ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+ const bayCount=(length,pitch)=>Math.max(1,Math.round(length/Math.max(.35,pitch)));
+ function generic(length,entry,wwr,floors,height){
+  const h=height/floors,ratio=clamp(Number(wwr)||0,0,.7),glassHeight=Math.min(.82,Math.max(.50,ratio/.85))*h,required=Math.ceil(ratio*length*h/(glassHeight*1.95)-1e-8),base=Math.max(bayCount(length,3.2),required),n=entry?Math.max(2,2*Math.ceil(base/2)):base,windows=[];
+  const half=ratio*h/(glassHeight*n*2),inset=Math.min(.06/length,.05/n);
+  const doorWidth=Math.min(.95,length*.3),door=entry?{t:.5-doorWidth/length*.44,r:.5+doorWidth/length*.52,top:Math.min(2.2,h*.87)}:null;
+  for(let m=0;m<floors;m++)for(let j=0;j<n;j++){
+   const center=(j+.5)/n;let t=Math.max(j/n+inset,center-half),r=Math.min((j+1)/n-inset,center+half);
+   const bottom=m*h+(h-glassHeight)/2,top=bottom+glassHeight;
+   if(m===0&&door&&bottom<door.top){if(center<.5)r=Math.min(r,door.t-inset);else t=Math.max(t,door.r+inset);}
+   if(r-t>1e-8)windows.push({t,r,bottom,top,j,m});
+  }
+  return {windows,n,h,door};
+ }
+ function vernacularCount(length,facade,cls){
+  const target=clamp(Number(facade.targetWwr??facade.wwr)||0,0,.65);if(!(length>0)||target<=.004)return 0;
+  const ph=cls==='urb'?.62:cls==='sal'?.45:.55,glassFraction=Math.min(.82,Math.max(ph,target/.80)),pitch=facade.pitch||facade.length/Math.max(1,facade.units||1),widthLimit=facade.widthLimit||1.25;
+  return Math.min(Math.max(1,Math.floor(length/.42)),Math.max(bayCount(length,pitch),Math.ceil(target*length/(glassFraction*widthLimit)-1e-8)));
+ }
+ function vernacular(length,n,h,facade,cls){
+  const rows=Array.from({length:n},()=>[]),target=clamp(Number(facade.targetWwr??facade.wwr)||0,0,.65),entry=facade.entry??facade.j===2;
+  if(!(length>0)||!(facade.length>0))return rows;
+  const units=vernacularCount(length,facade,cls);
+  const doorUnits=units||1;
+  for(let m=0;m<n;m++){
+   const nobre=cls==='urb'&&n>=3&&m===1||!!facade.balcony&&n>=2&&m===1;
+   const ph=nobre?.80:cls==='urb'?.62:cls==='sal'?.45:.55;
+   const wh=Math.min(.82,Math.max(ph,target/.80))*h;
+   const margin=Math.min(.10,length/(Math.max(1,units)*8)),spacing=length/doorUnits,ww=Math.max(0,Math.min(spacing-2*margin,facade.widthLimit||1.25,target*length*h/(Math.max(1,units)*wh)));
+   const doors=[];
+   if(m===0&&entry)for(let j=0;j<doorUnits;j++)if(cls==='urb'?j%2===0:j===Math.floor((doorUnits-1)/2))doors.push(j);
+   const bottom=m*h+(nobre?.05*h:Math.max(.04*h,Math.min(.30*h,h-wh-.06*h))),top=Math.min((m+1)*h-.04*h,bottom+wh);
+   for(let j=0;j<doorUnits;j++){
+    const cx=(j+.5)*spacing,door=doors.includes(j),width=door?Math.min(1.13,spacing*.72,Math.max(.70,ww*1.1)):ww;
+    if(!door&&(!units||width<=.035))continue;
+    const z=door?0:bottom,height=door?Math.min(.84*h,2.4):top-bottom;
+    rows[m].push({cx,width,height,bottom:z,door,nobre,arched:false,arc:0,story:m});
+   }
+  }
+  return rows;
+ }
+ function facadePitch(length,units,fallback=3.2){return units>0?length/units:fallback;}
+ function style(cls,key='',name=''){
+  const desc=(key+' '+name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const s=cls==='urb'?{wall:'#efdfb9',side:'#d3c196',trim:'#f8f3e4',base:'#c3b79f',roof:'#bd7955',glass:'#8da7b7',detail:'urban',texture:'tile'}:cls==='sal'?{wall:'#fbfaf6',side:'#e1e3e0',trim:'#86aac4',base:'#d4d9db',roof:'#bc805f',glass:'#92adbd',detail:'blue',texture:'tile'}:{wall:'#f6f6f3',side:'#e1e6e6',trim:'#fbfbf8',base:'#b9c1c2',roof:'#c68f72',glass:'#90aabb',detail:'plain',texture:'tile'};
+  if(!key){s.roof='#dbe0de';s.side='#e3e7e5';s.texture='seam';}
+  if(/colmo|colmad/.test(desc)){s.roof='#b19a65';s.texture='thatch';}
+  if(/xisto|lousa|granito|calcario|foiaite|pedra seca/.test(desc)){s.wall=/xisto|lousa/.test(desc)?'#9a8876':'#bcb6a6';s.side='#8e887b';s.trim='#d9d4c6';s.base='#9b9180';s.detail='stone';if(/lousa/.test(desc)&&s.texture!=='thatch'){s.roof='#7c7670';s.texture='tile';}}
+  if(/taipa/.test(desc)){s.wall='#eee0c7';s.side='#d4c5ac';s.trim='#f8efd9';}
+  if(/palheiro|madeira do litoral|costa nova/.test(desc)){s.wall='#e6d9c1';s.side='#c2b59b';s.trim='#f3eee1';s.detail=/costa nova/.test(desc)?'striped':'wood';if(s.detail==='striped'){s.wall='#6e91a5';s.side='#648193';s.base='#537485';}s.roof='#bc7857';}
+  if(/acoteia|platibanda/.test(desc))s.detail='parapet';
+  s.balcony=/balcao|varanda/.test(desc);s.chimney=cls==='sal'||/chamine/.test(desc);return s;
+ }
+ // Greedy non-overlapping rectangles preserve the occupied cells, open court
+ // and wings when the plan becomes longer or shorter.
+ function rectangles(pattern,L,W){
+  const dx=L/pattern.nx,dy=W/pattern.ny,remaining=new Set(pattern.cells.map(c=>c.i+','+c.j)),result=[];
+  while(remaining.size){
+   const [i,j]=remaining.values().next().value.split(',').map(Number);let best={w:1,h:1};
+   for(let w=1;i+w<=pattern.nx;w++)for(let h=1;j+h<=pattern.ny;h++){
+    if(w*h<=best.w*best.h)continue;let ok=true;
+    for(let y=j;y<j+h&&ok;y++)for(let x=i;x<i+w;x++)if(!remaining.has(x+','+y)){ok=false;break;}
+    if(ok)best={w,h};
+   }
+   for(let y=j;y<j+best.h;y++)for(let x=i;x<i+best.w;x++)remaining.delete(x+','+y);
+   result.push({u0:i*dx-L/2,v0:j*dy-W/2,u1:(i+best.w)*dx-L/2,v1:(j+best.h)*dy-W/2});
+  }
+  return result;
+ }
+ function wingPlanes(pattern,L,W,H,n,slope){
+  const planes=[];
+  for(const [index,r] of rectangles(pattern,L,W).entries()){
+   const longU=r.u1-r.u0>=r.v1-r.v0,length=longU?r.u1-r.u0:r.v1-r.v0,width=longU?r.v1-r.v0:r.u1-r.u0,center=[(r.u0+r.u1)/2,(r.v0+r.v1)/2],a=length/2,b=width/2;
+   const P=(u,v,z)=>longU?[center[0]+u,center[1]+v,z]:[center[0]+v,center[1]+u,z];
+   const add=(name,pts)=>planes.push({name:'Ala '+(index+1)+' · '+name,points:pts.map(p=>P(...p))});
+   if(!n){add('plana',[[-a,-b,H],[a,-b,H],[a,b,H],[-a,b,H]]);continue;}
+   const z=H+Math.tan(slope*Math.PI/180)*width/(n===1?1:2);
+   if(n===1){add('uma água',[[-a,-b,H],[a,-b,H],[a,b,z],[-a,b,z]]);continue;}
+   const left=n===4?-a+b:-a,right=n>=3?a-b:a;
+   add('água 1',[[-a,-b,H],[a,-b,H],[right,0,z],[left,0,z]]);
+   add('água 2',[[a,b,H],[-a,b,H],[left,0,z],[right,0,z]]);
+   if(n>=3)add('água 3',[[a,-b,H],[a,b,H],[right,0,z]]);
+   if(n===4)add('água 4',[[-a,b,H],[-a,-b,H],[left,0,z]]);
+  }
+  return planes;
+ }
+ function roofHeight(planes,u,v,H){
+  let height=H;
+  for(const {points:p} of planes)for(let i=1;i<p.length-1;i++){
+   const [a,b,c]=[p[0],p[i],p[i+1]],dx=b[0]-a[0],dy=b[1]-a[1],ex=c[0]-a[0],ey=c[1]-a[1],den=dx*ey-dy*ex;
+   if(Math.abs(den)<1e-10)continue;
+   const x=u-a[0],y=v-a[1],s=(x*ey-y*ex)/den,t=(dx*y-dy*x)/den;
+   if(s>=-1e-7&&t>=-1e-7&&s+t<=1+1e-7)height=Math.max(height,a[2]+s*(b[2]-a[2])+t*(c[2]-a[2]));
+  }
+  return height;
+ }
+ function roofBands(planes,H,steps=12){
+  const peak=Math.max(H,...planes.flatMap(p=>p.points.map(q=>q[2]))),out=[];
+  if(peak-H<1e-8)return out;
+  for(let i=0;i<steps;i++){
+   const base=H+(peak-H)*i/steps,top=H+(peak-H)*(i+1)/steps;
+   for(const p of planes){
+    const ring=[];
+    for(let k=0;k<p.points.length;k++){
+     const a=p.points[k],b=p.points[(k+1)%p.points.length],da=a[2]-base,db=b[2]-base;
+     if(da>=-1e-8)ring.push(a.slice(0,2));
+     if((da>=0)!==(db>=0)){const t=da/(da-db);ring.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]);}
+    }
+    if(ring.length>=3&&Math.abs(ring.reduce((s,p,k)=>{const q=ring[(k+1)%ring.length];return s+p[0]*q[1]-q[0]*p[1];},0))>1e-8)out.push({ring,base,top,plane:p});
+   }
+  }
+  return out;
+ }
+ const api={generic,vernacular,vernacularCount,bayCount,facadePitch,style,rectangles,wingPlanes,roofHeight,roofBands};
+ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TypologyModules=api;
+})(typeof window==='undefined'?globalThis:window);
