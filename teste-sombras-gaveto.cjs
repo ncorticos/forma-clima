@@ -165,3 +165,33 @@ for(let i=1;i<expanded.length;i++){
   assert.ok(expanded[i].dormers.length>=expanded[i-1].dormers.length);
 }
 console.log('Modular gaveto: ratios 1:1–1:3, dimensions, bay counts, dormers, net glazing and shadows verified.');
+
+// The new Pombaline courtyard layouts retain all original street glazing and
+// add measured rear timber windows; the courtyard is a shared outdoor strip.
+for(const f of ['pombalino-gaveto-saguao-vaos.js','pombalino-intercalar-saguao-vaos.js'])vm.runInNewContext(fs.readFileSync(path.join(__dirname,'modelos',f),'utf8'),context);
+const newCorner=context.window.PombalinoGavetoOpenings,newIntercal=context.window.PombalinoIntercalarOpenings;
+assert.equal(newCorner.openings.length,72);assert.equal(newIntercal.openings.length,41);
+const street=newCorner.openings.filter(w=>w.face!==2);
+assert.equal(street.length,47);
+for(let i=0;i<street.length;i++){
+  assert.deepEqual(street[i].clearCentroid,openings.openings[i].clearCentroid);
+  assert.equal(street[i].clearArea,openings.openings[i].clearArea);
+}
+for(const [archKey,source,L,expected] of [['pt-pombalino-gaveto',newCorner,15.6,25],['pt-pombalino',newIntercal,12.7,20]]){
+  const layout=Parametric.layout({archKey,L,W:12.7,Z:18,floors:5},openings,moduleShadows,geometry.parts,source);
+  assert.equal(layout.court.width,4.2);assert.equal(layout.court.length,L);
+  assert.equal(layout.openings.filter(w=>w.face===2).length,expected);
+  assert.equal(layout.roof.length,archKey.endsWith('gaveto')?3:2);
+  assert.equal(layout.openings.filter(w=>w.face===3).length,0);
+  if(archKey==='pt-pombalino')assert.equal(layout.openings.filter(w=>w.face===1).length,0);
+  const state=Shade.glazingState(layout,Shade.prepare(layout.parts),[0,1,.8]);
+  assert.ok(state.windows.filter(w=>w.face===2).some(w=>w.litArea>0));
+  assert.ok(state.windows.filter(w=>w.face===0).every(w=>w.litArea===0));
+  for(const ratio of [1,1.3,2,3]){
+    const W=Math.sqrt(L*12.7/ratio),form={archKey,L:W*ratio,W,Z:14.4,floors:4},variant=Parametric.layout(form,openings,moduleShadows,geometry.parts,source),rear=variant.faces.find(f=>f.face===2);
+    assert.equal(variant.openings.filter(w=>w.face===2).length,4*rear.count);
+    assert.equal(variant.court.width,4.2);assert.ok(Math.abs(variant.court.length-form.L)<1e-8);
+    for(const w of variant.openings.filter(w=>w.face===2))assert.ok(w.clearArea>0&&w.plane<variant.W/2&&w.plane>0);
+  }
+}
+console.log('Pombaline block: 47 unchanged street openings, 45 measured rear openings, both courtyard types and rear glazing solar exposure verified.');

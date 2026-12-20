@@ -63,6 +63,18 @@ def ground(kind):
         F.box(-width/2,width/2,-.2,.05,0,.28,AZUL,.01)
 
 
+def rear(kind):
+    door = kind == 'rearDoor'
+    width, low, high = (.95, .12, 2.35) if door else (.90, .80, 2.40)
+    vidraca(F, 0, width, low, high, 0, 2, 3, False, porta=door)
+    for sign in (-1, 1):
+        u=sign*(width/2+.065)
+        F.box(u-.065,u+.065,-.20,.045,0 if door else low,high,LIOZ2,.006)
+    F.box(-width/2-.13,width/2+.13,-.20,.045,high,high+.13,LIOZ2,.006)
+    if door:F.box(-width/2,width/2,-.20,-.13,0,.12,PORTA)
+    else:F.box(-width/2-.13,width/2+.13,-.05,.14,low-.10,low,LIOZ2,.012)
+
+
 def railing():
     F.box(-1.425,1.425,-.1,.62,-.1,.08,LIOZ2,.03)
     F.box(-1.425,1.425,-.1,.45,-.25,-.1,LIOZ,.04)
@@ -118,6 +130,7 @@ def export_module(name, builder):
 
 for name in ('balcony','arch','top'): export_module(name,lambda name=name:upper(name))
 for name in ('shop','wideShop','arcShop','entry'): export_module(name,lambda name=name:ground(name))
+for name in ('rear','rearDoor'): export_module(name,lambda name=name:rear(name))
 export_module('railing',railing)
 export_module('dormerBig',lambda:trapeira(F,0,3.0,2.8,2.35,.55))
 export_module('dormerSmall',lambda:trapeira(F,0,1.6,1.8,1.4,.9))

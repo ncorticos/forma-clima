@@ -11,12 +11,14 @@ from pathlib import Path
 import sys
 
 
-def extract(path):
+def extract(path, variant=None):
     import bpy
     from mathutils import Vector
 
+    length=12.7 if variant=='intercalar' else 15.6
+    width=12.7
     def local(point):
-        return (7.8-point.y, -point.x-6.35, point.z)
+        return (length/2-point.y, -point.x-width/2, point.z)
 
     scene = bpy.context.scene
     depsgraph = bpy.context.evaluated_depsgraph_get()
@@ -29,18 +31,18 @@ def extract(path):
         lo = [min(p[k] for p in corners) for k in range(3)]
         hi = [max(p[k] for p in corners) for k in range(3)]
         mid = [(a+b)/2 for a,b in zip(lo,hi)]
-        if not (-8.2 <= mid[0] <= 9.3 and -7.9 <= mid[1] <= 6.75):
+        if not (-length/2-.55 <= mid[0] <= length/2+1.5 and -width/2-1.6 <= mid[1] <= width/2+.5):
             continue
-        if names == {'aro escuro'} and hi[0]-lo[0]>13 and hi[1]-lo[1]>11 and hi[2]-lo[2]<.15:
+        if names == {'aro escuro'} and hi[0]-lo[0]>length-2 and hi[1]-lo[1]>width-2 and hi[2]-lo[2]<.15:
             slabs.append([lo,hi]);continue
         evaluated=obj.evaluated_get(depsgraph)
         mesh=evaluated.to_mesh()
         vertices=[local(evaluated.matrix_world @ v.co) for v in mesh.vertices]
         if names.intersection({'vidro','interior quente'}):
             # Façades of the reference face along -v (east) and +u (south).
-            face = 0 if hi[0]-lo[0]>hi[1]-lo[1] else 1
-            along,normal=(0,1) if face==0 else (1,0)
-            plane=lo[normal] if face==0 else hi[normal]
+            face = (0 if mid[1]<0 or not variant else 2) if hi[0]-lo[0]>hi[1]-lo[1] else (1 if mid[0]>0 or not variant else 3)
+            along,normal=(0,1) if face%2==0 else (1,0)
+            plane=lo[normal] if face in (0,3) else hi[normal]
             faces=[p for p in mesh.polygons if all(abs(vertices[i][normal]-plane)<.0002 for i in p.vertices)]
             if not faces:
                 raise ValueError(f'No exterior glass polygon: {obj.name}')
@@ -53,7 +55,7 @@ def extract(path):
             masks.append({'bounds':[lo,hi],'vertices':vertices,'faces':[list(p.vertices) for p in mesh.polygons] if obj.type=='CURVE' else None})
         evaluated.to_mesh_clear()
     source=Path(bpy.data.filepath)
-    path.write_text(json.dumps({'sourceSha256':hashlib.sha256(source.read_bytes()).hexdigest(),'glass':glass,'masks':masks,'slabs':slabs},separators=(',',':')))
+    path.write_text(json.dumps({'sourceSha256':hashlib.sha256(source.read_bytes()).hexdigest(),'variant':variant,'glass':glass,'masks':masks,'slabs':slabs},separators=(',',':')))
     print(f'{len(glass)} glass objects; {len(masks)} frame objects; {len(slabs)} slabs')
 
 
@@ -87,7 +89,7 @@ def prepare(source, output):
                     if tri.area>=.00001:yield tri
     openings=[]
     for glass in raw['glass']:
-        face=glass['face'];along,normal=(0,1) if face==0 else (1,0)
+        face=glass['face'];along,normal=(0,1) if face%2==0 else (1,0)
         plane=glass['plane'];outline=Polygon(glass['outline']).buffer(0)
         if outline.area<.03:continue
         min_s,min_z,max_s,max_z=outline.bounds
@@ -97,7 +99,7 @@ def prepare(source, output):
             if hi[along]<=min_s or lo[along]>=max_s or hi[2]<=min_z or lo[2]>=max_z:continue
             # The opaque profile must sit immediately outward of this sheet.
             # Exclude distant walls, balconies, neighbouring glazing and other floors.
-            if face==0:
+            if face in (0,3):
                 if lo[normal]>plane+.008 or hi[normal]<plane-.35:continue
             elif hi[normal]<plane-.008 or lo[normal]>plane+.35:continue
             vertices=mask['vertices']
@@ -118,13 +120,16 @@ def prepare(source, output):
     for i,level in enumerate(levels,1):
         windows=[w for w in openings if w['floor']==i]
         print(i,level,len(windows),round(sum(w['grossArea'] for w in windows),3),round(sum(w['clearArea'] for w in windows),3),sum(len(w['panes']) for w in windows))
-    assert [sum(w['floor']==i for w in openings) for i in range(1,7)]==[8,9,9,9,9,3]
+    variant=raw.get('variant')
+    expected=[13,14,14,14,14,3] if variant=='gaveto' else [7,8,8,8,8,2] if variant=='intercalar' else [8,9,9,9,9,3]
+    assert [sum(w['floor']==i for w in openings) for i in range(1,7)]==expected
     bounds=[round(v,5) for v in [*slabs[0][0][:2],*slabs[0][1][:2]]]
-    result={'sourceSha256':raw['sourceSha256'],'levels':levels,'floorBounds':bounds,'openings':openings,'units':'m','coordinates':'u,v,z; east face 0, south face 1; pane points [along,z]'}
-    output.write_text('// Gerado de gaveto.blend por exportar_vaos_gaveto.py.\nwindow.GavetoOpenings='+json.dumps(result,ensure_ascii=False,separators=(',',':'))+';\n')
+    result={'sourceSha256':raw['sourceSha256'],'levels':levels,'floorBounds':bounds,'openings':openings,'units':'m','coordinates':'u,v,z; face 0 = rua; 1 = lateral; 2 = tardoz; 3 = empena; pane points [along,z]'}
+    variable={'gaveto':'PombalinoGavetoOpenings','intercalar':'PombalinoIntercalarOpenings'}.get(variant,'GavetoOpenings')
+    output.write_text('// Geometria dos vidros extraída do Blender por exportar_vaos_gaveto.py.\nwindow.'+variable+'='+json.dumps(result,ensure_ascii=False,separators=(',',':'))+';\n')
 
 
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]
-if args[0]=='raw':extract(Path(args[1]))
+if args[0]=='raw':extract(Path(args[1]),args[2] if len(args)>2 else None)
 elif args[0]=='prepare':prepare(Path(args[1]),Path(args[2]))
 else:raise SystemExit('Use raw or prepare')

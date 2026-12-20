@@ -252,7 +252,7 @@
       for(const opening of source.openings){
         const key=opening.face+'/'+opening.plane;
         if(!groups.has(key)){
-          const edge=opening.face===0?{A:[0,opening.plane],du:1,dv:0,length:1,inward:[0,1]}:{A:[opening.plane,0],du:0,dv:1,length:1,inward:[-1,0]};
+          const edge=opening.face%2===0?{A:[0,opening.plane],du:1,dv:0,length:1,inward:[0,opening.face===0?1:-1]}:{A:[opening.plane,0],du:0,dv:1,length:1,inward:[opening.face===1?-1:1,0]};
           groups.set(key,{edge,parts:candidates(parts,edge),windows:[],t:Infinity,r:-Infinity,bottom:Infinity,top:-Infinity});
         }
         const group=groups.get(key),window={...opening,...pane(opening.outline),panes:opening.panes.map(pane)};

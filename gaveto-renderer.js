@@ -1,14 +1,14 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
-import { modularModel } from './gaveto-modular-renderer.js?v=2.14.0';
-import { typologyModel } from './typology-renderer.js?v=2.15.1';
+import { modularModel } from './gaveto-modular-renderer.js?v=2.16.0';
+import { typologyModel } from './typology-renderer.js?v=2.16.0';
 
-const assetURL = new URL('./modelos/pombalino-gaveto.glb', import.meta.url);
-let modelPromise;
-
-function loadModel() {
-  if (!modelPromise) {
-    modelPromise = (async () => {
+const modelPromises=new Map();
+function loadModel(key='reference') {
+  if(!modelPromises.has(key)){
+    const asset=key==='reference'?'pombalino-gaveto.glb':key==='reference-pombalino-intercalar'?'pombalino-intercalar-saguao.glb':'pombalino-gaveto-saguao.glb';
+    const assetURL=new URL('./modelos/'+asset,import.meta.url);
+    modelPromises.set(key,(async () => {
       let bytes;
       if (typeof DecompressionStream !== 'undefined') {
         try {
@@ -27,9 +27,9 @@ function loadModel() {
         if (object.isMesh) object.material.side = THREE.DoubleSide;
       });
       return scene;
-    })();
+    })());
   }
-  return modelPromise;
+  return modelPromises.get(key);
 }
 
 function litScene(model, detailed = false) {
@@ -53,7 +53,7 @@ let renderer, scene, camera, bounds, previewShadows=false;
 const modularPreviews=new Map();
 const modelKey=config=>config?.layoutKey||'reference';
 async function modelFor(key){
- if(key==='reference')return (await loadModel()).clone(true);
+ if(key==='reference'||key.startsWith('reference-pombalino-'))return (await loadModel(key)).clone(true);
  if(key.startsWith('typology:')){const layout=window.getTypologyLayout27(key);if(!layout)throw Error('Typology layout unavailable');return typologyModel(layout);}
  const layout=window.GavetoParametric.get(key);if(!layout)throw Error('Modular layout unavailable: '+key);
  return modularModel(layout);
@@ -248,7 +248,7 @@ export function updateMapSurface(map,surface){
 function glassGeometry(windows,kind){
   const vertices=[],colors=[];
   for(const window of windows){
-    const offset=kind==='shade' ? .009 : kind==='lit' ? .018 : .015,world=([along,z])=>window.face===0?[-window.plane+offset,z,along]:[-along,z,window.plane+offset];
+    const offset=kind==='shade' ? .009 : kind==='lit' ? .018 : .015,world=([along,z])=>window.face%2===0?[-window.plane+(window.face===0?offset:-offset),z,along]:[-along,z,window.plane+(window.face===1?offset:-offset)];
     const regions=kind==='trees'?window.filtered||[]:(kind==='lit'?window.lit:window.panes).map(points=>({points,transmission:1}));
     for(const {points:ring,transmission} of regions){
       const color=new THREE.Color(0x23563e).lerp(new THREE.Color(0x9bdc7a),transmission);

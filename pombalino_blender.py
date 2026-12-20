@@ -1,0 +1,157 @@
+"""Gaveto e intercalar da Baixa, desenvolvidos a partir do gerador Blender original.
+Blender -b --factory-startup --python pombalino_blender.py -- {gaveto|intercalar} output_dir
+A planta construída mantém-se retangular. O saguão longitudinal, com 4.20 m
+livres, pertence ao espaço exterior comum do quarteirão (não à área construída).
+"""
+import ast, gzip, math, sys
+from pathlib import Path
+import bpy
+from mathutils import Vector
+
+args = sys.argv[sys.argv.index('--')+1:]
+variant, out = args[0], Path(args[1]).resolve()
+out.mkdir(parents=True, exist_ok=True)
+original = Path(__file__).with_name('gaveto_blender.py')
+parsed = ast.parse(original.read_text())
+start = next(i for i, node in enumerate(parsed.body) if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call) and getattr(node.value.func,'id','')=='fachada')
+dormer = next(node for node in parsed.body if isinstance(node,ast.FunctionDef) and node.name=='trapeira')
+# The original material palette, openings, cornices, wrought iron and dormers.
+ns={'__name__':'__pombalino__'}
+saved=sys.argv[:];sys.argv=[saved[0],'--',str(out),'32','1000']
+exec(compile(ast.Module(body=parsed.body[:start]+[dormer],type_ignores=[]),str(original),'exec'),ns)
+sys.argv=saved
+for name in ['Face','fachada','parede','vidraca','moldura','trapeira','box','mesh','mat','srgb','REBOCO','LIOZ','LIOZ2','CAIXA','BRANCO','VIDRO','TELHA','PORTA','FERRO','QUENTE','MONTRA','LUZES','Z','TOP']:
+    globals()[name]=ns[name]
+sc=bpy.context.scene
+corner=variant=='gaveto'
+LA,LS=12.7,(15.6 if corner else 12.7)
+A=Face('Assunção',lambda u,d,z:(-u,-d,z))
+S=Face('Rua',lambda u,d,z:(d,u,z))
+R=Face('Saguão',lambda u,d,z:(-LA-d,u,z))
+# Street-facing geometry of the reference is retained for the corner building.
+fachada(S,LS,5 if corner else 4,not corner)
+if corner:
+    fachada(A,LA,4,True)
+    box(-LA,-LA+.22,-.02,.16,0,TOP,REBOCO)
+    z=0; i=0
+    while z<TOP-.3:
+        top=min(z+.56,TOP-.28)
+        if not (Z[4]-.4<z<Z[4]-.05):
+            a,b=(1,.82) if i%2 else (.82,1)
+            box(-a,.07,-.07,b,z+.007,top-.007,LIOZ,.014)
+        z+=.56;i+=1
+else:
+    box(-LA,0,0,.30,0,TOP,REBOCO)
+# Rear elevation: plain render, stone sills and smaller timber windows.
+# Identical dimensions are used by the browser's modular aperture schedule.
+count=5 if corner else 4
+margin=.65
+pitch=(LS-2*margin)/count
+centers=[margin+(i+.5)*pitch for i in range(count)]
+for m in range(5):
+    z0,z1=Z[m:m+2]
+    openings=[]
+    for i,c in enumerate(centers):
+        door=m==0 and i==count//2
+        w=.90 if not door else .95
+        low=z0+(.12 if door else .80)
+        high=z0+(2.35 if door else 2.40)
+        openings.append((c-w/2,c+w/2,0 if door else low,high))
+        vidraca(R,c,w,low,high,0,2,3,False,porta=door)
+        # Tardoz is less ornamental than the public elevation.
+        for sign in (-1,1):
+            pos=c+sign*(w/2+.065)
+            R.box(pos-.065,pos+.065,-.20,.045,0 if door else low,high,LIOZ2,.006)
+        R.box(c-w/2-.13,c+w/2+.13,-.20,.045,high,high+.13,LIOZ2,.006)
+        if not door:R.box(c-w/2-.13,c+w/2+.13,-.05,.14,low-.10,low,LIOZ2,.012)
+        else:R.box(c-w/2,c+w/2,-.20,-.13,0,.12,PORTA)
+    parede(R,LS,openings,z0,z1,REBOCO)
+R.box(0,LS,-.1,.10,TOP-.18,TOP+.04,LIOZ2,.012)
+R.box(0,LS,-.04,.04,0,.25,LIOZ)
+# Fire/party walls, slab edges and interior backing stop at the new rear glazing.
+box(-LA,0,LS-.30,LS,0,TOP,REBOCO)
+for z in Z:box(-LA+.30,-.50,.50,LS-.30,max(0,z-.06),z+.02,CAIXA)
+box(-LA+1.00,-1.30,1.30,LS-1.20,0,TOP,CAIXA)
+# A barrel-tile pitched roof, with the ridge following the main frontage.
+D=LA/2;rise=D*math.tan(math.pi/6);zb=TOP+.09;top=zb+rise
+# In the corner, the hip closes the cross street. The intercalar has two waters.
+end=D if corner else 0
+planes=[[(.12,-.12 if corner else 0,zb),(.12,LS,zb),(-D,LS,top),(-D,end,top)],
+        [(-LA-.12,LS,zb),(-LA-.12,-.12 if corner else 0,zb),(-D,end,top),(-D,LS,top)]]
+if corner:
+    planes.append([(-LA-.12,-.12,zb),(.12,-.12,zb),(-D,end,top)])
+for pts in planes:mesh('água de cobertura',pts,[tuple(range(len(pts)))],TELHA)
+mesh('empena meeira',[(0,LS,TOP),(-LA,LS,TOP),(-D,LS,top)],[(0,1,2)],REBOCO)
+if not corner:mesh('empena meeira',[(0,0,TOP),(-LA,0,TOP),(-D,0,top)],[(0,1,2)],REBOCO)
+# Canudos ceramic roof with relief, also on the water facing the courtyard.
+for F in (S,R):
+    for i in range(1,math.ceil(LS/.27)):
+        u=i*.27
+        depth=min(u,D) if corner else D
+        F.bar([(u,.12,zb+.025),(u,-depth,zb+.025+rise*depth/D)],None,.033,TELHA)
+if corner:
+    for i in range(1,math.ceil(LA/.27)):
+        u=i*.27;depth=min(u,LA-u,D)
+        A.bar([(u,.12,zb+.025),(u,-depth,zb+.025+rise*depth/D)],None,.033,TELHA)
+# The street dormers reuse the reference geometry, rear roof stays simpler.
+if corner:
+    trapeira(S,6.2,3.0,2.8,2.35)
+    trapeira(A,6.3,3.0,2.8,2.35)
+    trapeira(A,10.6,1.6,1.8,1.4,.9)
+else:
+    trapeira(S,4.0,3.0,2.8,2.35)
+    trapeira(S,9.0,1.6,1.8,1.4,.9)
+# Shared courtyard floor, independent of the building envelope.
+PATIO=mat('saguao pavimento','b5aa94',.88,var=.16,scale=7,bump=.28)
+box(-LA-4.2,-LA,0,LS,-.10,.005,PATIO)
+for i in range(1,math.ceil(LS/.95)):
+    box(-LA-4.2,-LA,i*.95,i*.95+.018,.006,.008,LIOZ)
+# Keep both architectural faces readable by rendering from street and courtyard.
+for m,st in LUZES:
+    shader=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
+    shader.inputs['Emission Strength'].default_value=0
+    shader.inputs['Base Color'].default_value=srgb('2b343a')
+# Isolated model used for the application; camera and lighting are excluded from export.
+# Save editable source before joining objects for glTF.
+world=bpy.data.worlds.new('Céu de Lisboa');sc.world=world;world.use_nodes=True
+bg=next(n for n in world.node_tree.nodes if n.type=='BACKGROUND');bg.inputs['Color'].default_value=srgb('c9dded');bg.inputs['Strength'].default_value=.85
+sun=bpy.data.lights.new('Sol','SUN');light=bpy.data.objects.new('Sol',sun);sc.collection.objects.link(light);sun.energy=3.0;sun.angle=.12;light.rotation_euler=Vector((-.5,.45,-1)).to_track_quat('-Z','Y').to_euler()
+cam=bpy.data.cameras.new('Câmara');camera=bpy.data.objects.new('Câmara',cam);sc.collection.objects.link(camera);sc.camera=camera;cam.type='ORTHO';cam.ortho_scale=33
+sc.render.engine='CYCLES';sc.cycles.samples=24;sc.cycles.use_denoising=True
+# Headless CPU works consistently and does not interfere with the open Blender scene.
+sc.cycles.device='CPU';sc.render.resolution_x=1100;sc.render.resolution_y=1000;sc.render.resolution_percentage=100
+sc.render.image_settings.file_format='JPEG';sc.render.image_settings.quality=93;sc.render.film_transparent=False
+sc.view_settings.view_transform='AgX'
+# Solid neutral floor for the studio render, kept outside the analysis model.
+base=mat('studio base','eee8dc',.9)
+plane=box(-50,50,-50,50,-.22,-.12,base)
+center=Vector((-LA/2-1.2,LS/2,TOP*.53))
+for suffix,pos in [('rua',(38,-32,37)),('saguao',(-40,36,37))]:
+    camera.location=pos;camera.rotation_euler=(center-camera.location).to_track_quat('-Z','Y').to_euler()
+    sc.render.filepath=str(out/f'pombalino-{variant}-{suffix}.jpg')
+    bpy.ops.render.render(write_still=True)
+bpy.data.objects.remove(plane,do_unlink=True)
+# Editable .blend retains individual details and material nodes.
+bpy.ops.wm.save_as_mainfile(filepath=str(out/f'pombalino-{variant}.blend'))
+# Group by material, retaining the building geometry and courtyard, for the browser.
+for obj in list(sc.objects):
+    if obj.type not in {'MESH','CURVE'}:bpy.data.objects.remove(obj,do_unlink=True)
+for material in bpy.data.materials:
+    if not material.use_nodes:continue
+    shader=next((node for node in material.node_tree.nodes if node.type=='BSDF_PRINCIPLED'),None)
+    if shader is None:continue
+    for name in ('Base Color','Normal'):
+        for link in list(shader.inputs[name].links):material.node_tree.links.remove(link)
+bpy.ops.object.select_all(action='SELECT');bpy.context.view_layer.objects.active=next(iter(sc.objects));bpy.ops.object.convert(target='MESH')
+groups={}
+for obj in list(sc.objects):groups.setdefault(tuple(s.material.name for s in obj.material_slots if s.material),[]).append(obj)
+for materials,objects in groups.items():
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in objects:obj.select_set(True)
+    bpy.context.view_layer.objects.active=objects[0];bpy.ops.object.join();model=bpy.context.object
+    model.name=variant+' · '+', '.join(materials);model.location-=Vector((-LA/2,LS/2,0))
+bpy.ops.object.select_all(action='SELECT')
+asset=out/f'pombalino-{variant}-saguao.glb'
+bpy.ops.export_scene.gltf(filepath=str(asset),export_format='GLB',use_selection=True,export_yup=True,export_animations=False,export_normals=True,export_texcoords=False,export_apply=True)
+asset.with_suffix('.glb.gz').write_bytes(gzip.compress(asset.read_bytes(),compresslevel=7,mtime=0))
+print('MODELO',variant,asset,asset.stat().st_size)

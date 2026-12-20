@@ -37,7 +37,7 @@ function geometryFor(layout,kit){
   if(Math.min(u1-u0,v1-v0,z1-z0)<=.0005)return;
   const g=new THREE.BoxGeometry(v1-v0,z1-z0,u1-u0);g.translate(-(v0+v1)/2,(z0+z1)/2,(u0+u1)/2);add(g,material(name));
  }
- function facade(face,a,b,d0,d1,z0,z1,name){if(face===0)box(a,b,-hv-d1,-hv-d0,z0,z1,name);else box(hu+d0,hu+d1,a,b,z0,z1,name);}
+ function facade(face,a,b,d0,d1,z0,z1,name){if(face===0)box(a,b,-hv-d1,-hv-d0,z0,z1,name);else if(face===2)box(a,b,hv+d0,hv+d1,z0,z1,name);else box(hu+d0,hu+d1,a,b,z0,z1,name);}
  function polygon(points,name){
   const vertices=[];for(let i=1;i<points.length-1;i++)vertices.push(...world(points[0]).toArray(),...world(points[i]).toArray(),...world(points[i+1]).toArray());
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.computeVertexNormals();add(g,material(name));
@@ -49,7 +49,7 @@ function geometryFor(layout,kit){
  for(const mod of layout.modules){
   const position=mod.face===0?new THREE.Vector3(hv,mod.z,mod.center):new THREE.Vector3(-mod.center,mod.z,hu);
   const rotation=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),mod.face===0?0:-Math.PI/2);
-  const matrix=new THREE.Matrix4().compose(position,rotation,new THREE.Vector3(mod.sd,mod.sz,mod.sx));
+  const matrix=mod.face===2?new THREE.Matrix4().set(-mod.sd,0,0,-hv,0,mod.sz,0,mod.z,0,0,mod.sx,mod.center,0,0,0,1):new THREE.Matrix4().compose(position,rotation,new THREE.Vector3(mod.sd,mod.sz,mod.sx));
   for(const mesh of kit.modules.get(mod.type)||[])add(mesh.geometry.clone(),mesh.material,matrix.clone().multiply(mesh.matrixWorld));
  }
  for(const f of faces){
@@ -58,27 +58,37 @@ function geometryFor(layout,kit){
    const level=levels[i],bottom=level.z,top=bottom+level.height,row=f.rows[i],xs=[-length/2,length/2,...row.flatMap(w=>[w.center-w.width/2,w.center+w.width/2])].sort((a,b)=>a-b);
    for(let j=0;j<xs.length-1;j++){
     const a=xs[j],b=xs[j+1],mid=(a+b)/2,hole=row.find(w=>Math.abs(mid-w.center)<w.width/2-1e-6);
-    if(i===0){
+    if(i===0&&!f.rear){
      for(let z=bottom;z<top-.18;z+=.52*level.scale){const z1=Math.min(top-.18,z+.52*level.scale),lo=hole?Math.max(z,hole.holeTop):z;
       if(z1-lo<.02)continue;for(let s=a;s<b-.015;s+=1.15)facade(f.face,s+.006,Math.min(b,s+1.15)-.006,-.45,.035,lo+.006,z1-.006,'lioz');}
     }else if(hole){facade(f.face,a,b,-.45,0,bottom,hole.holeBottom,'reboco');facade(f.face,a,b,-.45,0,hole.holeTop,top,'reboco');}
     else facade(f.face,a,b,-.45,0,bottom,top,'reboco');
    }
-   if(i===0){facade(f.face,-length/2,length/2,-.20,.16,top-.22,top-.02,'lioz claro');facade(f.face,-length/2,length/2,-.05,.07,0,.14,'lioz');}
+   if(i===0&&!f.rear){facade(f.face,-length/2,length/2,-.20,.16,top-.22,top-.02,'lioz claro');facade(f.face,-length/2,length/2,-.05,.07,0,.14,'lioz');}
   }
-  for(const [d,z0,z1,name] of [[.10,Z-.28,Z-.16,'lioz claro'],[.20,Z-.16,Z-.02,'lioz claro'],[.30,Z-.02,Z+.10,'caixilho branco']])facade(f.face,-length/2,length/2,-.3,d,z0,z1,name);
+  if(f.rear){facade(f.face,-length/2,length/2,-.10,.10,Z-.18,Z+.04,'lioz claro');facade(f.face,-length/2,length/2,-.04,.04,0,.25,'lioz');}
+  else for(const [d,z0,z1,name] of [[.10,Z-.28,Z-.16,'lioz claro'],[.20,Z-.16,Z-.02,'lioz claro'],[.30,Z-.02,Z+.10,'caixilho branco']])facade(f.face,-length/2,length/2,-.3,d,z0,z1,name);
  }
  // Alternating dressed-stone corner, solid party walls and slab edges.
- for(let z=0,i=0;z<Z-.30;z+=.56,i++){
+ if(layout.pombalino!=='intercalar')for(let z=0,i=0;z<Z-.30;z+=.56,i++){
   const a=i%2?1:.82,b=i%2?.82:1;box(hu-a,hu+.07,-hv-.07,-hv+b,z+.007,Math.min(z+.553,Z-.28),'lioz');
  }
- box(-hu,-hu+.30,-hv+.45,hv,0,Z,'reboco');box(-hu+.30,hu-.45,hv-.30,hv,0,Z,'reboco');
- for(const level of levels){const z=level.z??Z;box(-hu+.30,hu-.50,-hv+.50,hv-.30,Math.max(0,z-.06),z+.02,'aro escuro');}
- box(-hu+.30,hu-1.30,-hv+1.30,hv-.30,0,Z,'aro escuro');
+ if(layout.pombalino){
+  box(-hu,-hu+.30,-hv,hv,0,Z,'reboco');
+  if(layout.pombalino==='intercalar')box(hu-.30,hu,-hv,hv,0,Z,'reboco');
+  for(const level of levels){const z=level.z??Z;box(-hu+.30,hu-.50,-hv+.50,hv-.30,Math.max(0,z-.06),z+.02,'aro escuro');}
+  box(-hu+1.20,hu-1.20,-hv+1.30,hv-1.0,0,Z,'aro escuro');
+  if(!kit.materials.has('saguao pavimento'))kit.materials.set('saguao pavimento',new THREE.MeshStandardMaterial({name:'saguao pavimento',color:'#b5aa94',roughness:.88,side:THREE.DoubleSide}));
+  box(-hu,hu,hv,hv+layout.court.width,-.10,.005,'saguao pavimento');
+ }else{
+  box(-hu,-hu+.30,-hv+.45,hv,0,Z,'reboco');box(-hu+.30,hu-.45,hv-.30,hv,0,Z,'reboco');
+  for(const level of levels){const z=level.z??Z;box(-hu+.30,hu-.50,-hv+.50,hv-.30,Math.max(0,z-.06),z+.02,'aro escuro');}
+  box(-hu+.30,hu-1.30,-hv+1.30,hv-.30,0,Z,'aro escuro');
+ }
  for(const p of layout.roof)polygon(p,'telha');for(const p of layout.roofWalls)polygon(p,'reboco');
  const base=Z+.12,rise=hv*Math.tan(Math.PI/6);
- for(let u=-hu+.25;u<hu;u+=.27){const d=Math.min(hu-u,hv);cylinder([u,-hv-.12,base],[u,-hv+d,base+rise*d/hv],.04,'telha');}
- for(let v=-hv+.25;v<hv;v+=.27){const d=Math.min(v+hv,hv);cylinder([hu+.12,v,base],[hu-d,v,base+rise*d/hv],.04,'telha');}
+ for(let u=-hu+.25;u<hu;u+=.27){const d=layout.pombalino==='intercalar'?hv:Math.min(hu-u,hv);cylinder([u,-hv-.12,base],[u,-hv+d,base+rise*d/hv],.04,'telha');if(layout.pombalino)cylinder([u,hv+.12,base],[u,hv-d,base+rise*d/hv],.04,'telha');}
+ if(layout.pombalino!=='intercalar')for(let v=-hv+.25;v<hv;v+=.27){const d=layout.pombalino?Math.min(v+hv,hv-v,hv):Math.min(v+hv,hv);cylinder([hu+.12,v,base],[hu-d,v,base+rise*d/hv],.04,'telha');}
  const group=new THREE.Group();group.name='Gaveto modular '+layout.key;
  for(const [mat,items] of groups){const merged=mergeGeometries(items,false);for(const g of items)g.dispose();if(!merged)throw Error('Could not merge '+mat.name);const mesh=new THREE.Mesh(merged,mat);mesh.name=mat.name;group.add(mesh);}
  return group;
