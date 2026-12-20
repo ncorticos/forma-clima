@@ -184,6 +184,38 @@ export function updateMapSurface(map,surface){
   map.triggerRepaint();
 }
 
+// Glass polygons come directly from the extracted Blender clear glazing.
+// A small outward offset and depth test preserve the original joinery.
+function glassGeometry(windows,lit){
+  const vertices=[];
+  for(const window of windows){
+    const offset=lit ? .018 : .009,world=([along,z])=>window.face===0?[-window.plane+offset,z,along]:[-along,z,window.plane+offset];
+    for(const ring of lit?window.lit:window.panes)for(let i=1;i<ring.length-1;i++)vertices.push(...world(ring[0]),...world(ring[i]),...world(ring[i+1]));
+  }
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));return geometry;
+}
+function applyGlass(state,glass){
+  if(!state?.scene)return;
+  if(state.glass===glass)return;
+  state.glass=glass;
+  if(state.mapCanvas){state.mapCanvas.dataset.glass=String(glass?.total??0);state.mapCanvas.dataset.sunlit=String(glass?.sunlit??0)}
+  if(!glass){if(state.glassGroup)state.glassGroup.visible=false;return;}
+  if(!state.glassGroup){
+    const group=new THREE.Group(),material=color=>new THREE.MeshBasicMaterial({color,toneMapped:false,side:THREE.DoubleSide,depthTest:true,depthWrite:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+    state.shadedGlass=new THREE.Mesh(new THREE.BufferGeometry(),material(0x28517a));state.sunlitGlass=new THREE.Mesh(new THREE.BufferGeometry(),material(0xffcf55));
+    state.shadedGlass.frustumCulled=state.sunlitGlass.frustumCulled=false;
+    group.add(state.shadedGlass,state.sunlitGlass);state.scene.add(group);state.glassGroup=group;
+  }
+  const key=glass.windows.map(w=>w.id).join('|');
+  if(state.glassKey!==key){state.shadedGlass.geometry.dispose();state.shadedGlass.geometry=glassGeometry(glass.windows,false);state.glassKey=key;}
+  state.sunlitGlass.geometry.dispose();state.sunlitGlass.geometry=glassGeometry(glass.windows,true);state.glassGroup.visible=true;
+}
+export function updateMapGlass(map,glass){
+  const state=mapModels.get(map);if(!state)return;
+  state.pendingGlass=glass;
+  applyGlass(state,glass);map.triggerRepaint();
+}
+
 // Draw the same GLB with the analysis palette and numerical labels, in the
 // isolated maquette as well as in the map. The original form preview is independent.
 let analysisState,analysisRequest=0;
@@ -214,6 +246,7 @@ export async function redrawAnalysis(surface,yaw,pitch,northAngle){
   if(!analysisState){const model=(await loadModel()).clone(true);if(id!==analysisRequest)return;analysisState={scene:litScene(model),parts:surfaceModelParts(model,surface.planes),camera:new THREE.OrthographicCamera()};}
   if(id!==analysisRequest)return;
   applySurfaceColors(analysisState,surface);
+  applyGlass(analysisState,surface.glass||null);
   const camera=analysisState.camera,centre=bounds.getCenter(new THREE.Vector3()),theta=THREE.MathUtils.degToRad(yaw),elevation=THREE.MathUtils.degToRad(pitch);
   const direction=new THREE.Vector3(-Math.cos(theta)*Math.cos(elevation),Math.sin(elevation),Math.sin(theta)*Math.cos(elevation));
   camera.position.copy(centre).addScaledVector(direction,65);camera.lookAt(centre);camera.updateMatrixWorld();
@@ -227,7 +260,7 @@ export async function redrawAnalysis(surface,yaw,pitch,northAngle){
    renderer.setSize(width,height,false);renderer.render(analysisState.scene,camera);
    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
    const context=canvas.getContext('2d');context.clearRect(0,0,width,height);context.drawImage(renderer.domElement,0,0);canvasLabels(context,canvas,camera,direction,surface,northAngle);
-   canvas.dataset.metric=surface.metric;canvas.parentElement.classList.add('gavetoReady');
+   canvas.dataset.metric=surface.metric;canvas.dataset.sunlit=String(surface.glass?.sunlit??0);canvas.dataset.glass=String(surface.glass?.total??0);canvas.parentElement.classList.add('gavetoReady');
   }
  }catch(error){console.warn('Análise Blender:',error);}
 }
@@ -238,7 +271,7 @@ const mapModels = new WeakMap();
 export async function syncMapModel(map, configuration) {
   let state = mapModels.get(map);
   if (!state) {
-    state = {configuration:null, installed:false, pending:null, surface:null, surfaceKey:null};
+    state = {configuration:null, installed:false, pending:null, surface:null, surfaceKey:null, pendingGlass:null,mapCanvas:map.getCanvas()};
     mapModels.set(map, state);
   }
   state.configuration = configuration;
@@ -246,17 +279,17 @@ export async function syncMapModel(map, configuration) {
     if (map.getLayer('buildingStudy')) map.setPaintProperty('buildingStudy', 'fill-extrusion-opacity', show ? 0 : 1);
     map.triggerRepaint();
   };
-  if (!configuration) { state.surface=null;applySurfaceColors(state,null);if (state.installed) setVisibility(false); return; }
-  state.surface=configuration.surface;
-  if (state.installed) { applySurfaceColors(state,state.surface);setVisibility(true); return; }
+  if (!configuration) { state.surface=null;state.pendingGlass=null;applySurfaceColors(state,null);applyGlass(state,null);if (state.installed) setVisibility(false); return; }
+  state.surface=configuration.surface;state.pendingGlass=configuration.glass||null;
+  if (state.installed) { applySurfaceColors(state,state.surface);applyGlass(state,state.pendingGlass);setVisibility(true); return; }
   if (state.pending) return;
   state.pending = (async () => {
     try {
       const model = (await loadModel()).clone(true);
       model.traverse(object => { if (object.isMesh) object.frustumCulled = false; });
-      const mapScene = litScene(model);
+      const mapScene = litScene(model);state.scene=mapScene;
       state.parts = surfaceModelParts(model,configuration.planes);
-      applySurfaceColors(state,state.surface);
+      applySurfaceColors(state,state.surface);applyGlass(state,state.pendingGlass);
       const mapCamera = new THREE.Camera();
       let mapRenderer;
       map.addLayer({

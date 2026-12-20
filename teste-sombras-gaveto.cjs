@@ -65,3 +65,16 @@ function southFraction(floor,altitude){
 }
 assert.ok(southFraction(4,28)>.98&&southFraction(4,75)<.02);
 console.log('South-facing floor 4: low winter sun admitted, high summer sun blocked by the actual continuous balcony.');
+// The whole-building glass visualization shares the same exact shadow masks.
+const day=Shade.glazingState(openings,parts,[.258819,0,.965926]);
+const winter=Shade.glazingState(openings,parts,[.882948,0,.469472]);
+const night=Shade.glazingState(openings,parts,[0,0,-1]);
+assert.equal(day.windows.length,47);assert.ok(Math.abs(day.total-88.44131)<1e-5);
+assert.equal(night.sunlit,0);assert.ok(night.night&&night.windows.every(w=>!w.lit.length));
+assert.ok(day.sunlit<winter.sunlit&&winter.sunlit<day.total);
+for(const state of [day,winter])for(const w of state.windows){
+  assert.ok(w.litArea>=0&&w.litArea<=w.area+1e-7);
+  assert.ok(Math.abs(w.lit.reduce((sum,p)=>sum+Shade.area(p),0)-w.litArea)<1e-4);
+  if(w.face===0)assert.equal(w.litArea,0); // south sun is tangent to the east façade
+}
+console.log(`Glass visualization: ${day.sunlit.toFixed(2)} m² sunlit at high altitude; ${winter.sunlit.toFixed(2)} m² at low altitude; 0 m² at night.`);

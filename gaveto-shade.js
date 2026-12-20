@@ -120,11 +120,42 @@
     return result;
   }
   function pane(points){const b=bounds(points);return {points,t:b[0],bottom:b[1],r:b[2],top:b[3]};}
-  function sunlitPanes(parts,edge,window,vector){
-    const masks=shadowPolygons(parts,edge,window,vector);if(!masks.length)return window.panes;
+  function clipSunlitPanes(window,masks){
+    if(!masks.length)return window.panes;
     let pieces=window.panes.map(p=>p.points);
     for(const mask of masks)pieces=pieces.flatMap(points=>overlaps(bounds(points),mask.bounds)?subtractPolygon(points,mask.polygon):[points]);
     return pieces.filter(p=>area(p)>EPS).map(pane);
+  }
+  function sunlitPanes(parts,edge,window,vector){return clipSunlitPanes(window,shadowPolygons(parts,edge,window,vector));}
+  // Reuse a single projected mask per physical glass plane. The result is
+  // the actual clear-pane outline and the remaining illuminated polygons.
+  const visualGroups=new WeakMap();
+  function glazingState(source,parts,vector){
+    let groups=visualGroups.get(source);
+    if(!groups){
+      groups=new Map();
+      for(const opening of source.openings){
+        const key=opening.face+'/'+opening.plane;
+        if(!groups.has(key)){
+          const edge=opening.face===0?{A:[0,opening.plane],du:1,dv:0,length:1,inward:[0,1]}:{A:[opening.plane,0],du:0,dv:1,length:1,inward:[-1,0]};
+          groups.set(key,{edge,parts:candidates(parts,edge),windows:[],t:Infinity,r:-Infinity,bottom:Infinity,top:-Infinity});
+        }
+        const group=groups.get(key),window={...opening,...pane(opening.outline),panes:opening.panes.map(pane)};
+        group.windows.push(window);group.t=Math.min(group.t,window.t);group.r=Math.max(group.r,window.r);group.bottom=Math.min(group.bottom,window.bottom);group.top=Math.max(group.top,window.top);
+      }
+      visualGroups.set(source,groups);
+    }
+    let sunlit=0,total=0;const windows=[];
+    for(const group of groups.values()){
+      const n=group.edge.inward,facing=vector[2]>0&&(n[0]*vector[0]+n[1]*vector[1])<-EPS;
+      const masks=facing?shadowPolygons(group.parts,group.edge,group,vector):[];
+      for(const w of group.windows){
+        const lit=facing?clipSunlitPanes(w,masks).map(p=>p.points):[],litArea=Math.min(w.clearArea,lit.reduce((sum,p)=>sum+area(p),0));
+        total+=w.clearArea;sunlit+=litArea;
+        windows.push({id:w.id,floor:w.floor,face:w.face,plane:w.plane,panes:w.panes.map(p=>p.points),lit,area:w.clearArea,litArea});
+      }
+    }
+    return {windows,total,sunlit,night:vector[2]<=0};
   }
   function centroid(points){
     let s=0,x=0,y=0;
@@ -148,7 +179,7 @@
     const measured=list.reduce((sum,p)=>sum+p.area,0);if(measured>0)for(const p of list)p.area*=window.clearArea/measured;
     return list;
   }
-  const api={prepare,candidates,blockedIntervals,subtractIntervals,sunlitPanes,samples,area};
+  const api={prepare,candidates,blockedIntervals,subtractIntervals,sunlitPanes,samples,area,glazingState};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.GavetoShade=api;
 })(typeof window!=='undefined'?window:globalThis);
