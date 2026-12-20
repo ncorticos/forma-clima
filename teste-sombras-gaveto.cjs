@@ -78,3 +78,45 @@ for(const state of [day,winter])for(const w of state.windows){
   if(w.face===0)assert.equal(w.litArea,0); // south sun is tangent to the east façade
 }
 console.log(`Glass visualization: ${day.sunlit.toFixed(2)} m² sunlit at high altitude; ${winter.sunlit.toFixed(2)} m² at low altitude; 0 m² at night.`);
+
+// A building volume, courtyard and leafy crown are also geometric obstructions.
+const rect=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+const triangulate=()=>[0,1,2,0,2,3];
+const glass={openings:[{id:'sample',face:1,floor:1,plane:0,clearArea:16,outline:rect(-2,.5,2,4.5),panes:[rect(-2,.5,2,4.5)]}]};
+const tree={x:5,y:0,tr:1,h:7,r:2,d:.7,w:.25};
+const obstacle={h:3,rings:[rect(3,-1,4,1)]};
+const env=Shade.environment([obstacle],[tree],triangulate);
+assert.equal(env.buildingCount,1);assert.equal(env.treeCount,1);
+const slope=.25,ray=[1,0,slope];
+const summer=Shade.glazingState(glass,[],ray,env,1),leafless=Shade.glazingState(glass,[],ray,env,0);
+assert.ok(summer.treeArea>0&&summer.sunlit>0&&summer.total-summer.sunlit-summer.treeArea>0);
+assert.ok(Math.abs(summer.effective-summer.sunlit-summer.treeArea*.3)<1e-6);
+assert.ok(Math.abs(leafless.effective-leafless.sunlit-leafless.treeArea*.825)<1e-6);
+assert.ok(leafless.effective>summer.effective);
+const court={h:8,rings:[rect(3,-3,9,3),rect(4,-2,8,2)],bounds:[3,-3,0,9,3,8]};
+// Starting inside a courtyard, a horizontal ray crosses its outer wing only.
+assert.equal(Shade.urbanIntervals([court],[5,0,2],1,0).some(([a,b])=>a<=0&&b>=0),true);
+assert.equal(Shade.urbanIntervals([court],[5,0,2],1,0,0,3.01,10).length,0);
+function crownHit(origin,direction,crown){
+  const radii=[crown.r,crown.r,(crown.h-crown.tr)/2],center=[crown.x,crown.y,(crown.h+crown.tr)/2];
+  const p=origin.map((v,i)=>(v-center[i])/radii[i]),v=direction.map((d,i)=>d/radii[i]);
+  const a=dot(v,v),b=2*dot(p,v),c=dot(p,p)-1,discriminant=b*b-4*a*c;
+  return discriminant>1e-8&&(-b+Math.sqrt(discriminant))/(2*a)>1e-6;
+}
+const urbanTriangles=env.prisms.flatMap(p=>p.faces.flatMap(f=>f.slice(1,-1).map((v,i)=>[p.vertices[f[0]],p.vertices[v],p.vertices[f[i+2]]])));
+let contextChecks=0,maskChecks=0;
+for(const angle of [-.6,0,.5])for(const alt of [.12,.4,.8,1.3]){
+  const sx=Math.cos(angle),sy=Math.sin(angle),k=Math.tan(alt),direction=[sx,sy,k],view=Shade.glazingState(glass,[],direction,env,1).windows[0];
+  for(let y=-1.85;y<2;y+=.31)for(let z=.65;z<4.5;z+=.29){
+    const origin=[0,y,z],opaque=urbanTriangles.some(t=>intersects(origin,direction,t)),crown=crownHit(origin,direction,tree);
+    const open=Shade.subtractIntervals([[0,Infinity]],Shade.urbanIntervals(env.urban,origin,sx,sy)),filtered=Shade.weightedIntervals(open,Shade.treeIntervals(env.trees,origin,sx,sy));
+    const expected=opaque?0:crown?.3:1;
+    assert.ok(Math.abs(Shade.transmissionAt(filtered,k,1)-expected)<1e-7,`environment ray ${angle}/${alt}/${y}/${z}`);
+    const p=[y,z],visible=view.lit.some(q=>contains(p,q)),canopy=view.filtered.find(q=>contains(p,q.points));
+    // The projected crown is a 48-sided approximation; independent rays near its edge may differ slightly.
+    if(Math.abs((visible?1:canopy?.transmission??0)-expected)<1e-7)maskChecks++;
+    contextChecks++;
+  }
+}
+assert.ok(maskChecks/contextChecks>.99);
+console.log(`Urban and canopy shadows: ${contextChecks} independent 3-D rays, ${maskChecks} matching projected masks, seasonal transmission verified.`);

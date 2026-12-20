@@ -1,4 +1,4 @@
-/* Self-shading by the actual opaque projecting meshes of the Blender model.
+/* Glazing shadows from the Blender model, urban extrusions and tree crowns.
  * All geometry is in the local metre-based u,v,z reference frame. */
 (function(root){
   'use strict';
@@ -127,10 +127,125 @@
     return pieces.filter(p=>area(p)>EPS).map(pane);
   }
   function sunlitPanes(parts,edge,window,vector){return clipSunlitPanes(window,shadowPolygons(parts,edge,window,vector));}
+  // Polygonal urban extrusions use the same local footprints and heights as
+  // the context analysis. Triangulation preserves concavities and courtyards.
+  function environment(buildings,trees,triangulate){
+    const urban=[],prisms=[];
+    for(const building of buildings){
+      const rings=building.rings.filter(r=>r.length>=3).map(r=>r.slice());
+      if(!rings.length||!(building.h>0))continue;
+      const b=bounds(rings[0]);urban.push({rings,h:building.h,bounds:[b[0],b[1],0,b[2],b[3],building.h]});
+      const flat=[],holes=[];
+      for(const ring of rings){if(flat.length)holes.push(flat.length/2);for(const q of ring)flat.push(...q);}
+      const triangles=triangulate(flat,holes,2);
+      for(let i=0;i<triangles.length;i+=3){
+        const xy=[triangles[i],triangles[i+1],triangles[i+2]].map(j=>[flat[2*j],flat[2*j+1]]),vertices=[...xy.map(p=>[...p,0]),...xy.map(p=>[...p,building.h])];
+        const q=bounds(xy);prisms.push({bounds:[q[0],q[1],0,q[2],q[3],building.h],vertices,faces:[[0,1,2],[3,4,5],[0,1,4,3],[1,2,5,4],[2,0,3,5]]});
+      }
+    }
+    const crowns=trees.filter(t=>t.r>0&&t.h>t.tr);
+    return {urban,prisms:prepare(prisms),trees:crowns,buildingCount:urban.length,treeCount:crowns.length};
+  }
+  function pointInRings(x,y,rings){
+    let inside=false;
+    for(const ring of rings)for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])inside=!inside;}
+    return inside;
+  }
+  function urbanIntervals(buildings,origin,sx,sy,first=0,lo=-Infinity,hi=Infinity){
+    const minimum=Math.max(first+1e-6,1e-6),result=[];
+    for(const building of buildings){
+      const hit=rayBox(building.bounds,origin,sx,sy,minimum);if(!hit)continue;
+      const [near,far]=hit,dz0=-origin[2],dz1=building.h-origin[2];
+      if(dz1/(dz1>0?near:far)<lo||dz0/(dz0<0?near:far)>hi)continue;
+      const cuts=[near,far];
+      for(const ring of building.rings)for(let i=0;i<ring.length;i++){
+        const a=ring[i],b=ring[(i+1)%ring.length],du=b[0]-a[0],dv=b[1]-a[1],den=sx*dv-sy*du;
+        if(Math.abs(den)<EPS)continue;
+        const u=a[0]-origin[0],v=a[1]-origin[1],t=(u*dv-v*du)/den,f=(u*sy-v*sx)/den;
+        if(t>near&&t<far&&f>=0&&f<=1)cuts.push(t);
+      }
+      cuts.sort((a,b)=>a-b);
+      for(let i=0;i<cuts.length-1;i++){
+        const a=cuts[i],b=cuts[i+1],mid=(a+b)/2;if(b-a<=EPS||!pointInRings(origin[0]+sx*mid,origin[1]+sy*mid,building.rings))continue;
+        const lower=Math.max(lo,Math.min(dz0/a,dz0/b)),upper=Math.min(hi,Math.max(dz1/a,dz1/b));
+        if(upper>lower+EPS)result.push([lower,upper]);
+      }
+    }
+    return merge(result);
+  }
+  // Cross-section of a crown by the ray's vertical plane. The angular extrema
+  // are obtained from the ellipse tangents, clipped to the exterior of the glass.
+  function crownInterval(tree,origin,sx,sy,first=0){
+    const dx=tree.x-origin[0],dy=tree.y-origin[1],perp=dx*sy-dy*sx,q=1-perp*perp/(tree.r*tree.r);
+    if(q<=0)return null;
+    const t=dx*sx+dy*sy,z=(tree.h+tree.tr)/2-origin[2],rt=tree.r*Math.sqrt(q),rz=(tree.h-tree.tr)/2*Math.sqrt(q),minimum=Math.max(first+1e-6,1e-6),a=Math.max(minimum,t-rt),b=t+rt;
+    if(b<=a)return null;
+    const values=[];
+    for(const x of [a,b]){const v=rz*Math.sqrt(Math.max(0,1-((x-t)/rt)**2));values.push((z-v)/x,(z+v)/x);}
+    const A=t*t-rt*rt,B=-2*t*z,C=z*z-rz*rz,disc=B*B-4*A*C;
+    const roots=Math.abs(A)<EPS?(Math.abs(B)>EPS?[-C/B]:[]):disc>=0?[(-B-Math.sqrt(disc))/(2*A),(-B+Math.sqrt(disc))/(2*A)]:[];
+    for(const slope of roots){const tangent=t+slope*rt*rt*(z-slope*t)/(rz*rz+slope*slope*rt*rt);if(tangent>=a-EPS&&tangent<=b+EPS)values.push(slope);}
+    return [Math.min(...values),Math.max(...values)];
+  }
+  function treeIntervals(trees,origin,sx,sy,first=0,lo=-Infinity,hi=Infinity){
+    const cuts=[];
+    for(const tree of trees){const interval=crownInterval(tree,origin,sx,sy,first);if(!interval)continue;const a=Math.max(lo,interval[0]),b=Math.min(hi,interval[1]);if(b>a+EPS)cuts.push([a,b,1-tree.d,1-tree.d*tree.w]);}
+    return cuts;
+  }
+  function weightedIntervals(intervals,crowns){
+    if(!crowns.length)return intervals;
+    let pieces=intervals.map(p=>[p[0],p[1],p[2]??1,p[3]??1]);
+    for(const [a,b,summer,winter] of crowns){
+      const next=[];
+      for(const [lo,hi,s,w] of pieces){const left=Math.max(lo,a),right=Math.min(hi,b);if(right<=left+EPS){next.push([lo,hi,s,w]);continue;}if(lo<left-EPS)next.push([lo,left,s,w]);next.push([left,right,s*summer,w*winter]);if(right<hi-EPS)next.push([right,hi,s,w]);}
+      pieces=next;
+    }
+    return pieces;
+  }
+  function transmissionAt(intervals,slope,leaf){
+    let value=0;for(const [lo,hi,s=1,w=1] of intervals||[])if(slope>=lo-EPS&&slope<=hi+EPS)value=Math.max(value,leaf*s+(1-leaf)*w);return value;
+  }
+  // The parallel projection of an ellipsoid is an ellipse. Construct its
+  // support polygon in the glazing plane and clip the crown to the exterior
+  // half-space, so a crown crossing a wall never shades from behind the glass.
+  function crownMask(tree,edge,window,vector){
+    const inward=edge.inward,den=inward[0]*vector[0]+inward[1]*vector[1];if(den>=-EPS)return null;
+    const center=[tree.x,tree.y,(tree.h+tree.tr)/2],r=[tree.r,tree.r,(tree.h-tree.tr)/2],N=[inward[0],inward[1],0],A=[edge.A[0],edge.A[1],0],s=[edge.du/edge.length,edge.dv/edge.length,0],dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0),distance=dot(N,center.map((v,i)=>v-A[i]));
+    const axis=N.map((v,i)=>v*r[i]),norm=Math.hypot(...axis),limit=-distance/norm;if(limit<=-1)return null;
+    const n=axis.map(v=>v/norm),rowS=s.map((v,i)=>(v-dot(s,vector)*N[i]/den)/edge.length),rowZ=N.map((v,i)=>(i===2?1:0)-vector[2]*v/den);
+    const project=p=>{const t=dot(N,p.map((v,i)=>v-A[i]))/den,q=p.map((v,i)=>v-t*vector[i]);return [dot(s,q.map((v,i)=>v-A[i]))/edge.length,q[2]];};
+    const base=project(center),rx=Math.hypot(...rowS.map((v,i)=>v*r[i])),ry=Math.hypot(...rowZ.map((v,i)=>v*r[i])),maskBounds=[window.t,window.bottom,window.r,window.top];
+    if(!overlaps([base[0]-rx,base[1]-ry,base[0]+rx,base[1]+ry],maskBounds))return null;
+    const points=[];
+    for(let i=0;i<48;i++){
+      const a=i*Math.PI/24,q=rowS.map((v,k)=>(Math.cos(a)*v+Math.sin(a)*rowZ[k])*r[k]),length=Math.hypot(...q);if(length<EPS)continue;
+      let p=q.map(v=>v/length),along=dot(n,p);
+      if(along>limit){const tangent=p.map((v,k)=>v-along*n[k]),d=Math.hypot(...tangent),radius=Math.sqrt(Math.max(0,1-limit*limit));p=n.map((v,k)=>v*limit+(d>EPS?tangent[k]/d*radius:0));}
+      points.push(project(center.map((v,k)=>v+p[k]*r[k])));
+    }
+    const polygon=hull(points);return polygon.length>=3&&area(polygon)>EPS?{polygon,bounds:bounds(polygon),tree}:null;
+  }
+  function weightedPanes(panes,masks,leaf){
+    let regions=panes.map(points=>({points,transmission:1}));
+    for(const mask of masks){
+      const next=[],opacity=mask.tree.d*(leaf+(1-leaf)*mask.tree.w);
+      if(opacity<=EPS)continue;
+      for(const region of regions){
+        if(!overlaps(bounds(region.points),mask.bounds)){next.push(region);continue;}
+        let inside=region.points;
+        for(let i=0;i<mask.polygon.length&&inside.length>=3;i++){const a=mask.polygon[i],b=mask.polygon[(i+1)%mask.polygon.length];inside=clip(inside,p=>cross(a,b,p));}
+        if(inside.length<3||area(inside)<=EPS){next.push(region);continue;}
+        for(const points of subtractPolygon(region.points,mask.polygon))next.push({points,transmission:region.transmission});
+        next.push({points:inside,transmission:region.transmission*(1-opacity)});
+      }
+      regions=next;
+    }
+    return regions;
+  }
   // Reuse a single projected mask per physical glass plane. The result is
   // the actual clear-pane outline and the remaining illuminated polygons.
   const visualGroups=new WeakMap();
-  function glazingState(source,parts,vector){
+  function glazingState(source,parts,vector,context=null,leaf=1){
     let groups=visualGroups.get(source);
     if(!groups){
       groups=new Map();
@@ -145,17 +260,19 @@
       }
       visualGroups.set(source,groups);
     }
-    let sunlit=0,total=0;const windows=[];
+    let sunlit=0,total=0,treeArea=0,effective=0;const windows=[];
     for(const group of groups.values()){
       const n=group.edge.inward,facing=vector[2]>0&&(n[0]*vector[0]+n[1]*vector[1])<-EPS;
-      const masks=facing?shadowPolygons(group.parts,group.edge,group,vector):[];
+      const urban=facing&&context?.prisms.length?shadowPolygons(context.prisms,group.edge,group,vector):[],masks=facing?[...shadowPolygons(group.parts,group.edge,group,vector),...urban]:[];
+      const crowns=facing&&context?.trees.length?context.trees.map(t=>crownMask(t,group.edge,group,vector)).filter(Boolean):[];
       for(const w of group.windows){
-        const lit=facing?clipSunlitPanes(w,masks).map(p=>p.points):[],litArea=Math.min(w.clearArea,lit.reduce((sum,p)=>sum+area(p),0));
-        total+=w.clearArea;sunlit+=litArea;
-        windows.push({id:w.id,floor:w.floor,face:w.face,plane:w.plane,panes:w.panes.map(p=>p.points),lit,area:w.clearArea,litArea});
+        const opaqueFree=facing?clipSunlitPanes(w,masks).map(p=>p.points):[],regions=crowns.length?weightedPanes(opaqueFree,crowns,leaf):opaqueFree.map(points=>({points,transmission:1}));
+        const lit=regions.filter(p=>p.transmission>=1-EPS).map(p=>p.points),filtered=regions.filter(p=>p.transmission<1-EPS),litArea=Math.min(w.clearArea,lit.reduce((sum,p)=>sum+area(p),0)),filteredArea=Math.min(w.clearArea-litArea,filtered.reduce((sum,p)=>sum+area(p.points),0)),effectiveArea=Math.min(w.clearArea,litArea+filtered.reduce((sum,p)=>sum+area(p.points)*p.transmission,0));
+        total+=w.clearArea;sunlit+=litArea;treeArea+=filteredArea;effective+=effectiveArea;
+        windows.push({id:w.id,floor:w.floor,face:w.face,plane:w.plane,panes:w.panes.map(p=>p.points),lit,filtered,area:w.clearArea,litArea,filteredArea,effectiveArea});
       }
     }
-    return {windows,total,sunlit,night:vector[2]<=0};
+    return {windows,total,sunlit,treeArea,effective,night:vector[2]<=0,buildingCount:context?.buildingCount||0,treeCount:context?.treeCount||0};
   }
   function centroid(points){
     let s=0,x=0,y=0;
@@ -179,7 +296,7 @@
     const measured=list.reduce((sum,p)=>sum+p.area,0);if(measured>0)for(const p of list)p.area*=window.clearArea/measured;
     return list;
   }
-  const api={prepare,candidates,blockedIntervals,subtractIntervals,sunlitPanes,samples,area,glazingState};
+  const api={prepare,candidates,blockedIntervals,subtractIntervals,sunlitPanes,samples,area,glazingState,environment,urbanIntervals,treeIntervals,weightedIntervals,transmissionAt};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.GavetoShade=api;
 })(typeof window!=='undefined'?window:globalThis);

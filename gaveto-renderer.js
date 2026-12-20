@@ -186,29 +186,34 @@ export function updateMapSurface(map,surface){
 
 // Glass polygons come directly from the extracted Blender clear glazing.
 // A small outward offset and depth test preserve the original joinery.
-function glassGeometry(windows,lit){
-  const vertices=[];
+function glassGeometry(windows,kind){
+  const vertices=[],colors=[];
   for(const window of windows){
-    const offset=lit ? .018 : .009,world=([along,z])=>window.face===0?[-window.plane+offset,z,along]:[-along,z,window.plane+offset];
-    for(const ring of lit?window.lit:window.panes)for(let i=1;i<ring.length-1;i++)vertices.push(...world(ring[0]),...world(ring[i]),...world(ring[i+1]));
+    const offset=kind==='shade' ? .009 : kind==='lit' ? .018 : .015,world=([along,z])=>window.face===0?[-window.plane+offset,z,along]:[-along,z,window.plane+offset];
+    const regions=kind==='trees'?window.filtered||[]:(kind==='lit'?window.lit:window.panes).map(points=>({points,transmission:1}));
+    for(const {points:ring,transmission} of regions){
+      const color=new THREE.Color(0x23563e).lerp(new THREE.Color(0x9bdc7a),transmission);
+      for(let i=1;i<ring.length-1;i++){vertices.push(...world(ring[0]),...world(ring[i]),...world(ring[i+1]));if(kind==='trees')for(let j=0;j<3;j++)colors.push(color.r,color.g,color.b);}
+    }
   }
-  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));return geometry;
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));if(kind==='trees')geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));return geometry;
 }
 function applyGlass(state,glass){
   if(!state?.scene)return;
   if(state.glass===glass)return;
   state.glass=glass;
-  if(state.mapCanvas){state.mapCanvas.dataset.glass=String(glass?.total??0);state.mapCanvas.dataset.sunlit=String(glass?.sunlit??0)}
+  if(state.mapCanvas){state.mapCanvas.dataset.glass=String(glass?.total??0);state.mapCanvas.dataset.sunlit=String(glass?.sunlit??0);state.mapCanvas.dataset.treeShade=String(glass?.treeArea??0)}
   if(!glass){if(state.glassGroup)state.glassGroup.visible=false;return;}
   if(!state.glassGroup){
-    const group=new THREE.Group(),material=color=>new THREE.MeshBasicMaterial({color,toneMapped:false,side:THREE.DoubleSide,depthTest:true,depthWrite:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
-    state.shadedGlass=new THREE.Mesh(new THREE.BufferGeometry(),material(0x28517a));state.sunlitGlass=new THREE.Mesh(new THREE.BufferGeometry(),material(0xffcf55));
-    state.shadedGlass.frustumCulled=state.sunlitGlass.frustumCulled=false;
-    group.add(state.shadedGlass,state.sunlitGlass);state.scene.add(group);state.glassGroup=group;
+    const group=new THREE.Group(),material=(color,vertexColors=false)=>new THREE.MeshBasicMaterial({color,vertexColors,toneMapped:false,side:THREE.DoubleSide,depthTest:true,depthWrite:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+    state.shadedGlass=new THREE.Mesh(new THREE.BufferGeometry(),material(0x28517a));state.sunlitGlass=new THREE.Mesh(new THREE.BufferGeometry(),material(0xffcf55));state.treeGlass=new THREE.Mesh(new THREE.BufferGeometry(),material(0xffffff,true));
+    state.shadedGlass.frustumCulled=state.sunlitGlass.frustumCulled=state.treeGlass.frustumCulled=false;
+    group.add(state.shadedGlass,state.treeGlass,state.sunlitGlass);state.scene.add(group);state.glassGroup=group;
   }
   const key=glass.windows.map(w=>w.id).join('|');
-  if(state.glassKey!==key){state.shadedGlass.geometry.dispose();state.shadedGlass.geometry=glassGeometry(glass.windows,false);state.glassKey=key;}
-  state.sunlitGlass.geometry.dispose();state.sunlitGlass.geometry=glassGeometry(glass.windows,true);state.glassGroup.visible=true;
+  if(state.glassKey!==key){state.shadedGlass.geometry.dispose();state.shadedGlass.geometry=glassGeometry(glass.windows,'shade');state.glassKey=key;}
+  state.sunlitGlass.geometry.dispose();state.sunlitGlass.geometry=glassGeometry(glass.windows,'lit');
+  state.treeGlass.geometry.dispose();state.treeGlass.geometry=glassGeometry(glass.windows,'trees');state.glassGroup.visible=true;
 }
 export function updateMapGlass(map,glass){
   const state=mapModels.get(map);if(!state)return;
@@ -260,7 +265,7 @@ export async function redrawAnalysis(surface,yaw,pitch,northAngle){
    renderer.setSize(width,height,false);renderer.render(analysisState.scene,camera);
    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
    const context=canvas.getContext('2d');context.clearRect(0,0,width,height);context.drawImage(renderer.domElement,0,0);canvasLabels(context,canvas,camera,direction,surface,northAngle);
-   canvas.dataset.metric=surface.metric;canvas.dataset.sunlit=String(surface.glass?.sunlit??0);canvas.dataset.glass=String(surface.glass?.total??0);canvas.parentElement.classList.add('gavetoReady');
+   canvas.dataset.metric=surface.metric;canvas.dataset.sunlit=String(surface.glass?.sunlit??0);canvas.dataset.glass=String(surface.glass?.total??0);canvas.dataset.treeShade=String(surface.glass?.treeArea??0);canvas.parentElement.classList.add('gavetoReady');
   }
  }catch(error){console.warn('Análise Blender:',error);}
 }

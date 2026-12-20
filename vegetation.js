@@ -141,7 +141,7 @@ function crownHit(t,p,dir){
  const A=dx*dx+dy*dy+dz*dz,B=ox*dx+oy*dy+oz*dz,C=ox*ox+oy*oy+oz*oz-1,disc=B*B-A*C
  return disc>0&&(-B+Math.sqrt(disc))/A>0
 }
-const leafShare=month=>month===0?8/12:[12,1,2,3].includes(month)?0:1
+const leafShare=month=>month===0?8/12:[12,1,2,3].includes((typeof latitude!=='undefined'&&latitude<0?(month+5)%12+1:month))?0:1
 function transmission(point,dir,leaf){
  const list=active();if(!list.length)return 1
  const id=Math.round(point[0]*4)+','+Math.round(point[1]*4)
@@ -185,10 +185,10 @@ function tick(){
  const k=[pinPoint.join(','),got,contextTiles287().wg.green.length,hood.length].join('|')
  if(k!==key){
   key=k
-  const next=build(),sig=JSON.stringify(next.list.map(t=>[t.k,Math.round(t.x),Math.round(t.y)]))
+  const next=build(),sig=JSON.stringify(next.list.map(t=>[t.k,Math.round(t.x*10),Math.round(t.y*10),t.h,t.tr,t.r,t.d,t.w]))
   if(sig!==Veg27.sig){Veg27.sig=sig;items=next.list;version++}
  }
- const month=climate28.annual?0:climate28.month,list=active(),view=activeCache.k+'|'+(leafShare(month)===0)+'|'+got
+ const month=activeDesk===3?(solarSelectedDay284()?.month??climate28.month):activeDesk===2&&hourlyActive291()?dateParts291().month:activeDesk===2?+period.value:climate28.month,list=active(),view=activeCache.k+'|'+(leafShare(month)===0)+'|'+got
  if(!map3.getSource('veg27')){
   map3.addSource('veg27',{type:'geojson',data:{type:'FeatureCollection',features:[]}})
   map3.addLayer({id:'veg27',type:'fill-extrusion',source:'veg27',paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','height'],'fill-extrusion-opacity':.93}})
