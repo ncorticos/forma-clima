@@ -75,34 +75,48 @@ export async function redraw(yaw, pitch) {
     if (id !== request) return;
     const centre = bounds.getCenter(new THREE.Vector3());
     const size = bounds.getSize(new THREE.Vector3());
-    const theta = THREE.MathUtils.degToRad(yaw), elevation = THREE.MathUtils.degToRad(pitch);
-    // Browser local coordinates (u,v,z) correspond to glTF (−v,z,u).
-    const direction = new THREE.Vector3(-Math.cos(theta) * Math.cos(elevation), Math.sin(elevation), Math.sin(theta) * Math.cos(elevation));
-    camera.position.copy(centre).addScaledVector(direction, 65);
-    camera.lookAt(centre);
-    camera.updateMatrixWorld();
-    const corners = [];
-    for (const x of [bounds.min.x, bounds.max.x])
-      for (const y of [bounds.min.y, bounds.max.y])
-        for (const z of [bounds.min.z, bounds.max.z]) corners.push(new THREE.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse));
-    const extentX = Math.max(...corners.map(p => Math.abs(p.x))) * 1.09;
-    const extentY = Math.max(...corners.map(p => Math.abs(p.y))) * 1.09;
-    const canvases = [...document.querySelectorAll('.gavetoCanvas')];
-    const width = Math.min(1400, Math.max(320, ...canvases.map(canvas => Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2)))));
-    const height = Math.round(width * 226 / 320);
-    const aspect = width / height;
-    const halfHeight = Math.max(extentY, extentX / aspect, size.y * .44);
-    Object.assign(camera, { left: -halfHeight * aspect, right: halfHeight * aspect, top: halfHeight, bottom: -halfHeight, near: .1, far: 150 });
-    camera.updateProjectionMatrix();
-    renderer.setSize(width, height, false);
-    if(!previewShadows){renderer.shadowMap.needsUpdate=true;previewShadows=true;}
-    renderer.render(scene, camera);
-    for (const canvas of canvases) {
-      if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
-      const context = canvas.getContext('2d');
-      context.clearRect(0, 0, width, height);
-      context.drawImage(renderer.domElement, 0, 0);
-      canvas.parentElement.classList.add('gavetoReady');
+    const elevation = THREE.MathUtils.degToRad(pitch);
+    // Keep the camera in its geographic direction while the plan rotates.
+    // Each card has its own orientation; equal views share a single render.
+    const views = new Map();
+    for (const canvas of document.querySelectorAll('.gavetoCanvas')) {
+      const angle = ((yaw + Number(canvas.dataset.modelAngle || 0)) % 360 + 360) % 360;
+      if (!views.has(angle)) views.set(angle, []);
+      views.get(angle).push(canvas);
+    }
+    for (const [angle, canvases] of views) {
+      const width = Math.min(1400, Math.max(320, ...canvases.map(canvas => Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2)))));
+      const height = Math.round(width * 226 / 320);
+      const pending = canvases.filter(canvas => canvas.dataset.renderYaw !== String(angle) || canvas.dataset.renderPitch !== String(pitch) || canvas.width !== width || canvas.height !== height || !canvas.parentElement.classList.contains('gavetoReady'));
+      if (!pending.length) continue;
+      const theta = THREE.MathUtils.degToRad(angle);
+      // Browser local coordinates (u,v,z) correspond to glTF (−v,z,u).
+      const direction = new THREE.Vector3(-Math.cos(theta) * Math.cos(elevation), Math.sin(elevation), Math.sin(theta) * Math.cos(elevation));
+      camera.position.copy(centre).addScaledVector(direction, 65);
+      camera.lookAt(centre);
+      camera.updateMatrixWorld();
+      const corners = [];
+      for (const x of [bounds.min.x, bounds.max.x])
+        for (const y of [bounds.min.y, bounds.max.y])
+          for (const z of [bounds.min.z, bounds.max.z]) corners.push(new THREE.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse));
+      const extentX = Math.max(...corners.map(p => Math.abs(p.x))) * 1.09;
+      const extentY = Math.max(...corners.map(p => Math.abs(p.y))) * 1.09;
+      const aspect = width / height;
+      const halfHeight = Math.max(extentY, extentX / aspect, size.y * .44);
+      Object.assign(camera, { left: -halfHeight * aspect, right: halfHeight * aspect, top: halfHeight, bottom: -halfHeight, near: .1, far: 150 });
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height, false);
+      if (!previewShadows) { renderer.shadowMap.needsUpdate = true; previewShadows = true; }
+      renderer.render(scene, camera);
+      for (const canvas of pending) {
+        if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+        const context = canvas.getContext('2d');
+        context.clearRect(0, 0, width, height);
+        context.drawImage(renderer.domElement, 0, 0);
+        canvas.dataset.renderYaw = String(angle);
+        canvas.dataset.renderPitch = String(pitch);
+        canvas.parentElement.classList.add('gavetoReady');
+      }
     }
   } catch (error) {
     console.warn('Modelo Blender indisponível:', error);
