@@ -28,6 +28,7 @@ export function pombalinoPaving(layout,street=true){
  boxes('Apoio da calçada',bands.sidewalk,-.28,-.015,'#9b988e');
  boxes('Asfalto · corte ao eixo',bands.asphalt,-.28,-.15,'#5b5e60');
  if(court)boxes('Apoio da calçada do saguão',[court],-.10,-.015,'#9b988e');
+ if(street&&layout.yard){const depth=layout.yard.depth,walk=Math.min(1.15,L*.24);boxes('Logradouro · jardim',[[-hu,hv,hu,hv+depth]],-.25,-.012,'#8e9b71');boxes('Logradouro · lajetas de granito',[[-walk/2,hv,walk/2,hv+depth],[-hu,hv,hu,hv+.65]],-.012,.001,'#acaa99');}
  const curbSegments=[];
  for(const [x0,y0,x1,y1] of bands.curb){const alongX=x1-x0>y1-y0,length=alongX?x1-x0:y1-y0,n=Math.max(1,Math.ceil(length/.9));for(let i=0;i<n;i++){
   const a=i*length/n+.003,b=(i+1)*length/n-.003;

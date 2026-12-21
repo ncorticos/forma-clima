@@ -34,7 +34,11 @@ sun=bpy.data.lights.new('Sol','SUN');light=bpy.data.objects.new('Sol',sun);scene
 cam=bpy.data.cameras.new('Câmara');camera=bpy.data.objects.new('Câmara',cam);scene.collection.objects.link(camera);scene.camera=camera;cam.type='ORTHO';cam.ortho_scale=max((L**2+W**2)**.5*1.45,Z*1.85)
 scene.render.engine='CYCLES';scene.cycles.samples=24;scene.cycles.use_denoising=True;scene.cycles.device='CPU';scene.render.resolution_x=1100;scene.render.resolution_y=1000;scene.render.image_settings.file_format='JPEG';scene.render.image_settings.quality=93;scene.view_settings.view_transform='AgX'
 for suffix,pos in [('rua',(L*1.4,-W*1.5,Z*1.9)),('tardoz',(-L*1.4,W*1.5,Z*1.9))]:
-    camera.location=pos;camera.rotation_euler=(Vector((0,0,Z*.53))-camera.location).to_track_quat('-Z','Y').to_euler()
+    target=Vector((0,0,Z*.53));camera.location=pos;camera.rotation_euler=(target-camera.location).to_track_quat('-Z','Y').to_euler()
+    if name.startswith('porto-'):
+        # Frame the full rear garden and street, including the cut at the asphalt axis.
+        cam.ortho_scale=max((L**2+(W+10)**2)**.5*1.28,Z*2.15)
+        target=Vector((0,0,Z*.44));camera.rotation_euler=(target-camera.location).to_track_quat('-Z','Y').to_euler()
     scene.render.filepath=str(out/f'{name}-{suffix}.jpg');bpy.ops.render.render(write_still=True)
 bpy.data.objects.remove(ground,do_unlink=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(out/f'{name}.blend'))

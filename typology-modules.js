@@ -18,7 +18,7 @@
  }
  function vernacularCount(length,facade,cls){
   const target=clamp(Number(facade.targetWwr??facade.wwr)||0,0,.65);if(!(length>0)||target<=.004)return 0;
-  const ph=facade.gaioleiro?.68:cls==='urb'?.62:cls==='sal'?.45:.55,glassFraction=Math.min(.82,Math.max(ph,target/.80)),pitch=facade.pitch||facade.length/Math.max(1,facade.units||1),widthLimit=facade.widthLimit||1.25;
+  const ph=facade.porto?.72:facade.gaioleiro?.68:cls==='urb'?.62:cls==='sal'?.45:.55,glassFraction=Math.min(.82,Math.max(ph,target/.80)),pitch=facade.pitch||facade.length/Math.max(1,facade.units||1),widthLimit=facade.widthLimit||1.25;
   return Math.min(Math.max(1,Math.floor(length/.42)),Math.max(bayCount(length,pitch),Math.ceil(target*length/(glassFraction*widthLimit)-1e-8)));
  }
  function vernacular(length,n,h,facade,cls){
@@ -27,12 +27,12 @@
   const units=vernacularCount(length,facade,cls);
   const doorUnits=units||1;
   for(let m=0;m<n;m++){
-   const nobre=cls==='urb'&&n>=3&&m===1||!!facade.balcony&&n>=2&&m===1||!!facade.gaioleiro&&!!facade.street&&m===2;
-   const ph=nobre?.80:facade.gaioleiro?.68:cls==='urb'?.62:cls==='sal'?.45:.55;
+   const nobre=cls==='urb'&&n>=3&&m===1||!!facade.balcony&&n>=2&&m===1||!!(facade.gaioleiro||facade.porto)&&!!facade.street&&m===2;
+   const ph=nobre?.80:facade.porto?.72:facade.gaioleiro?.68:cls==='urb'?.62:cls==='sal'?.45:.55;
    const wh=Math.min(.82,Math.max(ph,target/.80))*h;
    const margin=Math.min(.10,length/(Math.max(1,units)*8)),spacing=length/doorUnits,ww=Math.max(0,Math.min(spacing-2*margin,facade.widthLimit||1.25,target*length*h/(Math.max(1,units)*wh)));
    const doors=[];
-   if(m===0&&entry)for(let j=0;j<doorUnits;j++)if(cls==='urb'?j%2===0:j===Math.floor((doorUnits-1)/2))doors.push(j);
+   if(m===0&&entry)for(let j=0;j<doorUnits;j++)if(facade.porto?j===0:cls==='urb'?j%2===0:j===Math.floor((doorUnits-1)/2))doors.push(j);
    const bottom=m*h+(nobre?.05*h:Math.max(.04*h,Math.min(.30*h,h-wh-.06*h))),top=Math.min((m+1)*h-.04*h,bottom+wh);
    for(let j=0;j<doorUnits;j++){
     const cx=(j+.5)*spacing,door=doors.includes(j),width=door?Math.min(1.13,spacing*.72,Math.max(.70,ww*1.1)):ww;
@@ -54,6 +54,7 @@
   if(/palheiro|madeira do litoral|costa nova/.test(desc)){s.wall='#e6d9c1';s.side='#c2b59b';s.trim='#f3eee1';s.detail=/costa nova/.test(desc)?'striped':'wood';if(s.detail==='striped'){s.wall='#6e91a5';s.side='#648193';s.base='#537485';}s.roof='#bc7857';}
   if(/acoteia|platibanda/.test(desc))s.detail='parapet';
   s.balcony=/balcao|varanda/.test(desc);
+  if(/^pt-porto-esguia/.test(key)){Object.assign(s,{wall:'#9ebbb4',side:'#d8cfbb',party:'#d8d1c4',trim:'#abab9e',base:'#92958c',roof:'#a75f3e',glass:'#52696b',frame:'#e6e9df',detail:'porto',texture:'tile',balcony:true,chimney:'porto'});return s;}
   if(/gaioleiro/.test(desc)){Object.assign(s,{wall:'#e4c990',side:'#ddc69a',trim:'#f0e2c7',base:'#b6a48b',roof:'#b76c4c',mansardColor:'#5c6268',glass:'#526874',detail:'gaioleiro',texture:'tile',balcony:true,chimney:'brick'});return s;}
   // Only documented traditions, or an explicit chimney in the catalogue name.
   if(/pt-alg-(taipa|acoteia|central|pescadores)|pt-tavira/.test(key))s.chimney='algarvia';
@@ -111,12 +112,18 @@
  }
  function chimneyLayout(style,rects,L,W,Z,planes,streetVariant){
   if(!style.chimney||!rects.length)return [];
-  const gaioleiro=style.detail==='gaioleiro',type=style.chimney,large=type==='large'||type==='azorean',count=gaioleiro?Math.max(1,Math.ceil(L/7)):1;
+  const gaioleiro=style.detail==='gaioleiro',porto=style.detail==='porto',type=style.chimney,large=type==='large'||type==='azorean',count=gaioleiro?Math.max(1,Math.ceil(L/7)):1;
   const rect=rects.slice().sort((a,b)=>(b.u1-b.u0)*(b.v1-b.v0)-(a.u1-a.u0)*(a.v1-a.v0))[0],span=rect.u1-rect.u0,depth=rect.v1-rect.v0;
   return Array.from({length:count},(_,i)=>{
-   const u=rect.u0+span*(gaioleiro?(i+.5)/count:.72),v=rect.v0+depth*(gaioleiro?.64:.70),width=Math.min(span*.26,large?1.05:gaioleiro?.70:.47),d=Math.min(depth*.28,large?.78:.52),base=roofHeight(planes,u,v,Z)-.18;
-   const high=Math.max(base+(large?1.70:gaioleiro?1.32:1.05),Z+.70);return {u,v,width,depth:d,z0:base,z1:high,type};
+   const u=rect.u0+span*(gaioleiro?(i+.5)/count:porto?.81:.72),v=rect.v0+depth*(gaioleiro?.64:porto?.83:.70),width=Math.min(span*.26,large?1.05:gaioleiro?.70:porto?.63:.47),d=Math.min(depth*.28,large?.78:.52),base=roofHeight(planes,u,v,Z)-.18;
+   const high=Math.max(base+(large?1.70:gaioleiro?1.32:porto?1.4:1.05),Z+.70);return {u,v,width,depth:d,z0:base,z1:high,type};
   });
+ }
+ // Octagonal glazed lantern above the central stair, scaled to the narrower span.
+ // It is an architectural roof detail; the interior solver has no stairwell model.
+ function portoLantern(L,W,H,planes){
+  const radius=Math.min(.76,L*.16,W*.16),z=roofHeight(planes,0,0,H),base=z-Math.min(.50,radius*.7);
+  return {u:0,v:0,radius,base,eave:z+Math.min(.50,radius*.65),top:z+Math.min(1.03,radius*1.35)};
  }
  function roofHeight(planes,u,v,H){
   let height=H;
@@ -145,6 +152,6 @@
   }
   return out;
  }
- const api={generic,vernacular,vernacularCount,bayCount,facadePitch,style,rectangles,wingPlanes,mansardPlanes,chimneyLayout,roofHeight,roofBands};
+ const api={generic,vernacular,vernacularCount,bayCount,facadePitch,style,rectangles,wingPlanes,mansardPlanes,chimneyLayout,portoLantern,roofHeight,roofBands};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TypologyModules=api;
 })(typeof window==='undefined'?globalThis:window);

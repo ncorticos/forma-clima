@@ -44,6 +44,7 @@
     wallBrick: built('Tijolo vermelho à vista', 'wall', .71, .87, [brick, wool, gypsum]),
     wallConcrete: built('Betão aparente', 'wall', .60, .90, [concrete, wool, gypsum]),
     wallStone: built('Granito à vista', 'wall', .60, .90, [stone, wool, gypsum]),
+    wallPorto: built('Porto · granito e azulejo (referência)', 'wall', .42, .90, [layer('Azulejo cerâmico', .012, 1.0, 1800, 920), render, {...stone, thickness: .50}, render]),
     wallETICS: built('Reboco claro sobre isolamento exterior', 'wall', .35, .90, [layer('Reboco armado', .008, .8, 1800, 850), wool, brick, gypsum]),
     wallWood: built('Revestimento de madeira', 'wall', .55, .90, [wood, wool, gypsum]),
     roofTile: built('Telha cerâmica vermelha', 'roof', .65, .84, [ceramic, wood, wool, gypsum]),

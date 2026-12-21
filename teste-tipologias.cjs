@@ -34,6 +34,17 @@ for(const [L,W] of [[13.4,20.9],[17,23],[9,20],[24,12]])for(const corner of [fal
   const chimneys=Modules.chimneyLayout(style,[{u0:-L/2,u1:L/2,v0:-W/2,v1:W/2}],L,W,16,planes);
   assert.ok(chimneys.length&&chimneys.every(c=>c.type==='brick'&&c.z1>c.z0));
 }
+for(const [L,W] of [[6,15],[6.5,15],[4,24],[10,10],[15,6]]){
+  const pattern={nx:1,ny:1,cells:[{i:0,j:0}]},Z=13,slope=32;
+  const roof=Modules.wingPlanes(pattern,L,W,Z,4,slope);
+  assert.equal(roof.length,4);
+  assert.ok(Math.abs(roof.reduce((sum,p)=>sum+projectedArea(p.points),0)-L*W)<1e-8);
+  assert.ok(Math.abs(Modules.roofHeight(roof,0,0,Z)-Z-Math.min(L,W)/2*Math.tan(slope*Math.PI/180))<1e-7);
+  const lantern=Modules.portoLantern(L,W,Z,roof);assert.ok(lantern.radius>0&&lantern.eave>lantern.base&&lantern.top>lantern.eave);
+  const front={porto:'intercalar',street:true,length:L,wwr:.32,entry:true,pitch:2,widthLimit:1.05};
+  const rows=Modules.vernacular(L,4,3.25,front,'urb');assert.equal(rows[0].filter(w=>w.door).length,1);
+  assert.ok(Modules.vernacular(W,4,3.25,{...front,party:true},'urb').every(row=>row.length===0));
+}
 assert.equal(Modules.style('gen','pt-espigueiro').chimney,null);
 assert.equal(Modules.style('gen','pt-alg-acoteia').chimney,'algarvia');
 assert.equal(Modules.style('gen','pt-alentejo').chimney,'large');
@@ -55,7 +66,7 @@ const catalogue = JSON.parse(fs.readFileSync(require.resolve('./index.html'),'ut
 let count=0;
 for(const [key,r] of Object.entries(catalogue)){
   if(key==='pt-pombalino-gaveto')continue;
-  const cls=/pombalino|gaioleiro/.test(key)?'urb':/saloi|torreada/.test(key)?'sal':'gen';
+  const cls=/pombalino|gaioleiro|^pt-porto-esguia/.test(key)?'urb':/saloi|torreada/.test(key)?'sal':'gen';
   for(let j=0;j<4;j++){
     const length=j%2?r[2]:r[1],pitch=Modules.facadePitch(length,r[11][j]),widthLimit=Math.max(.65,Math.min(cls==='urb'?1.5:cls==='sal'?1.10:1.35,r[10][j]*pitch/(cls==='urb'?.62:cls==='sal'?.45:.55)*1.35));
     const facade={length,pitch,widthLimit,wwr:r[10][j],entry:j===2};
