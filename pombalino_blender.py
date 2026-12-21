@@ -32,7 +32,6 @@ R=Face('Saguão',lambda u,d,z:(-LA-d,u,z))
 fachada(S,LS,5 if corner else 4,not corner)
 if corner:
     fachada(A,LA,4,True)
-    box(-LA,-LA+.22,-.02,.16,0,TOP,REBOCO)
     z=0; i=0
     while z<TOP-.3:
         top=min(z+.56,TOP-.28)
@@ -41,7 +40,7 @@ if corner:
             box(-a,.07,-.07,b,z+.007,top-.007,LIOZ,.014)
         z+=.56;i+=1
 else:
-    box(-LA,0,0,.30,0,TOP,REBOCO)
+    box(-LA+.4501,-.4501,0,.30,0,TOP,REBOCO)
 # Rear elevation: plain render, stone sills and smaller timber windows.
 # Identical dimensions are used by the browser's modular aperture schedule.
 count=5 if corner else 4
@@ -65,11 +64,14 @@ for m in range(5):
         R.box(c-w/2-.13,c+w/2+.13,-.20,.045,high,high+.13,LIOZ2,.006)
         if not door:R.box(c-w/2-.13,c+w/2+.13,-.05,.14,low-.10,low,LIOZ2,.012)
         else:R.box(c-w/2,c+w/2,-.20,-.13,0,.12,PORTA)
-    parede(R,LS,openings,z0,z1,REBOCO)
+    if corner:
+        rear_wall=Face('Parede do saguão',lambda u,d,z:(-LA-d,u+.4501,z))
+        parede(rear_wall,LS-.4501,[(a-.4501,b-.4501,c,d) for a,b,c,d in openings],z0,z1,REBOCO)
+    else:parede(R,LS,openings,z0,z1,REBOCO)
 R.box(0,LS,-.1,.10,TOP-.18,TOP+.04,LIOZ2,.012)
 R.box(0,LS,-.04,.04,0,.25,LIOZ)
 # Fire/party walls, slab edges and interior backing stop at the new rear glazing.
-box(-LA,0,LS-.30,LS,0,TOP,REBOCO)
+box(-LA+.4501,-.4501,LS-.30,LS,0,TOP,REBOCO)
 for z in Z:box(-LA+.30,-.50,.50,LS-.30,max(0,z-.06),z+.02,CAIXA)
 box(-LA+1.00,-1.30,1.30,LS-1.20,0,TOP,CAIXA)
 # A barrel-tile pitched roof, with the ridge following the main frontage.

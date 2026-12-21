@@ -55,7 +55,7 @@ function geometryFor(layout,kit){
  for(const f of faces){
   const length=f.length;
   for(let i=0;i<layout.floors;i++){
-   const level=levels[i],bottom=level.z,top=bottom+level.height,row=f.rows[i],xs=[-length/2,length/2,...row.flatMap(w=>[w.center-w.width/2,w.center+w.width/2])].sort((a,b)=>a-b);
+   const level=levels[i],bottom=level.z,top=bottom+level.height,row=f.rows[i],end=f.rear&&layout.pombalino==='gaveto'?length/2-.4501:length/2,xs=[-length/2,end,...row.flatMap(w=>[w.center-w.width/2,w.center+w.width/2])].sort((a,b)=>a-b);
    for(let j=0;j<xs.length-1;j++){
     const a=xs[j],b=xs[j+1],mid=(a+b)/2,hole=row.find(w=>Math.abs(mid-w.center)<w.width/2-1e-6);
     if(i===0&&!f.rear){
@@ -74,8 +74,8 @@ function geometryFor(layout,kit){
   const a=i%2?1:.82,b=i%2?.82:1;box(hu-a,hu+.07,-hv-.07,-hv+b,z+.007,Math.min(z+.553,Z-.28),'lioz');
  }
  if(layout.pombalino){
-  box(-hu,-hu+.30,-hv,hv,0,Z,'reboco');
-  if(layout.pombalino==='intercalar')box(hu-.30,hu,-hv,hv,0,Z,'reboco');
+  box(-hu,-hu+.30,-hv+.4501,hv-.4501,0,Z,'reboco');
+  if(layout.pombalino==='intercalar')box(hu-.30,hu,-hv+.4501,hv-.4501,0,Z,'reboco');
   for(const level of levels){const z=level.z??Z;box(-hu+.30,hu-.50,-hv+.50,hv-.30,Math.max(0,z-.06),z+.02,'aro escuro');}
   box(-hu+1.20,hu-1.20,-hv+1.30,hv-1.0,0,Z,'aro escuro');
   if(!kit.materials.has('saguao pavimento'))kit.materials.set('saguao pavimento',new THREE.MeshStandardMaterial({name:'saguao pavimento',color:'#b5aa94',roughness:.88,side:THREE.DoubleSide}));
