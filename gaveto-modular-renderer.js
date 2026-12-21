@@ -66,7 +66,7 @@ function geometryFor(layout,kit){
    }
    if(i===0&&!f.rear){facade(f.face,-length/2,length/2,-.20,.16,top-.22,top-.02,'lioz claro');facade(f.face,-length/2,length/2,-.05,.07,0,.14,'lioz');}
   }
-  if(f.rear){facade(f.face,-length/2,length/2,-.10,.10,Z-.18,Z+.04,'lioz claro');facade(f.face,-length/2,length/2,-.04,.04,0,.25,'lioz');}
+  if(f.rear){facade(f.face,layout.court.start,layout.court.end,-.10,.10,Z-.18,Z+.04,'lioz claro');facade(f.face,layout.court.start,layout.court.end,-.04,.04,0,.25,'lioz');}
   else for(const [d,z0,z1,name] of [[.10,Z-.28,Z-.16,'lioz claro'],[.20,Z-.16,Z-.02,'lioz claro'],[.30,Z-.02,Z+.10,'caixilho branco']])facade(f.face,-length/2,length/2,-.3,d,z0,z1,name);
  }
  // Alternating dressed-stone corner, solid party walls and slab edges.
@@ -79,7 +79,7 @@ function geometryFor(layout,kit){
   for(const level of levels){const z=level.z??Z;box(-hu+.30,hu-.50,-hv+.50,hv-.30,Math.max(0,z-.06),z+.02,'aro escuro');}
   box(-hu+1.20,hu-1.20,-hv+1.30,hv-1.0,0,Z,'aro escuro');
   if(!kit.materials.has('saguao pavimento'))kit.materials.set('saguao pavimento',new THREE.MeshStandardMaterial({name:'saguao pavimento',color:'#b5aa94',roughness:.88,side:THREE.DoubleSide}));
-  box(-hu,hu,hv,hv+layout.court.width,-.10,.005,'saguao pavimento');
+  box(layout.court.start,layout.court.end,hv,hv+layout.court.width,-.10,.005,'saguao pavimento');
  }else{
   box(-hu,-hu+.30,-hv+.45,hv,0,Z,'reboco');box(-hu+.30,hu-.45,hv-.30,hv,0,Z,'reboco');
   for(const level of levels){const z=level.z??Z;box(-hu+.30,hu-.50,-hv+.50,hv-.30,Math.max(0,z-.06),z+.02,'aro escuro');}

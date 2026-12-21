@@ -26,12 +26,13 @@ for name in ['Face','fachada','parede','vidraca','moldura','trapeira','box','mes
     globals()[name]=ns[name]
 sc=bpy.context.scene
 corner=variant=='gaveto'
-LA,LS=12.7,(15.6 if corner else 12.7)
+LA,LS=(12.7,15.6) if corner else (12.0,17.0)
+court_start=LS-2.2 if corner else 0.0
 A=Face('Assunção',lambda u,d,z:(-u,-d,z))
 S=Face('Rua',lambda u,d,z:(d,u,z))
 R=Face('Saguão',lambda u,d,z:(-LA-d,u,z))
 # Street-facing geometry of the reference is retained for the corner building.
-fachada(S,LS,5 if corner else 4,not corner)
+fachada(S,LS,5,not corner,wrap_corner=False)
 if corner:
     fachada(A,LA,4,True)
     z=0; i=0
@@ -45,15 +46,15 @@ else:
     box(-LA+.4501,-.4501,0,.30,0,TOP,REBOCO)
 # Rear elevation: plain render, stone sills and smaller timber windows.
 # Identical dimensions are used by the browser's modular aperture schedule.
-count=5 if corner else 4
+count=1 if corner else 5
 margin=.65
 pitch=(LS-2*margin)/count
-centers=[margin+(i+.5)*pitch for i in range(count)]
+centers=[LS-1.1] if corner else [margin+(i+.5)*pitch for i in range(count)]
 for m in range(5):
     z0,z1=Z[m:m+2]
     openings=[]
     for i,c in enumerate(centers):
-        door=m==0 and i==count//2
+        door=not corner and m==0 and i==count//2
         w=.90 if not door else .95
         low=z0+(.12 if door else .80)
         high=z0+(2.35 if door else 2.40)
@@ -70,8 +71,8 @@ for m in range(5):
         rear_wall=Face('Parede do saguão',lambda u,d,z:(-LA-d,u+.4501,z))
         parede(rear_wall,LS-.4501,[(a-.4501,b-.4501,c,d) for a,b,c,d in openings],z0,z1,REBOCO)
     else:parede(R,LS,openings,z0,z1,REBOCO)
-R.box(0,LS,-.1,.10,TOP-.18,TOP+.04,LIOZ2,.012)
-R.box(0,LS,-.04,.04,0,.25,LIOZ)
+R.box(court_start,LS,-.1,.10,TOP-.18,TOP+.04,LIOZ2,.012)
+R.box(court_start,LS,-.04,.04,0,.25,LIOZ)
 # Fire/party walls, slab edges and interior backing stop at the new rear glazing.
 box(-LA+.4501,-.4501,LS-.30,LS,0,TOP,REBOCO)
 for z in Z:box(-LA+.30,-.50,.50,LS-.30,max(0,z-.06),z+.02,CAIXA)
@@ -105,11 +106,13 @@ if corner:
 else:
     trapeira(S,4.0,3.0,2.8,2.35)
     trapeira(S,9.0,1.6,1.8,1.4,.9)
+    trapeira(S,13.8,3.0,2.8,2.35)
 # Shared courtyard floor, independent of the building envelope.
 PATIO=mat('saguao pavimento','b5aa94',.88,var=.16,scale=7,bump=.28)
-box(-LA-4.2,-LA,0,LS,-.10,.005,PATIO)
-for i in range(1,math.ceil(LS/.95)):
-    box(-LA-4.2,-LA,i*.95,i*.95+.018,.006,.008,LIOZ)
+box(-LA-4.2,-LA,court_start,LS,-.10,.005,PATIO)
+for i in range(1,math.ceil((LS-court_start)/.95)):
+    y=court_start+i*.95
+    box(-LA-4.2,-LA,y,y+.018,.006,.008,LIOZ)
 street=create_street((-LA,0,0,LS),{'east','south'} if corner else {'east'},sc.collection)
 # Keep both architectural faces readable by rendering from street and courtyard.
 for m,st in LUZES:

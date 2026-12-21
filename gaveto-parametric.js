@@ -5,7 +5,7 @@
  const specs={shop:{width:1.75,low:.12,top:2.95,arc:0,base:0},wideShop:{width:2.25,low:.12,top:3.05,arc:0,base:0},arcShop:{width:1.45,low:.12,top:3.15,arc:.5,base:0},entry:{width:1.35,low:0,top:3.3,arc:.55,base:0},rear:{width:.90,low:.80,top:2.40,arc:0,base:0},rearDoor:{width:.95,low:.12,top:2.35,arc:0,base:0},balcony:{width:1.15,low:.06,top:2.61,arc:0,base:4},arch:{width:1.15,low:.85,top:2.76,arc:.36,base:11.3},top:{width:1.05,low:.12,top:2.42,arc:0,base:14.7}};
  const cache=new Map(),clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
  const typeOf=f=>f.archKey==='pt-pombalino-gaveto'?'gaveto':f.archKey==='pt-pombalino'?'intercalar':null;
- const isReference=f=>!!typeOf(f)&&f.floors===5&&Math.abs(f.Z-18)<.06&&Math.abs(f.W-12.7)<.06&&Math.abs(f.L-(typeOf(f)==='gaveto'?15.6:12.7))<.06;
+ const isReference=f=>!!typeOf(f)&&f.floors===5&&Math.abs(f.Z-18)<.06&&Math.abs(f.W-(typeOf(f)==='gaveto'?12.7:12))<.06&&Math.abs(f.L-(typeOf(f)==='gaveto'?15.6:17))<.06;
  const keyOf=f=>isReference(f)?'reference-pombalino-'+typeOf(f):[...(typeOf(f)?['pombalino-'+typeOf(f)]:[]),...[f.L,f.W,f.Z,f.floors].map(v=>Number(v).toFixed(4))].join('/');
  const bayCount=length=>Math.max(1,Math.round((length-1.30)/2.86));
  const span=ring=>{const a=ring.map(p=>p[0]);return [Math.min(...a),Math.max(...a)];};
@@ -22,7 +22,7 @@
  }
  function layout(form,original,shadows={},referenceParts=[],measured=null){
   const key=keyOf(form);if(cache.has(key))return cache.get(key);
-  const {L,W,Z,floors}=form,type=typeOf(form),exact=isReference(form),corner=type!=='intercalar',halfL=L/2,halfW=W/2,levels=levelsFor(form),modules=[],openings=[],parts=[],dormers=[],faces=[{face:0,length:L,rows:[]},...(corner?[{face:1,length:W,rows:[]}]:[]),...(type?[{face:2,length:L,rows:[],rear:true}]:[])];
+  const {L,W,Z,floors}=form,type=typeOf(form),exact=isReference(form),corner=type!=='intercalar',halfL=L/2,halfW=W/2,levels=levelsFor(form),courtLength=type==='gaveto'?Math.min(L,2.2):L,courtStart=-halfL,courtEnd=courtStart+courtLength,modules=[],openings=[],parts=[],dormers=[],faces=[{face:0,length:L,rows:[]},...(corner?[{face:1,length:W,rows:[]}]:[]),...(type?[{face:2,length:L,rows:[],rear:true}]:[])];
   const world=(m,[s,d,z])=>m.face===0?[m.center+s*m.sx,-halfW-d*m.sd,m.z+z*m.sz]:m.face===2?[m.center+s*m.sx,halfW+d*m.sd,m.z+z*m.sz]:[halfL+d*m.sd,m.center+s*m.sx,m.z+z*m.sz];
   function part(kind,vertices,faces){const bounds=[0,1,2].map(i=>Math.min(...vertices.map(p=>p[i]))).concat([0,1,2].map(i=>Math.max(...vertices.map(p=>p[i]))));parts.push({id:'m'+parts.length,kind,bounds,vertices,faces});}
   function boxPart(m,s0,s1,d0,d1,z0,z1,kind){part(kind,[[s0,d0,z0],[s1,d0,z0],[s1,d1,z0],[s0,d1,z0],[s0,d0,z1],[s1,d0,z1],[s1,d1,z1],[s0,d1,z1]].map(p=>world(m,p)),[[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]]);}
@@ -41,24 +41,24 @@
    openings.push({id:`${key}|${floor}|${m.face}|${ordinal}`,floor,face:m.face,plane,outline:ref.outline.map(transform),panes:ref.panes.map(r=>r.map(transform)),grossArea:ref.grossArea*m.sx*m.sz,clearArea:ref.clearArea*m.sx*m.sz,clearCentroid:transform(ref.clearCentroid)});
   }
   for(const face of faces){
-   const n=bayCount(face.length),margin=face.rear?Math.min(.65,face.length*.15):Math.min(1.05,face.length*.20),end=face.rear?margin:Math.min(.25,face.length*.08),pitch=(face.length-margin-end)/n;
-   face.count=n;face.pitch=pitch;face.centers=Array.from({length:n},(_,i)=>{const d=margin+(i+.5)*pitch;return face.face%2===0?halfL-d:-halfW+d;});
+   const n=face.rear&&type==='gaveto'?1:bayCount(face.length),margin=face.rear?Math.min(.65,face.length*.15):Math.min(1.05,face.length*.20),end=face.rear?margin:Math.min(.25,face.length*.08),pitch=face.rear&&type==='gaveto'?courtLength:(face.length-margin-end)/n;
+   face.count=n;face.pitch=pitch;face.centers=face.rear&&type==='gaveto'?[courtStart+courtLength/2]:Array.from({length:n},(_,i)=>{const d=margin+(i+.5)*pitch;return face.face%2===0?halfL-d:-halfW+d;});
    for(let floor=0;floor<floors;floor++){
     const level=levels[floor],row=[];
     for(let i=0;i<n;i++){
-     const type=face.rear?(floor===0&&i===Math.floor(n/2)?'rearDoor':'rear'):floor===0?(face.face===0&&corner?'shop':i===0?'wideShop':i===n-1?'entry':'arcShop'):level.type;
+     const type=face.rear?(!corner&&floor===0&&i===Math.floor(n/2)?'rearDoor':'rear'):floor===0?(face.face===0&&corner?'shop':i===0?'wideShop':i===n-1?'entry':'arcShop'):level.type;
      const spec=specs[type],sx=Math.min(1,Math.max(.3,(pitch-.22)/(spec.width+.35))),sz=level.scale,center=face.centers[i],m={type,face:face.face,center,z:level.z,sx,sd:1,sz,floor:floor+1};
      module(m);pane(m,floor+1,i);
      row.push({cx:face.face===0?center+halfL:face.face===2?halfL-center:center+halfW,center,width:spec.width*sx,height:(spec.top-spec.low)*sz,arc:spec.arc*sz,bottom:level.z+spec.low*sz,door:type==='entry',nobre:type==='balcony',arched:spec.arc>0,story:floor,holeBottom:floor===0&&!face.rear||type==='rearDoor'?0:level.z+spec.low*sz,holeTop:level.z+spec.top*sz});
     }
     face.rows.push(row);
    }
-   if(face.rear){boxPart({face:2,center:0,z:Z,sx:1,sd:1,sz:1},-face.length/2,face.length/2,-.10,.10,-.18,.04,'beiral / cornija');continue; }
+   if(face.rear){boxPart({face:2,center:0,z:Z,sx:1,sd:1,sz:1},courtStart,courtEnd,-.10,.10,-.18,.04,'beiral / cornija');continue; }
    if(floors>1){const z=levels[floors-1].z,spacing=face.length/n;for(let i=0;i<n;i++)module({type:'railing',face:face.face,center:-face.length/2+(i+.5)*spacing,z,sx:spacing/2.85,sd:1,sz:levels[floors-1].scale});}
    for(const [d,z0,z1] of [[.10,-.28,-.16],[.20,-.16,-.02],[.30,-.02,.10]])boxPart({face:face.face,center:0,z:Z,sx:1,sd:1,sz:1},-face.length/2,face.length/2,-.30,d,z0,z1,'beiral / cornija');
    // One dormer per approximately two bays, leaving the corner hip clear.
    const start=Math.min(face.length*.54,Math.max(2.4,halfW*.65+1.1)),endDorm=Math.max(start,face.length-1.6),usable=endDorm-start;
-   const fixed=exact?(corner?(face.face===0?[6.2]:[6.3,10.6]):[4,9]):null,count=fixed?fixed.length:Math.max(1,Math.floor(usable/4.5)+1);
+   const fixed=exact?(corner?(face.face===0?[6.2]:[6.3,10.6]):[4,9,13.8]):null,count=fixed?fixed.length:Math.max(1,Math.floor(usable/4.5)+1);
    for(let i=0;i<count;i++){
     const distance=fixed?fixed[i]:start+(i+.5)*usable/count,center=face.face===0?halfL-distance:-halfW+distance,big=i%2===0&&face.length>=6,kind=big?'dormerBig':'dormerSmall',s=exact?1:Math.min(1,W/9,Math.max(.55,(face.length-start)/((big?3.84:2.44)*count))),sz=exact?1:clamp(W/12.7,.55,1),recuo=(big?.55:.9)*s;
     const m={type:kind,face:face.face,center,z:Z,sx:s,sd:s,sz,floor:floors+1};module(m);pane(m,floors+1,i);
@@ -84,7 +84,7 @@
   if(exact&&measured){openings.splice(0,openings.length,...measured.openings);levels.forEach((level,i)=>Object.assign(level,measured.levels[i]));}
   for(const points of roof)part('água de cobertura',points,[points.map((_,i)=>i)]);
   for(const points of roofWalls)part('empena',points,[points.map((_,i)=>i)]);
-  const result={key,L,W,Z,floors,levels,faces,modules,dormers,roof,roofWalls,openings,parts,pombalino:type,reference:exact,court:type?{width:4.2,length:L,side:2}:null,sourceSha256:'modular-'+key,floorBounds:exact&&measured?measured.floorBounds:[-halfL+.3,-halfW+.5,halfL-(corner?.5:.3),halfW-.3]};
+  const result={key,L,W,Z,floors,levels,faces,modules,dormers,roof,roofWalls,openings,parts,pombalino:type,reference:exact,court:type?{width:4.2,length:courtLength,side:2,start:courtStart,end:courtEnd}:null,sourceSha256:'modular-'+key,floorBounds:exact&&measured?measured.floorBounds:[-halfL+.3,-halfW+.5,halfL-(corner?.5:.3),halfW-.3]};
   if(cache.size>=12)cache.delete(cache.keys().next().value);cache.set(key,result);return result;
  }
  const api={layout,keyOf,bayCount,get:key=>cache.get(key)};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GavetoParametric=api;

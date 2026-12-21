@@ -190,7 +190,8 @@ def sacada(F, uc, w, z, dep=.45):
     guarda(F, uc - bw / 2 + .06, uc + bw / 2 - .06, dep - .06, z)
 
 CUNHAL = .95   # pilastra de lioz na esquina
-def fachada(F, L, bays, assunc):
+def fachada(F, L, bays, assunc, wrap_corner=None):
+    wrap_corner = assunc if wrap_corner is None else wrap_corner
     n = bays
     m = CUNHAL + .1
     centros = [m + (L - m - .25) * (i + .5) / n for i in range(n)]     # da esquina para fora
@@ -223,20 +224,21 @@ def fachada(F, L, bays, assunc):
                 sacada(F, c, ww, z + .06)
     # sacada corrida do 4.º piso, sobre a cornija
     z = Z[4]
-    F.box(-.75 if assunc else 0, L, -.1, .62, z - .1, z + .08, LIOZ2, .03)
-    F.box(-.55 if assunc else 0, L, -.1, .45, z - .25, z - .1, LIOZ, .04)
+    F.box(-.75 if wrap_corner else 0, L, -.1, .62, z - .1, z + .08, LIOZ2, .03)
+    F.box(-.55 if wrap_corner else 0, L, -.1, .45, z - .25, z - .1, LIOZ, .04)
     F.box(0, L, -.1, .26, z - .38, z - .25, LIOZ2, .02)
-    guarda(F, -.68 if assunc else .0, L - .05, .56, z + .08, lados=False)
+    guarda(F, -.68 if wrap_corner else .0, L - .05, .56, z + .08, lados=False)
     for c in [0.0] + [(a + b) / 2 for a, b in zip(centros, centros[1:])] + [L - .15]:
         F.bar([(c, .56, z + 1.08), (c, .58, z + 2.0), (c, .66, z + 2.18), (c, .78, z + 2.16), (c, .82, z + 2.02)], None, .022)
     # cornija e beirado
     for d, z0, z1, mm in ((.1, TOP - .28, TOP - .16, LIOZ2), (.2, TOP - .16, TOP - .02, LIOZ2), (.3, TOP - .02, TOP + .1, BRANCO)):
-        F.box(-d if assunc else 0, L, -.3, d, z0, z1, mm, .02)
+        F.box(-d if wrap_corner else 0, L, -.3, d, z0, z1, mm, .02)
     # rés-do-chão: cantaria
     g = []
     if assunc:   # porta de entrada (ponta oposta à esquina), duas portas em arco e montra junto à esquina
-        g = [('montra', centros[0], 2.25, 3.05, 0), ('arco', centros[1], 1.45, 2.65, .5),
-             ('arco', centros[2], 1.45, 2.65, .5), ('entrada', centros[3], 1.35, 2.75, .55)]
+        g = [('montra', centros[0], 2.25, 3.05, 0)]
+        g += [('arco', c, 1.45, 2.65, .5) for c in centros[1:-1]]
+        g += [('entrada', centros[-1], 1.35, 2.75, .55)]
     else:
         g = [('montra', c, 1.75, 2.95, 0) for c in centros]
     vaos = [(c - ww / 2, c + ww / 2, 0, h + r) for _, c, ww, h, r in g]
@@ -255,7 +257,7 @@ def fachada(F, L, bays, assunc):
                 F.box(u + .006, u2 - .006, -.45, .035, lo + .006, zb - .006, LIOZ, .012)
                 u = u2
     F.box(0, L, -.45, .0, 0, Z[1], LIOZ2) if False else None
-    F.box(-.1 if assunc else 0, L, -.2, .16, Z[1] - .22, Z[1] - .02, LIOZ2, .025)
+    F.box(-.1 if wrap_corner else 0, L, -.2, .16, Z[1] - .22, Z[1] - .02, LIOZ2, .025)
     for kind, c, ww, h, r in g:
         if r:
             a = arco(c, ww, h, r)
