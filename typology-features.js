@@ -46,11 +46,11 @@
   'pt-lousa':[{...schist,...slate},['stair',{end:-1}]],
   'pt-xisto-zezere':[schist,['stair',{end:-1,porch:true}]],
   'pt-monsanto':[granite,['stair',{end:-1,porch:true}],['boulders']],
-  'pt-saloia-elementar':[blue],
+  'pt-saloia-elementar':[blue,['poial']],
   'pt-saloia-corrida':[blue,['stair',{end:-1}],['cistern']],
   'pt-saloia':[blue,['pergola'],['yard',{side:'front'}],['cistern']],
-  'pt-torreada':[blue,['annex',{side:'end',len:.55,dep:.7}]],
-  'pt-casal-saloio':[blue,['stair',{end:0}],['yard',{side:'front',deep:1.3}]],
+  'pt-torreada':[blue,['annex',{side:'end',len:.55,dep:.7}],['yard',{side:'front'}]],
+  'pt-casal-saloio':[{wall:'#e7d3b0',side:'#d4c09c',trim:'#f4efe2',base:'#a99a7e'},['stair',{end:0}],['yard',{side:'front',deep:1.3}],['annex',{side:'end',len:.55,dep:.8}],['wings',{n:1,len:.8}],['eira',{aside:true}]],
   'pt-beira-alta':[granite,['stair',{end:-1}],['veranda',{s0:.15,s1:.8,roof:true,posts:true,glazed:true}]],
   'pt-raia-c':[granite],
   'pt-lajes':[granite,['stair',{end:1}],['veranda',{s0:.1,s1:.65,roof:true,posts:true,color:C.granite}]],
@@ -69,7 +69,7 @@
   'pt-alg-acoteia':[blue,['pergola'],['flatwing']],
   'pt-alg-serra':[schist],
   'pt-ribatejo':[blue,['wings',{n:1,len:.8}],['cistern']],
-  'pt-setubal':[blue],
+  'pt-setubal':[{...white,trim:'#d6a437',base:'#d6a437'},['porch',{low:true}],['yard',{side:'back'}]],
   'pt-avieiro':[{...timber,wall:'#587a9b',side:'#4d6b88'},['stilts'],['veranda',{s0:0,s1:1,roof:true,posts:true,floor:0}],['ladder']],
   'pt-avieiro-alv':[blue,['stilts'],['veranda',{s0:0,s1:.75,roof:true,posts:true,floor:0}],['ladder']],
   'pt-palheiro':[timber,['stilts'],['veranda',{s0:0,s1:1,roof:true,posts:true,floor:0}],['ladder']],
@@ -114,9 +114,9 @@
   'pt-maia-b':[white,['stair',{end:-1,porch:true}],['annex',{side:'back',len:.5,dep:.7}]],
   'pt-sousa-patio':[{...granite,...thatch},['wings',{n:1,len:1}],['yard',{side:'back'}]],
   'pt-porto-ilha':[ochre,['neighbours',{many:3}]],
-  'pt-vila-operaria':[blue,['gallery'],['yard',{side:'front',deep:.7}]],
+  'pt-vila-operaria':[{wall:'#e3bd6a',side:'#cfa958',trim:'#f4efe2',base:'#9b8f7b'},['gallery'],['street']],
   'pt-casa-corrente':[{},['neighbours'],['balcony',{floor:1}],['yard',{side:'back'}]],
-  'pt-casa-economica':[ochre,['neighbours',{single:true}],['porch',{small:true}],['yard',{side:'back'}]],
+  'pt-casa-economica':[ochre,['neighbours',{single:true}],['porch',{small:true}],['yard',{side:'front',deep:.5}],['yard',{side:'back'}],['garden']],
   'md-funchal':[ochre,['tower']],
   'pt-lavoura-varanda':[granite,['veranda',{s0:.1,s1:.8,roof:true,posts:true}],['pergola'],['yard',{side:'front'}]],
   'pt-lavoura-patio':[timber,['wings',{n:2,len:1.1}],['yard',{side:'back'}],['eira',{aside:true}]],
@@ -292,8 +292,22 @@
      poly([at(i,r*.94,.02),at(i+1,r*.94,.02),[0,0,z+r*.35+.02]],C.tile,'roof');}
     box(.5-.4/len,.5+.4/len,-dep/2+r-.08,-dep/2+r+.04,0,1.5,C.woodD,'door');
     for(const s of [.36,.5,.64])box(s-.09/len,s+.09/len,-dep/2+r-.06,-dep/2+r+.03,z*.78,z*.78+.2,'#2c2723');},
-   limekiln(){out.replace=true;const r=Math.min(L,W)*.45,z=Math.max(2.6,Z);cyl([0,0],0,z,r*1.08,r,style.wall,26,true);cyl([0,0],z-.05,z+.2,r*1.06,r*1.06,style.base,26,true);cyl([0,0],z-.5,z-.45,r*.95,r*.95,'#2e2925',26);
-    box(.5-.5/len,.5+.5/len,-dep/2+r*.98,-dep/2+r*1.12,0,1.2,'#1f1c19');box(.5-(r*.7)/len,.5+(r*.7)/len,-dep/2-r*1.9,-dep/2-r*.85,0,z*.75,C.ochre);},
+   limekiln(){ // forno de cal: maciço de pedra, boca em arco e rampa de carga por trás
+    out.replace=true;const z=Math.max(2.6,Z),r=Math.min(len,dep)*.3;
+    box(0,1,-dep,0,0,z,style.wall,'wall');box(-.02,1.02,-dep-.08,.08,z,z+.18,style.base);
+    cyl(P(.5,-dep/2,0),z+.18,z+.55,r,r*.92,style.base,24,true);cyl(P(.5,-dep/2,0),z+.18,z+.22,r*.9,r*.9,'#2e2925',24);
+    const w=Math.min(1,len*.22)/len,h0=Math.min(1.3,z*.45),arch=(k,d,c)=>poly([P(.5-w*k,d,0),...Array.from({length:13},(_,i)=>{const a=Math.PI-i*Math.PI/12;return P(.5+Math.cos(a)*w*k,d,h0+Math.sin(a)*w*len*k);}),P(.5+w*k,d,0)],c,'detail');
+    arch(1.3,.02,'#8f6a52');arch(1,.04,'#1f1c19');
+    const R=z*1.5;for(const s of [.15,.85])poly([P(s,-dep,0),P(s,-dep-R,0),P(s,-dep,z)],C.stone,'wall');
+    poly([P(.15,-dep,z),P(.85,-dep,z),P(.85,-dep-R,0),P(.15,-dep-R,0)],C.ochre,'detail');},
+   street(){ // vila operária: rua privada calcetada, passeio e portão no topo
+    const d=Math.min(6,Math.max(4,dep*.8));box(-.02,1.02,0,d,-.06,0,'#a9a59b');box(-.02,1.02,0,1.1,0,.07,C.ground);
+    for(let i=1;i<12;i++)line(P(-.02,1.1+(d-1.1)*i/12,.015),P(1.02,1.1+(d-1.1)*i/12,.015),.012,'#8f8b82');
+    for(const e of [.02,d-.02])box(-.03,-.03+.35/len,e-.2,e+.2,0,3,style.trim);
+    line(P(-.02,.02,3),P(-.02,d,3),.07,C.iron);for(let y=.35;y<d;y+=.3)line(P(-.02,y,0),P(-.02,y,2.4),.018,C.iron);
+    for(let s=.12;s<1;s+=.19){box(s,s+.55/len,.15,.55,.07,.45,'#a9593d');cyl(P(s+.27/len,.35,0),.45,.85,.26,.1,C.leaf,10);}},
+   garden(){const d=Math.max(2,dep*.4);for(const [s,y,r] of [[.08,d*.55,.45],[.9,d*.6,.6],[.22,d*.3,.3]]){const q=P(s,y,0);cyl(q,0,.35,.07,.07,C.woodD,8);dome(q,.35,r,r,C.leaf,14);}},
+   poial(){box(.04,.34,0,.42,0,.45,style.wall);box(.04,.34,0,.46,.45,.52,C.stone);box(.7,.96,.02,.5,0,.32,'#a9593d');for(const s of [.75,.83,.91])dome(P(s,.26,0),.32,.16,.22,C.leaf,10);},
    oven(){out.replace=true;const r=Math.min(L,W)*.42;cyl([0,0],0,.9,r*1.02,r*1.02,style.side);dome([0,0],.9,r,r*.95,style.wall);box(.5-.4/len,.5+.4/len,-dep/2+r*.9,-dep/2+r*1.12,.9,1.5,'#26211d');box(.5-.55/len,.5+.55/len,-dep/2+r,-dep/2+r*1.28,.8,.9,style.base);cyl([0,-r*.45],r*1.5,r*1.5+.55,.14,.12,style.wall,10);}
   };
   function dome(p,z,r,hh,c,seg=24){const k=6;for(let i=0;i<k;i++){const a=i*Math.PI/2/k,b=(i+1)*Math.PI/2/k;cyl(p,z+hh*Math.sin(a),z+hh*Math.sin(b),r*Math.cos(a),r*Math.max(.02,Math.cos(b)),c,seg);}}

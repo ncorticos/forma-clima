@@ -1,5 +1,5 @@
 self.FormaBlockThermal=true;
-importScripts('block-environment-core.js?v=2.17.1','thermal.js?v=2.17.1');
+importScripts('block-environment-core.js?v=2.18.0','thermal.js?v=2.18.0');
 let geometry,weather,thermalWeather,external,interiorCache=new Map(),thermalCache=new Map();
 const thin=s=>({points:s.points,center:s.center,n:s.n,kind:s.kind,building:s.building,floor:s.floor,area:s.area,material:s.material});
 function rotateThermal(data,axis){const out=data.slice(),a=(axis-90)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);for(let i=0;i<out.length;i+=FormaThermal296.weatherWidth){const e=out[i+5],south=-out[i+6];out[i+5]=e*c+south*s;out[i+6]=e*s-south*c;}return out;}
