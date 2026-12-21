@@ -49,6 +49,8 @@ function build(layout){
     for(let j=Math.ceil(t*L/pitch);j*pitch<r*L;j++){const x=j*pitch/L;panel(x,Math.min(r,x+.004/L),start,z1,.003,.008,'#d7dcd0',0,'cladding');}
     for(let i=Math.ceil(t*L/(pitch*2));i*(pitch*2)+pitch<r*L;i++)for(let j=Math.ceil(start/(pitch*2));j*(pitch*2)+pitch<z1;j++){const x=(i*pitch*2+pitch*.5)/L,z=j*pitch*2+pitch*.5,half=pitch*.33;polygon([p(x-half/L,z,.010),p(x,z+half,.010),p(x+half/L,z,.010),p(x,z-half,.010)],ink,0,'cladding');}
    }
+   if(style.detail==='medieval'&&z0<h){panel(t,r,z0,z1,0,.014,style.base,0,'cladding');}
+   if(style.detail==='medieval'&&z0>=h&&e.street){for(let j=Math.ceil(t*L/.9);j*.9<r*L;j++){const x=j*.9/L;panel(x,Math.min(r,x+.045/L),z0,z1,0,.025,style.trim,0,'cladding');}}
    if(style.detail==='stone')for(let course=Math.floor(z0/.45);course*.45<z1;course++){const z=course*.45,z2=Math.min(z1,z+.45);if(z>=z0)panel(t,r,z,z+.013,0,.012,style.base,0,'cladding');const start=course%2?.43:0;for(let x=Math.ceil((t*L-start)/.86)*.86+start;x<r*L;x+=.86)if(x>t*L+.015)panel(x/L,Math.min(r,(x+.012)/L),Math.max(z,z0),z2,0,.013,style.base,0,'cladding');}
    if(style.detail==='wood'||style.detail==='striped'){const pitch=(style.detail==='striped'?.46:.28)/L;for(let j=Math.ceil(t/pitch);j*pitch<r;j++){const a=j*pitch,b=Math.min(r,a+(style.detail==='striped'?pitch*.47:.012/L));if(b>a)panel(a,b,z0,z1,0,.008,style.detail==='striped'?style.trim:style.base,0,'cladding');}}
   }
@@ -116,6 +118,24 @@ function build(layout){
    for(const side of [-1,1])line(p(side*(gw+.05),.04,lo-.05),p(side*(gw+.05),.04,hi+.09),.055,style.trim);
    line(p(-gw-.05,.04,hi+.07),p(gw+.05,.04,hi+.07),.05,style.trim);line(p(-gw-.05,.04,lo-.05),p(gw+.05,.04,lo-.05),.05,style.trim);}
   for(const s of [-d.w,d.w])polygon([p(s,0,z),p(s,-d.p,z),p(s,-d.p,top),p(s,0,top)],dormSide,0,'wall');
+ }
+ // Roof elements of urban vernacular houses are preserved in the 3D presentation.
+ if(style.roofFeature==='olhao'&&!layout.roofType){
+  const l=Math.min(layout.L*.38,2.1),w=Math.min(layout.W*.32,2.3),u=layout.L/2-l/2-.16,v=layout.W/2-w/2-.16,z=Z+.2,top=z+1.65;
+  box(u-l/2,u+l/2,v-w/2,v+w/2,Z,top,style.wall,'roof-detail');
+  box(u-l/2-.08,u+l/2+.08,v-w/2-.08,v+w/2+.08,top,top+.08,style.base,'roof-detail');
+  box(u-l*.30,u+l*.30,v-w/2-.01,v-w/2+.01,z+.45,z+1.25,style.glass,'roof-detail');
+  for(const [a,b,c,d] of [[u-l/2,u+l/2,v-w/2,v-w/2+.09],[u-l/2,u+l/2,v+w/2-.09,v+w/2],[u-l/2,u-l/2+.09,v-w/2,v+w/2],[u+l/2-.09,u+l/2,v-w/2,v+w/2]])box(a,b,c,d,top,top+.35,style.wall,'roof-detail');
+ }
+ if(style.roofFeature==='avista'&&layout.roofType){
+  const l=Math.min(layout.L*.35,2.5),w=Math.min(layout.W*.35,2.5),u=0,v=-layout.W*.10,base=Z,top=Z+layout.rise+1.6;
+  box(u-l/2,u+l/2,v-w/2,v+w/2,base,top,style.wall,'roof-detail');
+  for(const sign of [-1,1]){
+   box(u-l/2+ .22,u+l/2-.22,v+sign*w/2-.014,v+sign*w/2+.014,top-.99,top-.23,style.glass,'roof-detail');
+   box(u+sign*l/2-.014,u+sign*l/2+.014,v-w/2+.22,v+w/2-.22,top-.99,top-.23,style.glass,'roof-detail');
+  }
+  const a=u-l/2-.14,b=u+l/2+.14,c=v-w/2-.14,d=v+w/2+.14,peak=[u,v,top+Math.min(l,w)*.38];
+  for(const edge of [[[a,c,top],[b,c,top]],[[b,c,top],[b,d,top]],[[b,d,top],[a,d,top]],[[a,d,top],[a,c,top]]])polygon([...edge,peak],style.roof,0,'roof-detail');
  }
  if(layout.lantern){
   const {u,v,radius:r,base,eave,top}=layout.lantern,N=8,point=(i,z,f=1)=>[u+r*f*Math.cos(2*Math.PI*i/N),v+r*f*Math.sin(2*Math.PI*i/N),z];

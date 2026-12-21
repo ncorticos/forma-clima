@@ -56,6 +56,13 @@
   s.balcony=/balcao|varanda/.test(desc);
   if(/^pt-porto-esguia/.test(key)){Object.assign(s,{wall:'#9ebbb4',side:'#d8cfbb',party:'#d8d1c4',trim:'#abab9e',base:'#92958c',roof:'#a75f3e',glass:'#52696b',frame:'#e6e9df',detail:'porto',texture:'tile',balcony:true,chimney:'porto'});return s;}
   if(/gaioleiro/.test(desc)){Object.assign(s,{wall:'#e4c990',side:'#ddc69a',trim:'#f0e2c7',base:'#b6a48b',roof:'#b76c4c',mansardColor:'#5c6268',glass:'#526874',detail:'gaioleiro',texture:'tile',balcony:true,chimney:'brick'});return s;}
+  // Documented urban finishes, independent of the dimensions of each module.
+  if(/^pt-(ale-|povoado)/.test(key))Object.assign(s,{wall:'#f7f5e9',side:'#eae7d8',trim:'#758f9e',base:'#758f9e',roof:'#b76f50',detail:'blue'});
+  if(key==='pt-alg-pescadores')Object.assign(s,{wall:'#faf8ee',side:'#efede2',trim:'#bfc0b6',base:'#a4a59e',roof:'#cbb49b',detail:'parapet',roofFeature:'olhao'});
+  if(key==='az-angra')Object.assign(s,{wall:'#f6f1e7',side:'#e8e4d7',trim:'#777e83',base:'#83857e',roof:'#b56842',detail:'urban',balcony:true});
+  if(key==='md-funchal')Object.assign(s,{wall:'#f2eee2',side:'#e0d9c8',trim:'#888b7b',base:'#858477',roof:'#b56842',detail:'urban',roofFeature:'avista'});
+  if(key==='pt-casa-corrente')Object.assign(s,{wall:'#eee8d7',side:'#c6bda8',base:'#989080',trim:'#897c68',roof:'#b97954',detail:'medieval'});
+  if(key==='pt-tavira')Object.assign(s,{wall:'#f4f0e2',side:'#e9e3d1',trim:'#b0a088',base:'#b8b2a1',roof:'#b96d46',detail:'urban'});
   // Only documented traditions, or an explicit chimney in the catalogue name.
   if(/pt-alg-(taipa|acoteia|central|pescadores)|pt-tavira/.test(key))s.chimney='algarvia';
   else if(/pt-alentejo|pt-ale-|pt-povoado|pt-monte-patio|pt-cercal|pt-sado-taipa/.test(key))s.chimney='large';
@@ -94,6 +101,16 @@
    add('água 2',[[a,b,H],[-a,b,H],[left,0,z],[right,0,z]]);
    if(n>=3)add('água 3',[[a,-b,H],[a,b,H],[right,0,z]]);
    if(n===4)add('água 4',[[-a,b,H],[-a,-b,H],[left,0,z]]);
+  }
+  return planes;
+ }
+ // The traditional Tavira roof is made of independent hipped roofs over rooms.
+ function tesouroPlanes(L,W,H,slope){
+  const nx=Math.max(1,Math.round(L/4.5)),ny=Math.max(1,Math.round(W/5)),planes=[];
+  for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){
+   const l=L/nx,w=W/ny,u=-L/2+(i+.5)*l,v=-W/2+(j+.5)*w;
+   const room={nx:1,ny:1,cells:[{i:0,j:0}]};
+   for(const p of wingPlanes(room,l,w,H,4,slope))planes.push({name:'Tesouro '+(i*ny+j+1)+' · '+p.name.split('· ').at(-1),points:p.points.map(q=>[q[0]+u,q[1]+v,q[2]])});
   }
   return planes;
  }
@@ -152,6 +169,6 @@
   }
   return out;
  }
- const api={generic,vernacular,vernacularCount,bayCount,facadePitch,style,rectangles,wingPlanes,mansardPlanes,chimneyLayout,portoLantern,roofHeight,roofBands};
+ const api={generic,vernacular,vernacularCount,bayCount,facadePitch,style,rectangles,wingPlanes,tesouroPlanes,mansardPlanes,chimneyLayout,portoLantern,roofHeight,roofBands};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TypologyModules=api;
 })(typeof window==='undefined'?globalThis:window);

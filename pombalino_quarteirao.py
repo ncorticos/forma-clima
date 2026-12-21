@@ -1,5 +1,5 @@
 """Render a typological Baixa block using the two Blender reference models."""
-import bpy,sys,math
+import bpy,sys,math,gzip,shutil
 from pathlib import Path
 from mathutils import Vector
 sys.path.insert(0,str(Path(__file__).parent))
@@ -77,3 +77,11 @@ camera.location=(6,-34,165);camera.rotation_euler=(Vector((0,0,7.5))-camera.loca
 sc.render.filepath=str(out/'pombalino-quarteirao-saguao.jpg');bpy.ops.render.render(write_still=True)
 light.rotation_euler=original_sun;camera.location=original_location;camera.rotation_euler=original_rotation;sc.render.filepath=str(out/'pombalino-quarteirao.jpg')
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'pombalino-quarteirao.blend'))
+
+# Web maquette uses exactly the rendered block, excluding the infinite studio floor.
+for obj in sc.objects:
+    obj.select_set(obj.type in {'MESH','EMPTY'} and obj.name!='Fundo neutro')
+asset=out/'pombalino-quarteirao.glb'
+bpy.ops.export_scene.gltf(filepath=str(asset),export_format='GLB',use_selection=True,export_yup=True,export_animations=False,export_normals=True,export_texcoords=False,export_apply=False,export_cameras=False,export_lights=False)
+with asset.open('rb') as source,asset.with_suffix('.glb.gz').open('wb') as target,gzip.GzipFile(filename='',fileobj=target,mode='wb',mtime=0,compresslevel=9) as compressed:
+    shutil.copyfileobj(source,compressed)
