@@ -6,7 +6,7 @@
 (function(root){
  'use strict';
  const g0=9.81,cp=1006,cd=.60,hSurface=2.5,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- const density=t=>101325/(287.05*(t+273.15));
+ const density=(t,pressure=101325)=>pressure/(287.05*(t+273.15));
  const bounds=P=>[Math.min(...P.map(p=>p[0])),Math.min(...P.map(p=>p[1])),Math.max(...P.map(p=>p[0])),Math.max(...P.map(p=>p[1]))];
  const contained=(p,r)=>p[0]>r[0]&&p[0]<r[2]&&p[1]>r[1]&&p[1]<r[3];
  const polygonArea=P=>Math.abs(P.reduce((s,p,i)=>{const q=P[(i+1)%P.length];return s+p[0]*q[1]-p[1]*q[0];},0))/2;
@@ -39,8 +39,9 @@
   const center=at((w.t+w.r)/2),z=(w.bottom+w.top)/2,area=w.panes?.length?sum(w.panes.map(p=>polygonArea(p)))*e.length:(w.r-w.t)*e.length*(w.top-w.bottom);
   return {center,z,area,floor:w.floor,ends:[at(w.t),at(w.r)],bottom:w.bottom,top:w.top,normal:e.normal.slice(0,2)};
  }
- function prepare(geometry,thermal,weather,wind,opening,interior){
-  const ds=domains(geometry),Ta=weather[9],rho=density(Ta),angle=wind.local*Math.PI/180,source=[Math.sin(angle),-Math.cos(angle)],qWind=.5*rho*wind.speed**2;
+ function prepare(geometry,thermal,weather,wind,opening,interior,pressurePa=101325){
+  const airPressure=Number.isFinite(pressurePa)&&pressurePa>=30000&&pressurePa<=110000?pressurePa:101325;
+  const ds=domains(geometry),Ta=weather[9],rho=density(Ta,airPressure),angle=wind.local*Math.PI/180,source=[Math.sin(angle),-Math.cos(angle)],qWind=.5*rho*wind.speed**2;
   const pressure=n=>qWind*(Math.max(0,n[0]*source[0]+n[1]*source[1])*.6+Math.min(0,n[0]*source[0]+n[1]*source[1])*.3);
   const exterior=new Map(),windows=[];
   for(const b of geometry.buildings)for(const e of b.edges){if(e.party)continue;for(const w of e.windows){
@@ -66,7 +67,7 @@
     const G=hSurface*s.area;conductance+=G;thermalPower+=G*t;
    });
    d.conductance=conductance;d.surfaceTemp=conductance?thermalPower/conductance:Ta;
-   d.Ta=Ta;d.Ti=interior;d.rho=rho;d.wind=wind;
+   d.Ta=Ta;d.Ti=interior;d.rho=rho;d.airPressure=airPressure;d.wind=wind;
   }
   return ds;
  }
@@ -82,7 +83,7 @@
   const mean=sum(samples)/Math.max(1,samples.length);return {area:area*samples.length,exchange:sum(samples.map(v=>Math.max(0,v-mean)))*area};
  }
  function pressureNetwork(d,air,roof,thermal=true){
-  const rho=d.rho,rhoS=thermal?density(air):rho,buoyancy=g0*(rho-rhoS),area=roof.area;
+  const rho=d.rho,rhoS=thermal?density(air,d.airPressure):rho,buoyancy=g0*(rho-rhoS),area=roof.area;
   // Every shaft aperture has a direct exterior aperture on the same floor,
   // in series. Indoor temperature therefore affects heat exchange, while
   // the shaft/outdoor density difference produces the vertical stack head.
@@ -177,6 +178,6 @@
   const difference=Math.abs(fine.meanSpeed-coarse.meanSpeed);
   return {id:d.id,name:d.name,height:d.height,area:flow.roof.area,air:flow.air,Ta:d.Ta,surfaceTemp:d.surfaceTemp,stackHead:flow.stackHead,net:flow.net,windOnlyNet:isothermal.net,windowIn:flow.windowIn,windowOut:flow.windowOut,windowInIsothermal:isothermal.windowIn,roofThermalExchange:flow.exchange,roofWindExchange:flow.roof.exchange,energyResidual:flow.energyResidual,openingCount:d.openings.length,openings:d.openings.map(({center,ends,normal,bottom,top,floor},i)=>({center,ends,normal,bottom,top,floor,flow:flow.flows[i]})),coarse,fine,difference,relative};
  }
- function compute(input){return prepare(input.geometry,input.thermal,input.weather,input.wind,input.opening,input.interior).map(solve).filter(Boolean);}
+ function compute(input){return prepare(input.geometry,input.thermal,input.weather,input.wind,input.opening,input.interior,input.pressurePa).map(solve).filter(Boolean);}
  const api={domains,prepare,solveAir,pressureNetwork,refinedField,solve,compute,density};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.BlockVentilation=api;
 })(globalThis);

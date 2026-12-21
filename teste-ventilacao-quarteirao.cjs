@@ -18,6 +18,7 @@ const rect=(a,b,c,d,z=0)=>[[a,b,z],[c,b,z],[c,d,z],[a,d,z]];
 const geometry={yards:[],buildings:[{id:0,well:rect(-1.5,-1.5,1.5,1.5),Z:20,roof:[{points:rect(-1.5,-1.5,1.5,1.5,20)}],rects:[rect(-4,-4,-1.5,4),rect(1.5,-4,4,4)],edges:[{A:[-1.5,-1.5],B:[-1.5,1.5],normal:[1,0,0],length:3,windows:[{t:.25,r:.75,bottom:1,top:3,floor:1}]},{A:[-4,-4],B:[-4,4],normal:[-1,0,0],length:8,windows:[{t:.25,r:.75,bottom:1,top:3,floor:1}]}]}]};
 const thermal={samples:[{kind:'shaft-wall',center:[-1.5,0,1.5],n:[1,0,0],area:60}],values:[22]};
 const weather=[0,0,0,0,0,0,0,0,0,10],domains=V.prepare(geometry,thermal,weather,wind,.2,22);
+const highAltitude=V.prepare(geometry,thermal,weather,wind,.2,22,80000)[0];assert.ok(highAltitude.rho<domains[0].rho&&highAltitude.airPressure===80000);
 assert.equal(domains.length,1);assert.equal(domains[0].openings.length,1);
 assert.ok(domains[0].openings[0].effectiveArea<.6&&domains[0].conductance===150);
 assert.equal(V.prepare(geometry,thermal,weather,wind,0,22)[0].openings.length,0);
