@@ -39,7 +39,7 @@
   'pt-castro':[{...granite,...thatch},['stair',{end:-1,porch:true}]],
   'pt-tmontes':[{...granite,...slate},['stair',{end:1}],['veranda',{s0:0,s1:1,roof:true}]],
   'pt-beira':[granite,['stair',{end:-1}],['veranda',{s0:0,s1:.45,roof:true}]],
-  'pt-gandara':[white,['wings',{n:2,len:1.1}],['yard',{side:'back',deep:1.1}]],
+  'pt-gandara':[{...white,wall:'#dcb565',side:'#c49f55'},['wings',{n:2,len:1.1}],['yard',{side:'back',deep:1.1}]],
   'pt-murtosa':[ochre,['recess']],
   'pt-tocha':[white,['annex',{side:'back',len:.5,dep:.8}],['yard',{side:'back'}]],
   'pt-sico':[white,['stair',{end:-1}]],
@@ -56,14 +56,14 @@
   'pt-lajes':[granite,['stair',{end:1}],['veranda',{s0:.1,s1:.65,roof:true,posts:true,color:C.granite}]],
   'pt-estrela-xisto':[{...schist,...slate},['stair',{end:-1}]],
   'pt-monte-gordo':[{...timber,...thatch}],
-  'pt-carrasqueira':[{...timber,...thatch}],
+  'pt-carrasqueira':[{...timber,...thatch},['stripes']],
   'pt-povoa':[white,['neighbours'],['yard',{side:'back'}]],
   'pt-meia-casa':[white,['neighbours',{single:true}]],
   'pt-tavira':[blue],
   'pt-casa-judeus':[granite],
   'pt-moinho-vento':[white,['windmill']],
   'pt-moinho-rodizio':[schist,['plinth',{h:1}],['stream']],
-  'pt-moinho-guadiana':[schist,['flat',{color:'#5d5043'}],['stream',{arches:3}]],
+  'pt-moinho-guadiana':[schist,['vaultmill'],['stream']],
   'pt-alentejo':[blue,['yard',{side:'front',deep:1.5}]],
   'pt-alg-taipa':[blue,['cistern']],
   'pt-alg-acoteia':[blue,['pergola'],['flatwing']],
@@ -100,13 +100,13 @@
   'pt-porto-arredores':[white,['stair',{end:-1,porch:true}],['annex',{side:'end',len:.4,dep:.55}]],
   'pt-tm-alpendrada':[schist,['stair',{end:-1}],['recess',{floor:1}]],
   'pt-sado-taipa':[blue,['buttress',{n:4}]],
-  'pt-forno-comum':[granite],'pt-cardenha':[{...granite,...slate}],
+  'pt-forno-comum':[{...granite,...slate}],'pt-cardenha':[{...granite,roof:'#77764a',texture:'thatch'}],
   'pt-eira':[granite,['eira']],
   'pt-pombal':[white,['dovecote']],
   'pt-lagar':[granite],
   'pt-alfarroba':[blue,['flat',{color:C.white,parapet:true}]],
   'pt-cortelho':[granite],
-  'pt-salina':[timber,['boards']],
+  'pt-salina':[{wall:'#9a4a3c',side:'#843f33',trim:'#e6ded0',base:'#5f3a30'},['boards']],
   'pt-cercal':[blue],
   'pt-forno-cal':[granite,['limekiln']],
   'pt-forno-sul':[white,['oven']],
@@ -271,6 +271,19 @@
     const c=[-L*.2,0,R+.35],pt=a=>[c[0],c[1]+R*Math.cos(a),c[2]+R*Math.sin(a)*.9];for(let i=0;i<20;i++){const a=i*Math.PI/10;line(pt(a),pt(a+Math.PI/10),.06,C.iron);if(i%2===0){line(c,pt(a),.035,C.iron);cyl([pt(a)[0],pt(a)[1]],pt(a)[2]-.18,pt(a)[2]+.12,.12,.15,C.woodD,8);}}
     const q=[L*.2,0],ring=Math.min(L,W)*.32;for(let i=0;i<24;i++){const a=i*Math.PI/12,b=a+Math.PI/14;line([q[0]+ring*Math.cos(a),q[1]+ring*Math.sin(a),.04],[q[0]+ring*Math.cos(b),q[1]+ring*Math.sin(b),.04],.16,C.ochre);}
     line([q[0],q[1],0],[q[0],q[1],1.5],.12,C.woodD);line([q[0],q[1],1.3],[q[0]+ring*Math.cos(.8),q[1]+ring*Math.sin(.8),1],.07,C.woodD);line([q[0],q[1],1.4],[c[0],c[1],c[2]],.05,C.iron);},
+   stripes(){ // cabanas da Carrasqueira: faixas caiadas horizontais, interrompidas nos vãos
+    for(const e of layout.edges){if(!e.A)continue;const q=(t,z,d)=>[e.A[0]+e.du*t+e.normal[0]*d,e.A[1]+e.dv*t+e.normal[1]*d,z];
+     for(let z=.3;z+.16<=Z;z+=.45){let at=0;const holes=e.windows.filter(w=>w.bottom<z+.16&&w.top>z).sort((a,b)=>a.t-b.t);
+      for(const [a,b] of [...holes.map(w=>[w.t-.015,w.r+.015]),[1,1]]){if(a-at>.01)hexa([q(at,z,0),q(a,z,0),q(a,z,.025),q(at,z,.025),q(at,z+.16,0),q(a,z+.16,0),q(a,z+.16,.025),q(at,z+.16,.025)],C.white,'detail');at=Math.max(at,b);}}}},
+   vaultmill(){ // moinho submersível do Guadiana: corpo abobadado com talha-mar a montante
+    out.replace=true;const k=12,z=Z*.62,rise=Math.min(1.6,dep*.3),sec=i=>{const a=i*Math.PI/k;return [-dep/2+Math.cos(a)*dep/2,z+Math.sin(a)*rise];};
+    for(const d of [0,-dep])box(.002,.998,d?d:-.3,d?d+.3:0,0,z,style.wall,'wall');
+    for(let i=0;i<k;i++){const [d0,z0]=sec(i),[d1,z1]=sec(i+1);poly([P(0,d0,z0),P(1,d0,z0),P(1,d1,z1),P(0,d1,z1)],'#8d8070','roof');}
+    for(const s of [0,1])poly([P(s,0,0),...Array.from({length:k+1},(_,i)=>P(s,...sec(i))),P(s,-dep,0)],style.side,'wall');
+    const tip=-Math.min(2.6,dep*.55)/len,low=[P(0,0,0),P(tip,-dep/2,0),P(0,-dep,0)],high=[P(0,0,z),P(tip,-dep/2,z*.8),P(0,-dep,z)];
+    poly([low[0],low[1],high[1],high[0]],style.wall,'wall');poly([low[1],low[2],high[2],high[1]],style.side,'wall');poly(high,'#8d8070','roof');
+    box(.5-.45/len,.5+.45/len,-.02,.05,0,Math.min(1.7,z),C.woodD,'door');
+    for(const s of [.25,.75])box(s-.2/len,s+.2/len,-.02,.04,z*.45,z*.45+.4,'#2c2723');},
    dovecote(){ // pombal transmontano: ferradura caiada com telhado de uma água (fotos de Uva, Vimioso)
     out.replace=true;const r=Math.min(L,W)/2,z=Math.max(2.4,Z*.75),k=32,
      at=(i,rr,dz)=>{const a=i*Math.PI*2/k,u=rr*Math.cos(a),v=rr*Math.sin(a);return [u,v,z+(v+r)/(2*r)*r*.7+dz];};
