@@ -1,0 +1,293 @@
+/* Traços tipológicos de cada casa do catálogo (escadas, alpendres, palafitas,
+ * pátios, anexos, volumes redondos). Tudo é função de L, W, Z e pisos, para
+ * acompanhar os rácios escolhidos. São desenho: não entram nos cálculos. */
+(function(root){
+ 'use strict';
+ const C={stone:'#aaa395',stoneD:'#7d776b',granite:'#b9b3a6',schist:'#6b5c4c',basalt:'#45423e',white:'#f4f2ea',
+  wood:'#8a5f3f',woodD:'#6a4a33',tile:'#a9593d',thatch:'#b39660',thatchD:'#8a7044',slate:'#55595e',blue:'#4a6da5',
+  green:'#3f6b4b',red:'#a8433a',ochre:'#d9c39a',leaf:'#7f9a58',water:'#7ea6c2',iron:'#3b4247',ground:'#cfc8b6'};
+ const granite={wall:C.granite,side:'#a39d90',trim:'#d9d4c6',base:C.stoneD},
+  schist={wall:'#7a6854',side:'#675847',trim:'#c9c1b0',base:'#584b3d'},
+  basalt={wall:'#4c4844',side:'#3f3c39',trim:'#e6e3da',base:'#383532'},
+  white={wall:C.white,side:'#e4e2da',trim:'#fbfbf8',base:'#b9b7ae'},
+  blue={...white,trim:C.blue,base:C.blue},
+  timber={wall:'#8a7055',side:'#75604a',trim:'#d8cdb8',base:'#5f4d3b'},
+  ochre={wall:C.ochre,side:'#c4ae86',trim:'#f4efe2',base:'#a99a7e'};
+ const slate={roof:C.slate,texture:'slate'},thatch={roof:C.thatch,texture:'thatch'};
+ // Cada entrada: [cores, traços…]. Traço = [nome, opções].
+ const T={
+  'md-santana':[{},['santana']],
+  'md-redonda':[thatch,['round',{roof:'cone'}]],
+  'md-camacha':[{...white,...thatch}],
+  'md-elementar':[white,['pergola'],['yard',{side:'front'}]],
+  'md-doispisos':[white,['stair',{end:1}],['yard',{side:'front'}]],
+  'md-curral':[{...basalt,...thatch},['stair',{end:1}]],
+  'md-salao':[white],
+  'az-abarracada':[{...basalt,...thatch}],
+  'az-empenafachada':[white,['cistern']],
+  'az-integrada':[white,['annex',{side:'back',len:.55,dep:.6}],['cistern']],
+  'az-mariense':[white,['cistern']],
+  'az-terceira':[white],'az-linear':[white],'az-flores':[basalt],
+  'az-pico':[basalt,['stair',{end:-1}],['annex',{side:'end',len:.5,dep:.8}],['cistern']],
+  'az-corvo':[white,['stair',{end:1}]],
+  'az-moinho':[basalt,['plinth',{h:1.1}]],
+  'az-angra':[{},['balcony',{floor:1}]],
+  'az-imperio':[white,['chapel']],
+  'az-cisterna':[basalt,['flat',{color:C.basalt}]],
+  'az-atafona':[basalt],
+  'pt-minho':[granite,['stair',{end:0}],['veranda',{s0:.2,s1:.7,roof:true}],['yard',{side:'front'}]],
+  'pt-castro':[{...granite,...thatch},['stair',{end:-1,porch:true}]],
+  'pt-tmontes':[{...granite,...slate},['stair',{end:1}],['veranda',{s0:0,s1:1,roof:true}]],
+  'pt-beira':[granite,['stair',{end:-1}],['veranda',{s0:0,s1:.45,roof:true}]],
+  'pt-gandara':[white,['wings',{n:2,len:1.1}],['yard',{side:'back',deep:1.1}]],
+  'pt-murtosa':[ochre,['recess']],
+  'pt-tocha':[white,['annex',{side:'back',len:.5,dep:.8}],['yard',{side:'back'}]],
+  'pt-sico':[white,['stair',{end:-1}]],
+  'pt-lousa':[{...schist,...slate},['stair',{end:-1}]],
+  'pt-xisto-zezere':[schist,['stair',{end:-1,porch:true}]],
+  'pt-monsanto':[granite,['stair',{end:-1,porch:true}],['boulders']],
+  'pt-saloia-elementar':[blue],
+  'pt-saloia-corrida':[blue,['stair',{end:-1}],['cistern']],
+  'pt-saloia':[blue,['pergola'],['yard',{side:'front'}],['cistern']],
+  'pt-torreada':[blue,['annex',{side:'end',len:.55,dep:.7}]],
+  'pt-casal-saloio':[blue,['stair',{end:0}],['yard',{side:'front',deep:1.3}]],
+  'pt-beira-alta':[granite,['stair',{end:-1}],['veranda',{s0:.15,s1:.8,roof:true,posts:true,glazed:true}]],
+  'pt-raia-c':[granite],
+  'pt-lajes':[granite,['stair',{end:1}],['veranda',{s0:.1,s1:.65,roof:true,posts:true,color:C.granite}]],
+  'pt-estrela-xisto':[{...schist,...slate},['stair',{end:-1}]],
+  'pt-monte-gordo':[{...timber,...thatch}],
+  'pt-carrasqueira':[{...timber,...thatch}],
+  'pt-povoa':[white,['neighbours'],['yard',{side:'back'}]],
+  'pt-meia-casa':[white,['neighbours',{single:true}]],
+  'pt-tavira':[blue],
+  'pt-casa-judeus':[granite],
+  'pt-moinho-vento':[white,['windmill']],
+  'pt-moinho-rodizio':[schist,['plinth',{h:1}],['stream']],
+  'pt-moinho-guadiana':[schist,['flat',{color:'#5d5043'}],['stream',{arches:3}]],
+  'pt-alentejo':[blue,['yard',{side:'front',deep:1.5}]],
+  'pt-alg-taipa':[blue,['cistern']],
+  'pt-alg-acoteia':[blue,['pergola'],['flatwing']],
+  'pt-alg-serra':[schist],
+  'pt-ribatejo':[blue,['wings',{n:1,len:.8}],['cistern']],
+  'pt-setubal':[blue],
+  'pt-avieiro':[{...timber,wall:'#587a9b',side:'#4d6b88'},['stilts'],['veranda',{s0:0,s1:1,roof:true,posts:true,floor:0}],['ladder']],
+  'pt-avieiro-alv':[blue,['stilts'],['veranda',{s0:0,s1:.75,roof:true,posts:true,floor:0}],['ladder']],
+  'pt-palheiro':[timber,['stilts'],['veranda',{s0:0,s1:1,roof:true,posts:true,floor:0}],['ladder']],
+  'pt-costa-nova':[{wall:'#f4f1e8',side:'#e6e2d6',trim:'#a63d35',base:'#8c8a82'},['stilts',{h:.7}],['ladder']],
+  'pt-alpendrada':[white,['porch',{low:true}],['yard',{side:'back'}]],
+  'pt-povoado':[blue,['yard',{side:'back'}]],
+  'pt-alg-pescadores':[blue,['neighbours',{flat:true}],['lookout']],
+  'pt-rib-vila':[blue,['yard',{side:'back',deep:1.4}]],
+  'pt-ale-a1a':[blue],'pt-ale-c1':[blue],'pt-ale-b2':[blue],'pt-ale-d':[blue],
+  'pt-monte-patio':[blue,['wings',{n:2,len:.9}],['yard',{side:'back',deep:.9}]],
+  'pt-pinhal':[granite,['stair',{end:1}],['veranda',{s0:.15,s1:.7,roof:true}]],
+  'pt-candeeiros':[blue,['porch',{low:true}]],
+  'pt-alcobaca':[white],
+  'pt-freita':[{...schist,...slate},['stair',{end:-1}]],
+  'pt-montemuro':[{...granite,...thatch},['stair',{end:-1,porch:true}]],
+  'pt-beira-campo':[schist],
+  'pt-paul':[granite,['stair',{end:1}],['veranda',{s0:.1,s1:.75,roof:true}]],
+  'pt-alg-trave':[{...schist,...thatch}],
+  'pt-alg-central':[blue,['flatwing']],
+  'pt-alg-monchique':[granite,['stair',{end:-1}],['cistern']],
+  'pt-nora':[white,['nora']],
+  'pt-chafurdao':[granite,['round',{roof:'corbel'}]],
+  'pt-malhada':[granite,['doors',{n:6}]],
+  'pt-choca':[{...schist,...thatch},['round',{roof:'cone',low:true}]],
+  'pt-espigueiro':[granite,['espigueiro']],
+  'pt-barroso-redonda':[{...granite,...thatch},['roundannex']],
+  'pt-mondego-alpendre':[white,['stair',{end:-1}],['recess',{floor:1}]],
+  'pt-porto-arredores':[white,['stair',{end:-1,porch:true}],['annex',{side:'end',len:.4,dep:.55}]],
+  'pt-tm-alpendrada':[schist,['stair',{end:-1}],['recess',{floor:1}]],
+  'pt-sado-taipa':[blue,['buttress',{n:4}]],
+  'pt-forno-comum':[granite],'pt-cardenha':[{...granite,...slate}],
+  'pt-eira':[granite,['eira']],
+  'pt-pombal':[white,['dovecote']],
+  'pt-lagar':[granite],
+  'pt-alfarroba':[blue,['flat',{color:C.white,parapet:true}]],
+  'pt-cortelho':[granite],
+  'pt-salina':[timber,['boards']],
+  'pt-cercal':[blue],
+  'pt-forno-cal':[granite,['limekiln']],
+  'pt-forno-sul':[white,['oven']],
+  'pt-esposende':[granite,['porch',{upper:true}],['stair',{end:1}],['bigchimney']],
+  'pt-maia-b':[white,['stair',{end:-1,porch:true}],['annex',{side:'back',len:.5,dep:.7}]],
+  'pt-sousa-patio':[{...granite,...thatch},['wings',{n:1,len:1}],['yard',{side:'back'}]],
+  'pt-porto-ilha':[ochre,['neighbours',{many:3}]],
+  'pt-vila-operaria':[blue,['gallery'],['yard',{side:'front',deep:.7}]],
+  'pt-casa-corrente':[{},['neighbours'],['balcony',{floor:1}],['yard',{side:'back'}]],
+  'pt-casa-economica':[ochre,['neighbours',{single:true}],['porch',{small:true}],['yard',{side:'back'}]],
+  'md-funchal':[ochre,['tower']],
+  'pt-lavoura-varanda':[granite,['veranda',{s0:.1,s1:.8,roof:true,posts:true}],['pergola'],['yard',{side:'front'}]],
+  'pt-lavoura-patio':[timber,['wings',{n:2,len:1.1}],['yard',{side:'back'}],['eira',{aside:true}]],
+  'pt-lavoura-sequeiro':[granite,['wings',{n:1,len:.8}],['porch',{upper:true}]],
+  'pt-lavoura-escada':[granite,['porch',{upper:true,glazed:true}],['annex',{side:'end',len:.3,dep:.8,tall:true}]]
+ };
+
+ function features(layout){
+  const def=T[layout.archKey];if(!def)return null;
+  const [colors,...list]=def,L=layout.L,W=layout.W,Z=layout.Z,n=Math.max(1,layout.floors),h=Z/n,prims=[];
+  const style={...layout.style,...colors};
+  const out={style,prims,lift:0,replace:false,flat:false,noChimney:!!colors.texture&&colors.texture==='thatch'};
+  // Fachada principal: a que tem porta.
+  const front=layout.edges.find(e=>e.windows.some(w=>w.door)&&Math.abs(e.du)>=Math.abs(e.dv))||layout.edges.find(e=>e.windows.some(w=>w.door))||layout.edges[0];
+  const along=Math.abs(front.du)>=Math.abs(front.dv),len=along?L:W,dep=along?W:L,N=front.normal;
+  const T0=along?[1,0]:[0,1];
+  // s: fração ao longo da fachada; d: metros para fora dela (negativo = para dentro).
+  const P=(s,d,z)=>[T0[0]*(s-.5)*len+N[0]*(dep/2+d),T0[1]*(s-.5)*len+N[1]*(dep/2+d),z];
+  const poly=(pts,c,role='detail')=>prims.push({t:'poly',pts,c,role});
+  const hexa=(q,c,role)=>{for(const f of [[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]])poly(f.map(i=>q[i]),c,role);};
+  const box=(s0,s1,d0,d1,z0,z1,c,role)=>{if(Math.min(Math.abs((s1-s0)*len),Math.abs(d1-d0),z1-z0)<.003)return;hexa([P(s0,d0,z0),P(s1,d0,z0),P(s1,d1,z0),P(s0,d1,z0),P(s0,d0,z1),P(s1,d0,z1),P(s1,d1,z1),P(s0,d1,z1)],c,role);};
+  const line=(a,b,r,c)=>prims.push({t:'line',a,b,r,c});
+  const cyl=(p,z0,z1,r0,r1,c,seg=28,open=false)=>prims.push({t:'cyl',u:p[0],v:p[1],z0,z1,r0,r1,c,seg,open});
+  const gable=(s0,s1,d0,d1,z,rise,wall,roof)=>{ // telhado de duas águas com cumeeira ao longo de s
+   const m=(d0+d1)/2,o=.18,e=o/len;
+   poly([P(s0-e,d0-o,z),P(s1+e,d0-o,z),P(s1+e,m,z+rise),P(s0-e,m,z+rise)],roof,'roof');
+   poly([P(s0-e,d1+o,z),P(s0-e,m,z+rise),P(s1+e,m,z+rise),P(s1+e,d1+o,z)],roof,'roof');
+   for(const s of [s0,s1])poly([P(s,d0,z),P(s,m,z+rise),P(s,d1,z)],wall,'wall');
+  };
+  const house=(s0,s1,d0,d1,z1,opts={})=>{ // corpo anexo com porta e janela
+   box(s0,s1,d0,d1,0,z1,opts.wall||style.wall,'wall');
+   const face=opts.face??d1,sign=opts.face!==undefined?(opts.face===d0?-1:1):1,w=(s1-s0);
+   box(s0+w*.18,s0+w*.18+Math.min(.9,w*len*.3)/len,face,face+sign*.04,0,Math.min(2,z1*.8),C.woodD,'door');
+   box(s0+w*.62,s0+w*.62+Math.min(.7,w*len*.2)/len,face,face+sign*.04,z1*.4,z1*.72,'#5a7482','glass');
+   if(opts.flat){box(s0-.1/len,s1+.1/len,d0-.1,d1+.1,z1,z1+.12,style.trim);return;}
+   gable(s0,s1,d0,d1,z1,Math.abs(d1-d0)*.22,opts.wall||style.wall,opts.roof||style.roof);
+  };
+  const rail=(s0,s1,d,z,c=C.woodD)=>{line(P(s0,d,z+.95),P(s1,d,z+.95),.04,c);const k=Math.max(2,Math.round((s1-s0)*len/.22));for(let i=0;i<=k;i++){const s=s0+(s1-s0)*i/k;line(P(s,d,z),P(s,d,z+.95),.018,c);}};
+  const upper=n>1?h:Math.min(1.6,Z*.55),vdepth=Math.min(1.35,dep*.3);
+  const feature={
+   stair({end=-1,porch}){ // escada exterior de pedra encostada à fachada, com patamar
+    const rise=upper,steps=Math.max(5,Math.round(rise/.2)),run=Math.min(len*.5,steps*.28),sw=run/len,wd=Math.min(1.05,dep*.25);
+    const dir=end>0?-1:1,s0=end>0?.98:end<0?.02:.62,land=1.1/len,color=style.wall===C.white?C.stone:style.base;
+    for(let i=0;i<steps;i++){const a=s0+dir*sw*i/steps,b=s0+dir*sw*(i+1)/steps;box(Math.min(a,b),Math.max(a,b),0,wd,0,rise*(i+1)/steps,color);}
+    const a=s0+dir*sw,b=a+dir*land;box(Math.min(a,b),Math.max(a,b),0,wd,0,rise,color);
+    box(Math.min(a,b)+.05/len,Math.max(a,b)-.05/len,0,.05,rise,rise+Math.min(2,h*.8),C.woodD,'door');
+    if(porch){for(const s of [a,b])line(P(s,wd,rise),P(s,wd,rise+2.1),.07,C.woodD);
+     const r0=Math.min(a,b)-.2/len,r1=Math.max(a,b)+.2/len;poly([P(r0,0,rise+2.5),P(r1,0,rise+2.5),P(r1,wd+.25,rise+2.05),P(r0,wd+.25,rise+2.05)],style.roof,'roof');}
+   },
+   veranda({s0=0,s1=1,roof,posts,glazed,color,floor}){
+    const z=floor===0?out.lift:upper+out.lift,c=color||C.wood;
+    box(s0,s1,0,vdepth,z-.12,z,c);rail(s0,s1,vdepth-.04,z,color?C.stoneD:C.woodD);
+    const k=Math.max(2,Math.round((s1-s0)*len/2.2));
+    for(let i=0;i<=k;i++){const s=s0+(s1-s0)*i/k;
+     if(posts||floor===0)line(P(s,vdepth-.08,floor===0?0:0),P(s,vdepth-.08,z),.1,color||C.woodD);
+     if(roof)line(P(s,vdepth-.08,z),P(s,vdepth-.08,z+2.05),.06,C.woodD);}
+    if(glazed)box(s0,s1,vdepth-.09,vdepth-.06,z+.95,z+1.95,'#b7ccd8','glass');
+    if(roof)poly([P(s0-.15/len,0,z+2.5),P(s1+.15/len,0,z+2.5),P(s1+.15/len,vdepth+.3,z+2.05),P(s0-.15/len,vdepth+.3,z+2.05)],style.roof,'roof');
+   },
+   porch({low,upper:high,glazed,small}){
+    const z=high?upper:Math.min(2.35,Z*.8),d=Math.min(small?.9:1.7,dep*.35),s0=small?.36:.03,s1=small?.64:.97,k=small?1:Math.max(2,Math.round((s1-s0)*len/2.4));
+    for(let i=0;i<=k;i++){const s=s0+(s1-s0)*i/k;line(P(s,d,0),P(s,d,high?z+2.05:z),.09,high?C.granite:C.woodD);}
+    if(high){box(s0,s1,0,d,z-.14,z,style.base);rail(s0,s1,d,z);if(glazed)box(s0,s1,d-.05,d-.02,z+.95,z+1.95,'#b7ccd8','glass');}
+    const top=high?z+2.5:z+.35;poly([P(s0-.2/len,0,top),P(s1+.2/len,0,top),P(s1+.2/len,d+.3,top-.4),P(s0-.2/len,d+.3,top-.4)],style.roof,'roof');
+    if(low)for(const [a,b] of [[s0,.4],[.6,s1]])box(a,b,d-.12,d+.02,0,.8,style.wall);
+   },
+   pergola(){const d=Math.min(2.4,dep*.5),z=Math.min(2.4,Z*.85);for(const s of [.12,.42,.72])line(P(s,d,0),P(s,d,z),.07,C.woodD);
+    for(let i=0;i<=8;i++){const s=.1+.64*i/8;line(P(s,0,z),P(s,d+.2,z),.035,C.wood);}for(let j=1;j<5;j++)line(P(.1,d*j/4,z+.05),P(.74,d*j/4,z+.05),.05,C.leaf);},
+   yard({side='front',deep=1}){ // murete do pátio ou quintal, com portão
+    const d=Math.max(2,dep*.8*deep),t=.22,z=1.25,sg=side==='front'?1:-1,a=sg>0?0:-dep,b=a+sg*d;
+    const lo=Math.min(a,b),hi=Math.max(a,b);box(-.04,-.04+t/len,lo,hi,0,z,style.wall);box(1.04-t/len,1.04,lo,hi,0,z,style.wall);
+    const gate=1.3/len;box(-.04,.62-gate/2,b-t/2,b+t/2,0,z,style.wall);box(.62+gate/2,1.04,b-t/2,b+t/2,0,z,style.wall);
+    for(const s of [.62-gate/2,.62+gate/2])box(s-.12/len,s+.12/len,b-.16,b+.16,0,z+.4,style.trim);
+    box(-.04,1.04,lo,hi,-.05,0,C.ground);
+   },
+   annex({side,len:fl=.5,dep:fd=.7,tall}){
+    const z=tall?Z+1:Math.min(Z,2.7);
+    if(side==='back'){const d=dep*fd;house(.02,.02+fl,-dep-d,-dep,z,{face:-dep-d});}
+    else{const w=Math.min(len*fl,6)/len,d=dep*fd;house(1,1+w,-d,0,z);}
+   },
+   wings({n:count=1,len:fl=1}){const w=Math.min(4,Math.max(2.2,len*.28))/len,d=dep*fl+1,z=Math.min(Z,2.7);
+    const wing=(s0,s1,face)=>{box(s0,s1,-dep-d,-dep,0,z,style.wall,'wall');const o=face>0?.04:-.04,x=face>0?s1:s0,m=(s0+s1)/2;
+     for(let i=0;i<3;i++){const c=-dep-d*(i+.5)/3;box(x,x+o/len,c-.4,c+.4,0,i===1?2:1.9,i===1?C.green:C.woodD,'door');}
+     const ov=.15,a=s0-ov/len,b=s1+ov/len,top=z+(s1-s0)*len*.22;
+     poly([P(a,-dep-d-ov,z),P(m,-dep-d-ov,top),P(m,-dep,top),P(a,-dep,z)],style.roof,'roof');poly([P(b,-dep-d-ov,z),P(b,-dep,z),P(m,-dep,top),P(m,-dep-d-ov,top)],style.roof,'roof');
+     poly([P(s0,-dep-d,z),P(s1,-dep-d,z),P(m,-dep-d,top)],style.wall,'wall');};
+    wing(0,w,1);if(count>1)wing(1-w,1,-1);},
+   flatwing(){const w=Math.min(len*.45,5)/len,z=Math.min(Z,3);house(1,1+w,-dep,0,z,{flat:true});for(const [a,b,c,d] of [[1,1+w,-.12,0],[1,1+w,-dep,-dep+.12],[1+w-.12/len,1+w,-dep,0]])box(a,b,c,d,z+.12,z+.6,style.wall);},
+   cistern(){const r=Math.min(.85,dep*.2),p=P(1+(r+.35)/len,-dep*.25,0);cyl(p,0,.9,r,r,C.white);dome(p,.9,r,r*.75,C.white);},
+   plinth({h:ph=1}){out.lift=ph;box(-.001,1.001,-dep,0,0,ph,style.base);const steps=5;for(let i=0;i<steps;i++)box(.62,.62+1/len,(steps-i-1)*.28,(steps-i)*.28,0,ph*(i+1)/steps,C.stone);},
+   stilts({h:sh=1.2}={}){out.lift=sh;const k=Math.max(2,Math.round(len/2));for(let i=0;i<=k;i++)for(const d of [-.15,-dep/2,-dep+.15])line(P(.02+.96*i/k,d,0),P(.02+.96*i/k,d,sh),.11,C.woodD);box(0,1,-dep,0,sh-.14,sh,C.wood);},
+   ladder(){const sh=out.lift,d=out.prims.some(p=>p.c===C.wood)&&list.some(f=>f[0]==='veranda')?vdepth:0,steps=Math.max(3,Math.round(sh/.2));for(let i=0;i<steps;i++)box(.46,.46+.95/len,d+(steps-i-1)*.25,d+(steps-i)*.25,sh*(i+1)/steps-.05,sh*(i+1)/steps,C.wood);},
+   recess({floor=0}){const z=floor?upper:0,d=.05;box(.3,.68,0,d,z,z+Math.min(2.3,h*.85),'#4a3c30','detail');for(const s of [.3,.49,.68])line(P(s,.18,z),P(s,.18,z+Math.min(2.3,h*.85)),.09,style.trim);if(floor)rail(.3,.68,.2,z);},
+   balcony({floor=1}){if(n<=floor)return;const z=floor*h+.1;box(.08,.92,0,.45,z-.1,z,style.trim);rail(.08,.92,.42,z,C.iron);},
+   boulders(){for(const [s,d,r] of [[-.08,-dep*.3,1.3],[1.1,-dep*.8,1.7],[.9,-dep-1,1]]){const p=P(s,d,0);cyl(p,0,r*.6,r,r*.85,C.stone,9);dome(p,r*.6,r*.85,r*.5,C.stone,9);}},
+   neighbours({single,flat,many=1}={}){ // casas da banda: volumes claros encostados às empenas
+    const sides=single?[1]:[-1,1];for(const sg of sides)for(let i=0;i<many;i++){const a=sg<0?-(i+1):1+i,b=a+1;box(a+.004,b-.004,-dep,0,0,Z,'#d9d8d2','wall');
+     if(flat)box(a,b,-dep,0,Z,Z+.15,'#c9c8c2');else gable(a+.004,b-.004,-dep,0,Z,dep*.18,'#d9d8d2','#c4bdb4');
+     box(a+.3,a+.3+.8/len,0,.03,0,Math.min(2,h*.85),'#8f8a80','door');}},
+   lookout(){const z=Z,w=Math.min(1.8,len*.4)/len;box(.55,.55+w,-dep*.6,-dep*.6+1.8,z,z+1.9,style.wall,'wall');box(.55-.08/len,.55+w+.08/len,-dep*.6-.08,-dep*.6+1.88,z+1.9,z+2.02,style.trim);box(.55+w*.3,.55+w*.65,-dep*.6+1.8,-dep*.6+1.84,z,z+1.5,C.blue,'door');},
+   flat({color,parapet}){out.flat=true;box(-.1/len,1+.1/len,-dep-.1,.1,Z,Z+.14,color);if(parapet)for(const [a,b,c,d] of [[0,1,-.14,0],[0,1,-dep,-dep+.14],[0,.14/len,-dep,0],[1-.14/len,1,-dep,0]])box(a,b,c,d,Z+.14,Z+.6,style.wall);},
+   buttress({n:count=4}){for(let i=0;i<count;i++){const s=.04+.92*i/(count-1),w=.22/len,z=Z*.78;hexa([P(s-w,0,0),P(s+w,0,0),P(s+w,.75,0),P(s-w,.75,0),P(s-w,0,z),P(s+w,0,z),P(s+w,.12,z),P(s-w,.12,z)],C.white);}},
+   doors({n:count}){for(let i=0;i<count;i++){const s=(i+.5)/count;box(s-.4/len,s+.4/len,0,.03,0,Math.min(1.5,Z*.75),C.woodD,'door');}},
+   boards(){const k=Math.round(len/.45);for(let i=0;i<=k;i++){const s=i/k;for(const d of [0,-dep])line(P(s,d,0),P(s,d,Z),.035,C.woodD);}},
+   bigchimney(){const s=.92,w=.75/len,top=Z+dep*.35+1;box(s-w,s,0,.55,0,Z*.7,style.base);box(s-w*.8,s-w*.2,0,.45,Z*.7,top,style.base);box(s-w,s,-.1,.55,top,top+.15,style.trim);},
+   chapel(){ // império: frontão ornamentado, três vãos altos com cor viva e escadaria
+    const z=Z,top=z+len*.4;poly([P(0,.06,z),P(.16,.06,z+len*.1),P(.32,.06,z+len*.24),P(.5,.06,top),P(.68,.06,z+len*.24),P(.84,.06,z+len*.1),P(1,.06,z)],style.wall,'wall');
+    const edge=[[0,z],[.16,z+len*.1],[.32,z+len*.24],[.5,top],[.68,z+len*.24],[.84,z+len*.1],[1,z]];for(let i=0;i<edge.length-1;i++)line(P(edge[i][0],.1,edge[i][1]),P(edge[i+1][0],.1,edge[i+1][1]),.09,C.blue);
+    box(0,1,0,.14,z-.12,z+.08,C.red);for(const s of [0,.985])box(s,s+.015,0,.12,0,z,C.blue);
+    for(const s of [.2,.5,.8]){const w=.45/len,t=Math.min(z*.82,2.5);box(s-w,s+w,.04,.09,.5,t,'#f4f1e8','glass');line(P(s-w,.12,.5),P(s-w,.12,t),.05,C.green);line(P(s+w,.12,.5),P(s+w,.12,t),.05,C.green);line(P(s-w,.12,t),P(s,.12,t+.45),.05,C.green);line(P(s,.12,t+.45),P(s+w,.12,t),.05,C.green);}
+    cyl(P(.5,.08,0),z+len*.14,z+len*.14+.06,.3,.3,C.ochre,16);for(const [s,y] of [[0,z],[.32,z+len*.24],[.68,z+len*.24],[1,z]])cyl(P(s,.06,0),y,y+.45,.11,.02,C.ochre,10);
+    line(P(.5,.1,top),P(.5,.1,top+.8),.05,C.iron);line(P(.5-.28/len,.1,top+.55),P(.5+.28/len,.1,top+.55),.05,C.iron);
+    for(let i=0;i<3;i++)box(.28,.72,.1+(2-i)*.3,.1+(3-i)*.3,0,.16*(i+1),C.stone);},
+   tower(){const s0=1-Math.min(3.4,len*.34)/len,d=Math.min(3.4,dep*.4),z=Z+2.6;box(s0,1.02,-d,.08,0,z,style.wall,'wall');
+    for(const [a,b,c,e] of [[s0+.25*(1-s0),1.02-.25*(1-s0),.08,.11],[1.02,1.02+.03/len,-d*.75,-d*.25]])box(a,b,c,e,z-1.4,z-.4,'#5a7482','glass');
+    const o=.2,apex=P((s0+1.02)/2,(-d+.08)/2,z+d*.35),q=[P(s0-o/len,-d-o,z),P(1.02+o/len,-d-o,z),P(1.02+o/len,.08+o,z),P(s0-o/len,.08+o,z)];
+    for(let i=0;i<4;i++)poly([q[i],q[(i+1)%4],apex],style.roof,'roof');},
+   gallery(){if(n<2)return;const z=h,d=1;box(0,1,0,d,z-.14,z,style.base);rail(0,1,d,z,C.iron);
+    const k=Math.max(2,Math.round(len/7));for(let i=0;i<k;i++){const s=(i+.2)/k,steps=12,run=3/len;for(let j=0;j<steps;j++)box(s+run*j/steps,s+run*(j+1)/steps,d,d+.9,z*(j+1)/steps-.06,z*(j+1)/steps,C.iron);line(P(s,d+.9,.95),P(s+run,d+.9,z+.95),.035,C.iron);}
+    const m=Math.max(3,Math.round(len/3));for(let i=0;i<=m;i++)line(P(i/m,d-.05,0),P(i/m,d-.05,z),.045,C.iron);},
+   stream({arches}={}){box(-.25,1.25,.5,2.6,-.04,.04,C.water);const k=arches||1;for(let i=0;i<k;i++){const s=(i+.5)/k;box(s-.45/len,s+.45/len,0,.06,0,.9,'#1f1d1b');if(arches)box(s-.5/len,s+.5/len,0,1.6,0,.3,style.base);}},
+   // Volumes que substituem o corpo de paredes e telhado.
+   round({roof,low}){out.replace=true;const r=Math.sqrt(L*W/Math.PI),z=low?Math.min(1.7,Z*.7):Z*.72,p=[0,0];
+    cyl(p,0,z,r,r,style.wall,roof==='cone'?18:30);box(.5-.45/len,.5+.45/len,-dep/2+r-.12,-dep/2+r+.05,0,Math.min(1.8,z*.95),C.woodD);
+    if(roof==='cone'){cyl(p,z-.1,z+.12,r+.42,r+.36,C.thatchD);cyl(p,z+.1,z+r*1.05,r+.36,.04,style.roof,18);}
+    else cyl(p,z,z+.14,r*1.08,r*1.08,C.stoneD,30);for(let i=0;i<6;i++){const a=1-i/6.4,b=1-(i+1)/6.4;cyl(p,z+.14+i*r*.09,z+.14+(i+1)*r*.09,r*a,r*b,i%2?'#8b8064':'#776d55',24);}},
+   roundannex(){const r=Math.min(dep*.42,len*.22),p=P(1+(r+.3)/len,-dep*.45,0),z=Math.min(Z,2.3);cyl(p,0,z,r,r,style.wall,18);cyl(p,z,z+r*.85,r+.3,.04,style.roof,18);},
+   santana(){out.replace=true;const top=Math.max(Z*1.7,len*.75),o=.25,m=.5,e=.04;
+    for(const [a,b] of [[0-e,m],[1+e,m]]){poly([P(a,o,.15),P(a,-dep-o,.15),P(b,-dep-o,top),P(b,o,top)],C.thatch,'roof');
+     const k=14;for(let i=1;i<k;i++){const t=i/k,s=a+(b-a)*t,z=.15+(top-.15)*t;line(P(s,o,z+.02),P(s,-dep-o,z+.02),.025,C.thatchD);}
+     line(P(a,o,.15),P(b,o,top),.11,C.thatchD);}
+    for(const d of [0,-dep]){poly([P(.03,d,0),P(.97,d,0),P(.5,d,top-.25)],C.white,'wall');}
+    box(.5-.45/len,.5+.45/len,0,.05,0,1.9,C.red,'door');for(const s of [.24,.68])box(s,s+.6/len,0,.04,.7,1.35,C.red,'glass');
+    box(.36,.64,0,.04,2.3,Math.min(top*.62,3),C.blue,'glass');},
+   windmill(){out.replace=true;const r=Math.min(L,W)/2,z=Math.max(Z,r*1.7),p=[0,0];
+    cyl(p,0,.55,r*1.04,r*1.03,C.blue);cyl(p,.55,z,r*1.03,r*.93,C.white);cyl(p,z,z+.18,r*1.08,r*1.08,C.woodD);cyl(p,z+.18,z+r*.95,r*1.02,.05,'#5b4636');
+    box(.5-.45/len,.5+.45/len,-dep/2+r*.9,-dep/2+r*1.06,0,2,C.blue,'door');
+    const d=-dep/2+r*1.12,c=z-.15,hub=P(.5,d+.35,c);line(P(.5,d-.4,c),hub,.12,C.woodD);
+    const R=Math.min(c-.3,r*1.6);for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2,x=Math.cos(a)*R,y=Math.sin(a)*R,tip=P(.5+x/len,d+.35,c+y);line(hub,tip,.055,C.woodD);
+     poly([P(.5+x*.25/len,d+.36,c+y*.25),tip,P(.5+(x*.55-y*.34)/len,d+.36,c+y*.55+x*.34)],C.white);}},
+   espigueiro(){out.replace=true;const sh=Math.max(.9,Z*.45),top=sh+Z*.75;const k=Math.max(2,Math.round(len/1.3));
+    for(let i=0;i<=k;i++){const s=.04+.92*i/k;for(const d of [-.1,-dep+.1]){box(s-.11/len,s+.11/len,d-.11,d+.11,0,sh-.12,style.wall);box(s-.26/len,s+.26/len,d-.26,d+.26,sh-.12,sh,style.trim);}}
+    box(0,1,-dep,0,sh,sh+.16,style.wall);box(0,1,-dep,0,top,top+.14,style.wall);
+    const m=Math.max(6,Math.round(len/.2));for(let i=0;i<m;i++){const s=(i+.15)/m;for(const d of [-.06,-dep])box(s,s+.6/m,d,d+.06,sh+.16,top,C.wood,'wall');}
+    for(const s of [0,1-.1/len])box(s,s+.1/len,-dep,0,sh+.16,top,style.wall,'wall');
+    gable(0,1,-dep-.1,.1,top+.14,dep*.45,style.wall,C.tile);for(const s of [0,1]){line(P(s,-dep/2,top+dep*.5),P(s,-dep/2,top+dep*.5+.55),.05,C.stone);line(P(s-.2/len,-dep/2,top+dep*.5+.38),P(s+.2/len,-dep/2,top+dep*.5+.38),.05,C.stone);}},
+   eira({aside}={}){const r=aside?Math.min(3.5,len*.25):Math.sqrt(L*W/Math.PI),p=aside?P(-(r+.6)/len,1,0):[0,0];if(!aside)out.replace=true;
+    cyl(p,0,.14,r,r,'#c9c3b2',36);for(let i=0;i<32;i++){const a=i*Math.PI/16,b=a+Math.PI/19;if(i===8)continue;line([p[0]+r*Math.cos(a),p[1]+r*Math.sin(a),.26],[p[0]+r*Math.cos(b),p[1]+r*Math.sin(b),.26],.14,C.stoneD);}
+    cyl([p[0]+r*.3,p[1]-r*.2],.14,1.1,.45,.02,'#cfa94d',12);cyl([p[0]-r*.25,p[1]+r*.1],.14,.8,.35,.02,'#cfa94d',12);},
+   nora(){out.replace=true;const r=Math.min(L,W)*.22,R=Math.min(Z*.7,2.2);
+    cyl([-L*.2,0],0,.7,r,r,C.white);cyl([-L*.2,0],.6,.72,r*.8,r*.8,'#26343b');box(.08,.38,-dep*.9,-dep*.55,0,.75,style.wall);box(.1,.36,-dep*.88,-dep*.57,.72,.76,C.water);
+    const c=[-L*.2,0,R+.35],pt=a=>[c[0],c[1]+R*Math.cos(a),c[2]+R*Math.sin(a)*.9];for(let i=0;i<20;i++){const a=i*Math.PI/10;line(pt(a),pt(a+Math.PI/10),.06,C.iron);if(i%2===0){line(c,pt(a),.035,C.iron);cyl([pt(a)[0],pt(a)[1]],pt(a)[2]-.18,pt(a)[2]+.12,.12,.15,C.woodD,8);}}
+    const q=[L*.2,0],ring=Math.min(L,W)*.32;for(let i=0;i<24;i++){const a=i*Math.PI/12,b=a+Math.PI/14;line([q[0]+ring*Math.cos(a),q[1]+ring*Math.sin(a),.04],[q[0]+ring*Math.cos(b),q[1]+ring*Math.sin(b),.04],.16,C.ochre);}
+    line([q[0],q[1],0],[q[0],q[1],1.5],.12,C.woodD);line([q[0],q[1],1.3],[q[0]+ring*Math.cos(.8),q[1]+ring*Math.sin(.8),1],.07,C.woodD);line([q[0],q[1],1.4],[c[0],c[1],c[2]],.05,C.iron);},
+   dovecote(){ // pombal transmontano: ferradura caiada com telhado de uma água (fotos de Uva, Vimioso)
+    out.replace=true;const r=Math.min(L,W)/2,z=Math.max(2.4,Z*.75),k=32,
+     at=(i,rr,dz)=>{const a=i*Math.PI*2/k,u=rr*Math.cos(a),v=rr*Math.sin(a);return [u,v,z+(v+r)/(2*r)*r*.7+dz];};
+    for(let i=0;i<k;i++){const a=at(i,r,0),b=at(i+1,r,0),c=at(i,r,.45),d=at(i+1,r,.45),floor=p=>[p[0],p[1],0];
+     poly([floor(a),floor(b),b,a],style.wall,'wall');poly([a,b,d,c],style.wall,'wall');
+     poly([at(i,r*.94,.02),at(i+1,r*.94,.02),[0,0,z+r*.35+.02]],C.tile,'roof');}
+    box(.5-.4/len,.5+.4/len,-dep/2+r-.08,-dep/2+r+.04,0,1.5,C.woodD,'door');
+    for(const s of [.36,.5,.64])box(s-.09/len,s+.09/len,-dep/2+r-.06,-dep/2+r+.03,z*.78,z*.78+.2,'#2c2723');},
+   limekiln(){out.replace=true;const r=Math.min(L,W)*.45,z=Math.max(2.6,Z);cyl([0,0],0,z,r*1.08,r,style.wall,26,true);cyl([0,0],z-.05,z+.2,r*1.06,r*1.06,style.base,26,true);cyl([0,0],z-.5,z-.45,r*.95,r*.95,'#2e2925',26);
+    box(.5-.5/len,.5+.5/len,-dep/2+r*.98,-dep/2+r*1.12,0,1.2,'#1f1c19');box(.5-(r*.7)/len,.5+(r*.7)/len,-dep/2-r*1.9,-dep/2-r*.85,0,z*.75,C.ochre);},
+   oven(){out.replace=true;const r=Math.min(L,W)*.42;cyl([0,0],0,.9,r*1.02,r*1.02,style.side);dome([0,0],.9,r,r*.95,style.wall);box(.5-.4/len,.5+.4/len,-dep/2+r*.9,-dep/2+r*1.12,.9,1.5,'#26211d');box(.5-.55/len,.5+.55/len,-dep/2+r,-dep/2+r*1.28,.8,.9,style.base);cyl([0,-r*.45],r*1.5,r*1.5+.55,.14,.12,style.wall,10);}
+  };
+  function dome(p,z,r,hh,c,seg=24){const k=6;for(let i=0;i<k;i++){const a=i*Math.PI/2/k,b=(i+1)*Math.PI/2/k;cyl(p,z+hh*Math.sin(a),z+hh*Math.sin(b),r*Math.cos(a),r*Math.max(.02,Math.cos(b)),c,seg);}}
+  // plinth e stilts primeiro: definem a cota a que assenta o corpo.
+  for(const [name,opt] of list.slice().sort((a,b)=>(b[0]==='stilts'||b[0]==='plinth')-(a[0]==='stilts'||a[0]==='plinth')))feature[name](opt||{});
+  return out;
+ }
+ const api={features,keys:Object.keys(T)};
+ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TypologyFeatures=api;
+})(typeof window==='undefined'?globalThis:window);

@@ -4,7 +4,7 @@ import { mergeGeometries } from './vendor/three/BufferGeometryUtils.js';
 const cache=new Map();
 const world=([u,v,z])=>new THREE.Vector3(-v,z,u);
 function build(layout){
- const {style,Z,floors,edges,rects,roof}=layout,groups=new Map(),materials=new Map(),h=Z/floors;
+ const extra=globalThis.TypologyFeatures?.features(layout),{Z,floors,edges:allEdges,rects:allRects,roof:allRoof}=layout,style=extra?.style||layout.style,edges=extra?.replace?[]:allEdges,rects=extra?.replace?[]:allRects,roof=extra?.replace||extra?.flat?[]:allRoof,groups=new Map(),materials=new Map(),h=Z/floors;
  // The same finish can occur on a primary surface and on its trim. Keep the
  // physical role independent of its colour so the analysis can preserve details.
  function mat(color,metal=0,role='detail'){
@@ -32,7 +32,7 @@ function build(layout){
  function line(a,b,r,color,metal=0,role='detail'){const p=world(a),q=world(b),d=q.clone().sub(p);if(d.length()<.012)return;const g=new THREE.CylinderGeometry(r,r,d.length(),5,1);g.applyMatrix4(new THREE.Matrix4().compose(p.clone().add(q).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()),new THREE.Vector3(1,1,1)));add(g,mat(color,metal,role));}
  const thickness=Math.min(.26,Math.min(layout.L,layout.W)*.08),metal='#35434a',doorColor=style.detail==='plain'?'#426889':'#6d5f4f';
  for(const q of rects)for(let m=0;m<floors;m++){const margin=Math.min(.06,(q.u1-q.u0)/12,(q.v1-q.v0)/12);box(q.u0+margin,q.u1-margin,q.v0+margin,q.v1-margin,m*h-.05,m*h+.045,m===0?style.base:'#b6b9b2');}
- if(layout.lightwell){const c=layout.lightwell;box(c.u0,c.u1,c.v0,c.v1,-.08,.005,'#a59f8b','detail');}
+ if(layout.lightwell&&!extra?.replace){const c=layout.lightwell;box(c.u0,c.u1,c.v0,c.v1,-.08,.005,'#a59f8b','detail');}
  for(const e of edges){
   const p=(t,z,d=0)=>[e.A[0]+e.du*t+e.normal[0]*d,e.A[1]+e.dv*t+e.normal[1]*d,z],L=e.length;
   function panel(t,r,z0,z1,d0,d1,color,metal=0,role='detail'){if(Math.min((r-t)*L,z1-z0,d1-d0)<.0005)return;solid([p(t,z0,d0),p(r,z0,d0),p(r,z0,d1),p(t,z0,d1),p(t,z1,d0),p(r,z1,d0),p(r,z1,d1),p(t,z1,d1)],color,metal,role);}
@@ -110,7 +110,7 @@ function build(layout){
 
   }
  }
- for(const d of layout.dormers){
+ for(const d of extra?.replace?[]:layout.dormers){
   const p=(s,t,z)=>d.ux?[d.u+d.sign*t,d.v+s,z]:[d.u+s,d.v+d.sign*t,z],z=d.z,top=z+d.ht,gw=d.glassHalf,lo=d.glassBottom,hi=d.glassTop,dormWall=d.gaioleiro?style.mansardColor:style.wall,dormSide=d.gaioleiro?style.mansardColor:style.side;
   polygon([p(-d.w,0,z),p(-gw,0,z),p(-gw,0,top),p(-d.w,0,top)],dormWall,0,'wall');polygon([p(gw,0,z),p(d.w,0,z),p(d.w,0,top),p(gw,0,top)],dormWall,0,'wall');
   polygon([p(-gw,0,z),p(gw,0,z),p(gw,0,lo),p(-gw,0,lo)],dormWall,0,'wall');polygon([p(-gw,0,hi),p(gw,0,hi),p(gw,0,top),p(-gw,0,top)],dormWall,0,'wall');
@@ -150,7 +150,7 @@ function build(layout){
    line(point(i,eave),point(j,eave),.035,'#596359',.45,'roof-detail');
   }
  }
- for(const c of layout.chimneys||[]){
+ for(const c of extra&&(extra.replace||extra.flat||extra.noChimney)?[]:layout.chimneys||[]){
   const {u,v,width:w,depth:d,z0,z1,type}=c,finish=type==='porto'?'#ded2ba':type==='brick'?'#ad765a':type==='algarvia'||type==='large'?'#eee8d8':style.wall;
   if(type==='algarvia'){
    const radius=Math.min(w,d)*.45,stem=z1-.36;
@@ -161,6 +161,15 @@ function build(layout){
    box(u-w/2,u+w/2,v-d/2,v+d/2,z0,z1,finish);
    box(u-w/2-.07,u+w/2+.07,v-d/2-.07,v+d/2+.07,z1,z1+.1,type==='brick'||type==='porto'?'#995139':style.trim);
    box(u-w*.31,u+w*.31,v-d*.31,v+d*.31,z1+.101,z1+.116,'#34302b');
+  }
+ }
+ if(extra){
+  // O corpo sobe para assentar em palafitas ou embasamento; os traços já vêm cotados.
+  if(extra.lift)for(const items of groups.values())for(const g of items)g.translate(0,extra.lift,0);
+  for(const p of extra.prims){
+   if(p.t==='poly')polygon(p.pts,p.c,0,p.role);
+   else if(p.t==='line')line(p.a,p.b,p.r,p.c);
+   else{const g=new THREE.CylinderGeometry(p.r1,p.r0,p.z1-p.z0,p.seg,1,p.open);g.translate(-p.v,(p.z0+p.z1)/2,p.u);add(g,mat(p.c));}
   }
  }
  const group=new THREE.Group();group.name='Modular '+layout.key;
