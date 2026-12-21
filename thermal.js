@@ -360,6 +360,8 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else if (typeof document !== 'undefined') scope.FormaThermal296 = api;
   else {
+    scope.FormaThermal296=api;
+    if(scope.FormaBlockThermal)return;
     let prepared = null;
     scope.onmessage = event => {
       try {

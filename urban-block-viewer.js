@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
-import { modularModel } from './gaveto-modular-renderer.js?v=2.16.7';
-import { typologyModel } from './typology-renderer.js?v=2.16.7';
-import { pombalinoPaving } from './pombalino-paving.js?v=2.16.7';
+import { modularModel } from './gaveto-modular-renderer.js?v=2.16.8';
+import { typologyModel } from './typology-renderer.js?v=2.16.8';
+import { pombalinoPaving } from './pombalino-paving.js?v=2.16.8';
 
 const states=window.urbanBlockUI||(window.urbanBlockUI=new Map());
 const modelCache=new Map();let exactPromise,renderer,frame=0,request=0;
@@ -15,8 +15,8 @@ function reference(d,values){const initial=UrbanBlocks.initial(d);return Object.
 async function blenderBlock(){
  if(!exactPromise)exactPromise=(async()=>{
   const asset=new URL('./modelos/pombalino-quarteirao.glb',import.meta.url);let bytes;
-  if(typeof DecompressionStream!=='undefined')try{const r=await fetch(asset.href+'.gz?v=2.16.7');if(!r.ok)throw Error('compressed model');bytes=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}catch{}
-  if(!bytes){const r=await fetch(asset.href+'?v=2.16.7');if(!r.ok)throw Error('modelo Blender indisponível');bytes=await r.arrayBuffer();}
+  if(typeof DecompressionStream!=='undefined')try{const r=await fetch(asset.href+'.gz?v=2.16.8');if(!r.ok)throw Error('compressed model');bytes=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}catch{}
+  if(!bytes){const r=await fetch(asset.href+'?v=2.16.8');if(!r.ok)throw Error('modelo Blender indisponível');bytes=await r.arrayBuffer();}
   const {scene}=await new GLTFLoader().parseAsync(bytes,new URL('.',asset).href);
   return scene;
  })().catch(error=>{exactPromise=null;throw error;});
@@ -154,3 +154,5 @@ function bind(panel){
 window.urbanBlockSync=()=>document.querySelectorAll('details[data-urban-block]').forEach(bind);
 window.addEventListener('resize',()=>{const panel=document.querySelector('details[data-urban-block][open]');if(panel)schedule(panel);});
 window.urbanBlockSync();
+// Analysis tabs share the editable block state and the same scene geometry.
+export {state as blockState,sceneFor as blockSceneFor};

@@ -32,10 +32,11 @@ function build(layout){
  function line(a,b,r,color,metal=0,role='detail'){const p=world(a),q=world(b),d=q.clone().sub(p);if(d.length()<.012)return;const g=new THREE.CylinderGeometry(r,r,d.length(),5,1);g.applyMatrix4(new THREE.Matrix4().compose(p.clone().add(q).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()),new THREE.Vector3(1,1,1)));add(g,mat(color,metal,role));}
  const thickness=Math.min(.26,Math.min(layout.L,layout.W)*.08),metal='#35434a',doorColor=style.detail==='plain'?'#426889':'#6d5f4f';
  for(const q of rects)for(let m=0;m<floors;m++){const margin=Math.min(.06,(q.u1-q.u0)/12,(q.v1-q.v0)/12);box(q.u0+margin,q.u1-margin,q.v0+margin,q.v1-margin,m*h-.05,m*h+.045,m===0?style.base:'#b6b9b2');}
+ if(layout.lightwell){const c=layout.lightwell;box(c.u0,c.u1,c.v0,c.v1,-.08,.005,'#a59f8b','detail');}
  for(const e of edges){
   const p=(t,z,d=0)=>[e.A[0]+e.du*t+e.normal[0]*d,e.A[1]+e.dv*t+e.normal[1]*d,z],L=e.length;
   function panel(t,r,z0,z1,d0,d1,color,metal=0,role='detail'){if(Math.min((r-t)*L,z1-z0,d1-d0)<.0005)return;solid([p(t,z0,d0),p(r,z0,d0),p(r,z0,d1),p(t,z0,d1),p(t,z1,d0),p(r,z1,d0),p(r,z1,d1),p(t,z1,d1)],color,metal,role);}
-  const porto=style.detail==='porto',wall=porto?(e.party?style.party:e.street?style.wall:style.side):e.party?style.wall:e.k%2?style.side:style.wall,trim=style.trim,urban=style.detail==='urban'||style.detail==='gaioleiro'||porto,gaio=style.detail==='gaioleiro';
+  const porto=style.detail==='porto',wall=e.court?style.side:porto?(e.party?style.party:e.street?style.wall:style.side):e.party?style.wall:e.k%2?style.side:style.wall,trim=style.trim,urban=!e.court&&(style.detail==='urban'||style.detail==='gaioleiro'||porto),gaio=!e.court&&style.detail==='gaioleiro';
   if(e.party){
    panel(0,1,0,Z,-thickness,0,wall,0,'party');
    for(let i=0;i<e.profile.length-1;i++){const [t,z]=e.profile[i],[r,z1]=e.profile[i+1];if(Math.max(z,z1)>Z+.001)polygon([p(t,Z),p(r,Z),p(r,z1),p(t,z)],wall,0,'party');}
@@ -76,7 +77,7 @@ function build(layout){
     if(wh>1.3)panel(w.t,w.r,w.bottom+wh*.62-.015,w.bottom+wh*.62+.015,.028,.065,style.frame||trim);
     if(porto&&wh>1.3){panel(w.t,w.r,w.bottom+wh*.32-.012,w.bottom+wh*.32+.012,.028,.065,frameColor);}
     const border=Math.min(.14/L,(w.r-w.t)*.18),borderZ=Math.min(.14,wh*.15);
-    if(style.detail!=='plain'){panel(Math.max(0,w.t-border),w.t,w.bottom-borderZ,w.top+borderZ,0,.075,trim);panel(w.r,Math.min(1,w.r+border),w.bottom-borderZ,w.top+borderZ,0,.075,trim);panel(w.t,w.r,w.top,w.top+borderZ,0,.075,trim);if(gaio){panel(Math.max(0,w.t-border*1.35),Math.min(1,w.r+border*1.35),w.top+borderZ,w.top+borderZ+.065,0,.105,trim);}}
+    if(style.detail!=='plain'&&!e.court){panel(Math.max(0,w.t-border),w.t,w.bottom-borderZ,w.top+borderZ,0,.075,trim);panel(w.r,Math.min(1,w.r+border),w.bottom-borderZ,w.top+borderZ,0,.075,trim);panel(w.t,w.r,w.top,w.top+borderZ,0,.075,trim);if(gaio){panel(Math.max(0,w.t-border*1.35),Math.min(1,w.r+border*1.35),w.top+borderZ,w.top+borderZ+.065,0,.105,trim);}}
     panel(Math.max(0,w.t-border),Math.min(1,w.r+border),w.bottom-.05,w.bottom,0,.12,trim);
     if(w.balcony&&m>0){const l=Math.max(0,w.t-.3/L),r=Math.min(1,w.r+.3/L),depth=.43,z=w.bottom;
      panel(l,r,z-.11,z,0,depth,trim);line(p(l,z+.90,depth),p(r,z+.90,depth),.025,metal,.65);

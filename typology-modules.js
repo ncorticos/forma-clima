@@ -142,6 +142,20 @@
   const radius=Math.min(.76,L*.16,W*.16),z=roofHeight(planes,0,0,H),base=z-Math.min(.50,radius*.7);
   return {u:0,v:0,radius,base,eave:z+Math.min(.50,radius*.65),top:z+Math.min(1.03,radius*1.35)};
  }
+ // Central light well: 3 x 3 m is a reference for the 9 m² kitchen court
+ // prescribed in the 1903 RSEU. Small experimental plans retain an open void.
+ function gaioleiroCourt(L,W){
+  const width=Math.min(3,L*.48),depth=Math.min(3,W*.48);
+  return {u0:-width/2,v0:-depth/2,u1:width/2,v1:depth/2,width,depth,area:width*depth};
+ }
+ function courtRects(L,W,c){return [{u0:-L/2,v0:-W/2,u1:L/2,v1:c.v0},{u0:-L/2,v0:c.v1,u1:L/2,v1:W/2},{u0:-L/2,v0:c.v0,u1:c.u0,v1:c.v1},{u0:c.u1,v0:c.v0,u1:L/2,v1:c.v1}];}
+ function clipRoof(points,rect){
+  let out=points;
+  for(const [axis,bound,sign] of [[0,rect.u0,1],[0,rect.u1,-1],[1,rect.v0,1],[1,rect.v1,-1]]){
+   const result=[];for(let i=0;i<out.length;i++){const a=out[i],b=out[(i+1)%out.length],da=sign*(a[axis]-bound),db=sign*(b[axis]-bound);if(da>=-1e-8)result.push(a);if((da>0&&db<0)||(da<0&&db>0)){const t=da/(da-db);result.push(a.map((x,j)=>x+(b[j]-x)*t));}}out=result;
+  }
+  return out.length>=3&&Math.abs(out.reduce((sum,p,i)=>{const q=out[(i+1)%out.length];return sum+p[0]*q[1]-p[1]*q[0];},0))>1e-7?out:[];
+ }
  function roofHeight(planes,u,v,H){
   let height=H;
   for(const {points:p} of planes)for(let i=1;i<p.length-1;i++){
@@ -169,6 +183,6 @@
   }
   return out;
  }
- const api={generic,vernacular,vernacularCount,bayCount,facadePitch,style,rectangles,wingPlanes,tesouroPlanes,mansardPlanes,chimneyLayout,portoLantern,roofHeight,roofBands};
+ const api={generic,vernacular,vernacularCount,bayCount,facadePitch,style,rectangles,wingPlanes,tesouroPlanes,mansardPlanes,chimneyLayout,portoLantern,gaioleiroCourt,courtRects,clipRoof,roofHeight,roofBands};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TypologyModules=api;
 })(typeof window==='undefined'?globalThis:window);
