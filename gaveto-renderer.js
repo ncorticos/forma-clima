@@ -1,7 +1,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
-import { modularModel } from './gaveto-modular-renderer.js?v=2.16.1';
-import { typologyModel } from './typology-renderer.js?v=2.16.1';
+import { modularModel } from './gaveto-modular-renderer.js?v=2.16.2';
+import { typologyModel } from './typology-renderer.js?v=2.16.2';
+import { pombalinoPaving, disposePaving } from './pombalino-paving.js?v=2.16.2';
 
 const modelPromises=new Map();
 function loadModel(key='reference') {
@@ -12,13 +13,13 @@ function loadModel(key='reference') {
       let bytes;
       if (typeof DecompressionStream !== 'undefined') {
         try {
-          const response = await fetch(assetURL.href + '.gz?v=2.16.1');
+          const response = await fetch(assetURL.href + '.gz?v=2.16.2');
           if (!response.ok) throw new Error('compressed model unavailable');
           bytes = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
         } catch { /* Compatibility fallback uses the standard GLB. */ }
       }
       if (!bytes) {
-        const response = await fetch(assetURL.href+'?v=2.16.1');
+        const response = await fetch(assetURL.href+'?v=2.16.2');
         if (!response.ok) throw new Error('model unavailable');
         bytes = await response.arrayBuffer();
       }
@@ -52,17 +53,19 @@ function litScene(model, detailed = false) {
 let renderer, scene, camera, bounds, previewShadows=false;
 const modularPreviews=new Map();
 const modelKey=config=>config?.layoutKey||'reference';
-async function modelFor(key){
- if(key==='reference'||key.startsWith('reference-pombalino-'))return (await loadModel(key)).clone(true);
+async function modelFor(key,maquette=false){
+ if(key==='reference')return (await loadModel(key)).clone(true);
  if(key.startsWith('typology:')){const layout=window.getTypologyLayout27(key);if(!layout)throw Error('Typology layout unavailable');return typologyModel(layout);}
  const layout=window.GavetoParametric.get(key);if(!layout)throw Error('Modular layout unavailable: '+key);
- return modularModel(layout);
+ const model=key.startsWith('reference-pombalino-')?(await loadModel(key)).clone(true):await modularModel(layout);
+ if(maquette&&layout.pombalino)model.add(pombalinoPaving(layout));
+ return model;
 }
 async function previewFor(key){
  if(key==='reference'){await referencePreview();return {scene,bounds,reference:true};}
  if(!modularPreviews.has(key)){
-  const model=await modelFor(key);modularPreviews.set(key,{scene:litScene(model,true),bounds:new THREE.Box3().setFromObject(model),shadows:false});
-  if(modularPreviews.size>4){const old=modularPreviews.keys().next().value;modularPreviews.get(old).scene.traverse(o=>{if(o.isLight){o.shadow?.map?.dispose();o.shadow?.mapPass?.dispose();}});modularPreviews.delete(old);}
+  const model=await modelFor(key,true);modularPreviews.set(key,{scene:litScene(model,true),bounds:new THREE.Box3().setFromObject(model),shadows:false});
+  if(modularPreviews.size>4){const old=modularPreviews.keys().next().value;disposePaving(modularPreviews.get(old).scene);modularPreviews.get(old).scene.traverse(o=>{if(o.isLight){o.shadow?.map?.dispose();o.shadow?.mapPass?.dispose();}});modularPreviews.delete(old);}
  }
  return modularPreviews.get(key);
 }
@@ -129,7 +132,7 @@ export async function redraw(yaw, pitch) {
         const context = canvas.getContext('2d');
         context.clearRect(0, 0, width, height);
         context.drawImage(renderer.domElement, 0, 0);
-        canvas.dataset.renderLayout=key;canvas.dataset.renderYaw = String(angle);
+        canvas.dataset.streetBase=String(!!view.scene.getObjectByName('Passeio em calçada portuguesa · meia rua'));canvas.dataset.renderLayout=key;canvas.dataset.renderYaw = String(angle);
         canvas.dataset.renderPitch = String(pitch);
         canvas.parentElement.classList.add('gavetoReady');
       }
@@ -205,6 +208,7 @@ function surfaceModelParts(model, planes, dimensions={L:15.6,W:12.7,Z:18,levels:
 }
 function releaseSurfaceState(state){
  if(!state)return;
+ disposePaving(state.scene);
  for(const part of state.parts||[]){part.object.geometry.dispose();part.material.dispose();part.analytical.dispose();}
  if(state.glassGroup)state.glassGroup.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
 }
@@ -309,7 +313,7 @@ export async function redrawAnalysis(surface,yaw,pitch,northAngle){
   await preview();
   if(id!==analysisRequest)return;
   const key=modelKey(surface);
-  if(analysisState?.key!==key){const model=await modelFor(key);if(id!==analysisRequest)return;releaseSurfaceState(analysisState);analysisState={key,scene:litScene(model),parts:surfaceModelParts(model,surface.planes,surface.dimensions),bounds:new THREE.Box3().setFromObject(model),camera:new THREE.OrthographicCamera()};}
+  if(analysisState?.key!==key){const model=await modelFor(key,true);if(id!==analysisRequest)return;releaseSurfaceState(analysisState);analysisState={key,scene:litScene(model),parts:surfaceModelParts(model,surface.planes,surface.dimensions),bounds:new THREE.Box3().setFromObject(model),camera:new THREE.OrthographicCamera()};}
   if(id!==analysisRequest)return;
   applySurfaceColors(analysisState,surface);
   applyGlass(analysisState,surface.glass||null);
@@ -326,7 +330,7 @@ export async function redrawAnalysis(surface,yaw,pitch,northAngle){
    renderer.setSize(width,height,false);renderer.render(analysisState.scene,camera);
    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
    const context=canvas.getContext('2d');context.clearRect(0,0,width,height);context.drawImage(renderer.domElement,0,0);canvasLabels(context,canvas,camera,direction,surface,northAngle);
-   canvas.dataset.layoutKey=key;canvas.dataset.appearance=surface.appearance||'combined';canvas.dataset.metric=surface.metric;canvas.dataset.sunlit=String(surface.glass?.sunlit??0);canvas.dataset.glass=String(surface.glass?.total??0);canvas.dataset.treeShade=String(surface.glass?.treeArea??0);canvas.parentElement.classList.add('gavetoReady');
+   canvas.dataset.streetBase=String(!!analysisState.scene.getObjectByName('Passeio em calçada portuguesa · meia rua'));canvas.dataset.layoutKey=key;canvas.dataset.appearance=surface.appearance||'combined';canvas.dataset.metric=surface.metric;canvas.dataset.sunlit=String(surface.glass?.sunlit??0);canvas.dataset.glass=String(surface.glass?.total??0);canvas.dataset.treeShade=String(surface.glass?.treeArea??0);canvas.parentElement.classList.add('gavetoReady');
   }
  }catch(error){console.warn('Análise Blender:',error);}
 }

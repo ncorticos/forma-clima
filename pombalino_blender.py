@@ -7,6 +7,8 @@ import ast, gzip, math, sys
 from pathlib import Path
 import bpy
 from mathutils import Vector
+sys.path.insert(0,str(Path(__file__).parent))
+from pombalino_paving import create_street
 
 args = sys.argv[sys.argv.index('--')+1:]
 variant, out = args[0], Path(args[1]).resolve()
@@ -108,6 +110,7 @@ PATIO=mat('saguao pavimento','b5aa94',.88,var=.16,scale=7,bump=.28)
 box(-LA-4.2,-LA,0,LS,-.10,.005,PATIO)
 for i in range(1,math.ceil(LS/.95)):
     box(-LA-4.2,-LA,i*.95,i*.95+.018,.006,.008,LIOZ)
+street=create_street((-LA,0,0,LS),{'east','south'} if corner else {'east'},sc.collection)
 # Keep both architectural faces readable by rendering from street and courtyard.
 for m,st in LUZES:
     shader=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
@@ -118,7 +121,7 @@ for m,st in LUZES:
 world=bpy.data.worlds.new('Céu de Lisboa');sc.world=world;world.use_nodes=True
 bg=next(n for n in world.node_tree.nodes if n.type=='BACKGROUND');bg.inputs['Color'].default_value=srgb('c9dded');bg.inputs['Strength'].default_value=.85
 sun=bpy.data.lights.new('Sol','SUN');light=bpy.data.objects.new('Sol',sun);sc.collection.objects.link(light);sun.energy=3.0;sun.angle=.12;light.rotation_euler=Vector((-.5,.45,-1)).to_track_quat('-Z','Y').to_euler()
-cam=bpy.data.cameras.new('Câmara');camera=bpy.data.objects.new('Câmara',cam);sc.collection.objects.link(camera);sc.camera=camera;cam.type='ORTHO';cam.ortho_scale=33
+cam=bpy.data.cameras.new('Câmara');camera=bpy.data.objects.new('Câmara',cam);sc.collection.objects.link(camera);sc.camera=camera;cam.type='ORTHO';cam.ortho_scale=39 if corner else 36
 sc.render.engine='CYCLES';sc.cycles.samples=24;sc.cycles.use_denoising=True
 # Headless CPU works consistently and does not interfere with the open Blender scene.
 sc.cycles.device='CPU';sc.render.resolution_x=1100;sc.render.resolution_y=1000;sc.render.resolution_percentage=100
@@ -126,8 +129,8 @@ sc.render.image_settings.file_format='JPEG';sc.render.image_settings.quality=93;
 sc.view_settings.view_transform='AgX'
 # Solid neutral floor for the studio render, kept outside the analysis model.
 base=mat('studio base','eee8dc',.9)
-plane=box(-50,50,-50,50,-.22,-.12,base)
-center=Vector((-LA/2-1.2,LS/2,TOP*.53))
+plane=box(-50,50,-50,50,-.42,-.29,base)
+center=Vector((-LA/2+.5,LS/2-1.4 if corner else LS/2,TOP*.48))
 for suffix,pos in [('rua',(38,-32,37)),('saguao',(-40,36,37))]:
     camera.location=pos;camera.rotation_euler=(center-camera.location).to_track_quat('-Z','Y').to_euler()
     sc.render.filepath=str(out/f'pombalino-{variant}-{suffix}.jpg')
@@ -135,6 +138,8 @@ for suffix,pos in [('rua',(38,-32,37)),('saguao',(-40,36,37))]:
 bpy.data.objects.remove(plane,do_unlink=True)
 # Editable .blend retains individual details and material nodes.
 bpy.ops.wm.save_as_mainfile(filepath=str(out/f'pombalino-{variant}.blend'))
+# Streets belong to the presentation maquette; the GLB remains the building.
+for obj in street:bpy.data.objects.remove(obj,do_unlink=True)
 # Group by material, retaining the building geometry and courtyard, for the browser.
 for obj in list(sc.objects):
     if obj.type not in {'MESH','CURVE'}:bpy.data.objects.remove(obj,do_unlink=True)
