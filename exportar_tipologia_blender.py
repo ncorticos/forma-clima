@@ -39,6 +39,12 @@ for suffix,pos in [('rua',(L*1.4,-W*1.5,Z*1.9)),('tardoz',(-L*1.4,W*1.5,Z*1.9))]
         # Frame the full rear garden and street, including the cut at the asphalt axis.
         cam.ortho_scale=max((L**2+(W+10)**2)**.5*1.28,Z*2.15)
         target=Vector((0,0,Z*.44));camera.rotation_euler=(target-camera.location).to_track_quat('-Z','Y').to_euler()
+    if name=='lisboa-patio':
+        # duas vistas altas: o conjunto pelo portal e o interior do pátio
+        suffix='conjunto' if suffix=='rua' else 'dentro'
+        target=Vector((0,0,Z*.3));cam.ortho_scale=L*1.25 if suffix=='conjunto' else L*.98
+        camera.location=target+(Vector((.75,-.6,.85)) if suffix=='conjunto' else Vector((.32,-.12,1)))*60
+        camera.rotation_euler=(target-camera.location).to_track_quat('-Z','Y').to_euler()
     scene.render.filepath=str(out/f'{name}-{suffix}.jpg');bpy.ops.render.render(write_still=True)
 bpy.data.objects.remove(ground,do_unlink=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(out/f'{name}.blend'))

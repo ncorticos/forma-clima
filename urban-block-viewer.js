@@ -50,6 +50,11 @@ function groundGeometry(layout){
    const middle=(v0+v1)/2;box('Percurso interior',u0,middle-.5,u1,middle+.5,.001,.02,'#c7c1af');
   }
  }
+ for(const [u0,v0,u1,v1,z0,z1,color] of layout.details?.boxes||[])box('Pátio',u0,v0,u1,v1,z0,z1,color);
+ for(const [u,v,z,radius,color] of layout.details?.balls||[]){
+  if(!materials.has(color))materials.set(color,new THREE.MeshStandardMaterial({color,roughness:.88}));
+  const m=new THREE.Mesh(new THREE.IcosahedronGeometry(radius,1),materials.get(color));m.userData.blockOwned=true;m.name='Vegetação do pátio';m.position.set(-v,z,u);group.add(m);
+ }
  // Streets are the presentation base only; no buildings overlap their extent.
  group.add(pombalinoPaving({L,W,streetSides:layout.streetSides,pavement:'portuguese'}));
  return group;
@@ -57,6 +62,7 @@ function groundGeometry(layout){
 // The reference photographs show variation between adjoining street façades.
 // Keep the geometry and all joinery, trim and roof materials of each archetype.
 const streetPalettes={
+ patio:{base:'#f6f6f3',colors:['#f4f0e4','#e6c47e','#f4f0e4','#dfa892','#eadfc4','#b9ccd2']},
  porto:{base:'#9ebbb4',colors:['#a4b9b4','#d4c9a9','#adc4cb','#d0d5c9','#a4baa2','#bdc8cd','#c9c4ac']},
  gaioleiro:{base:'#e4c990',colors:['#e4c990','#ddd4b5','#d7b48e','#dfd8c8','#d7c498']}
 };
