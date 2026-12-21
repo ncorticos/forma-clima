@@ -25,6 +25,19 @@ for (const rows of plans) {
     }
   }
 }
+for(const [L,W] of [[13.4,20.9],[17,23],[9,20],[24,12]])for(const corner of [false,true]){
+  const planes=Modules.mansardPlanes(L,W,16,corner,15);
+  assert.equal(planes.length,corner?6:4);
+  assert.ok(Math.abs(planes.reduce((s,p)=>s+projectedArea(p.points),0)-L*W)<1e-8);
+  assert.ok(planes.flatMap(p=>p.points).every(([u,v,z])=>Modules.roofHeight(planes,u,v,16)>=z-1e-6));
+  const style=Modules.style('urb','pt-gaioleiro');
+  const chimneys=Modules.chimneyLayout(style,[{u0:-L/2,u1:L/2,v0:-W/2,v1:W/2}],L,W,16,planes);
+  assert.ok(chimneys.length&&chimneys.every(c=>c.type==='brick'&&c.z1>c.z0));
+}
+assert.equal(Modules.style('gen','pt-espigueiro').chimney,null);
+assert.equal(Modules.style('gen','pt-alg-acoteia').chimney,'algarvia');
+assert.equal(Modules.style('gen','pt-alentejo').chimney,'large');
+assert.equal(Modules.style('gen','az-integrada').chimney,'azorean');
 for(const target of [.1,.2,.4,.7])for(const entry of [false,true]){
   const short=Modules.generic(8,entry,target,2,6),long=Modules.generic(24,entry,target,2,6);
   assert.ok(long.n>short.n);

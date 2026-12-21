@@ -18,17 +18,17 @@
  }
  function vernacularCount(length,facade,cls){
   const target=clamp(Number(facade.targetWwr??facade.wwr)||0,0,.65);if(!(length>0)||target<=.004)return 0;
-  const ph=cls==='urb'?.62:cls==='sal'?.45:.55,glassFraction=Math.min(.82,Math.max(ph,target/.80)),pitch=facade.pitch||facade.length/Math.max(1,facade.units||1),widthLimit=facade.widthLimit||1.25;
+  const ph=facade.gaioleiro?.68:cls==='urb'?.62:cls==='sal'?.45:.55,glassFraction=Math.min(.82,Math.max(ph,target/.80)),pitch=facade.pitch||facade.length/Math.max(1,facade.units||1),widthLimit=facade.widthLimit||1.25;
   return Math.min(Math.max(1,Math.floor(length/.42)),Math.max(bayCount(length,pitch),Math.ceil(target*length/(glassFraction*widthLimit)-1e-8)));
  }
  function vernacular(length,n,h,facade,cls){
   const rows=Array.from({length:n},()=>[]),target=clamp(Number(facade.targetWwr??facade.wwr)||0,0,.65),entry=facade.entry??facade.j===2;
-  if(!(length>0)||!(facade.length>0))return rows;
+  if(facade.party||!(length>0)||!(facade.length>0))return rows;
   const units=vernacularCount(length,facade,cls);
   const doorUnits=units||1;
   for(let m=0;m<n;m++){
-   const nobre=cls==='urb'&&n>=3&&m===1||!!facade.balcony&&n>=2&&m===1;
-   const ph=nobre?.80:cls==='urb'?.62:cls==='sal'?.45:.55;
+   const nobre=cls==='urb'&&n>=3&&m===1||!!facade.balcony&&n>=2&&m===1||!!facade.gaioleiro&&!!facade.street&&m===2;
+   const ph=nobre?.80:facade.gaioleiro?.68:cls==='urb'?.62:cls==='sal'?.45:.55;
    const wh=Math.min(.82,Math.max(ph,target/.80))*h;
    const margin=Math.min(.10,length/(Math.max(1,units)*8)),spacing=length/doorUnits,ww=Math.max(0,Math.min(spacing-2*margin,facade.widthLimit||1.25,target*length*h/(Math.max(1,units)*wh)));
    const doors=[];
@@ -53,7 +53,15 @@
   if(/taipa/.test(desc)){s.wall='#eee0c7';s.side='#d4c5ac';s.trim='#f8efd9';}
   if(/palheiro|madeira do litoral|costa nova/.test(desc)){s.wall='#e6d9c1';s.side='#c2b59b';s.trim='#f3eee1';s.detail=/costa nova/.test(desc)?'striped':'wood';if(s.detail==='striped'){s.wall='#6e91a5';s.side='#648193';s.base='#537485';}s.roof='#bc7857';}
   if(/acoteia|platibanda/.test(desc))s.detail='parapet';
-  s.balcony=/balcao|varanda/.test(desc);s.chimney=cls==='sal'||/chamine/.test(desc);return s;
+  s.balcony=/balcao|varanda/.test(desc);
+  if(/gaioleiro/.test(desc)){Object.assign(s,{wall:'#e4c990',side:'#ddc69a',trim:'#f0e2c7',base:'#b6a48b',roof:'#b76c4c',mansardColor:'#5c6268',glass:'#526874',detail:'gaioleiro',texture:'tile',balcony:true,chimney:'brick'});return s;}
+  // Only documented traditions, or an explicit chimney in the catalogue name.
+  if(/pt-alg-(taipa|acoteia|central|pescadores)|pt-tavira/.test(key))s.chimney='algarvia';
+  else if(/pt-alentejo|pt-ale-|pt-povoado|pt-monte-patio|pt-cercal|pt-sado-taipa/.test(key))s.chimney='large';
+  else if(/az-(abarracada|empenafachada|integrada|mariense|terceira|pico|linear|angra|corvo)/.test(key))s.chimney='azorean';
+  else if(cls==='sal'||/chamine|pt-ribatejo|pt-rib-vila|pt-setubal|pt-porto-esguia|pt-casa-economica|pt-pombalino|pt-vila-operaria|pt-lisboa-patio/.test(desc))s.chimney='rectangular';
+  else s.chimney=null;
+  return s;
  }
  // Greedy non-overlapping rectangles preserve the occupied cells, open court
  // and wings when the plan becomes longer or shorter.
@@ -88,6 +96,28 @@
   }
   return planes;
  }
+ // Broken-slope mansard, with a hipped street corner only when present.
+ function mansardPlanes(L,W,H,corner=false,upperSlope=25){
+  const hu=L/2,hv=W/2,inset=Math.min(1.05,hv*.42,L*.27),breakZ=H+inset*Math.tan(65*Math.PI/180),innerV=hv-inset,innerU=corner?hu-inset:hu;
+  const hip=corner?Math.min(innerV,Math.max(0,innerU+hu-.1)):0,ridgeU=innerU-hip,peak=breakZ+innerV*Math.tan(upperSlope*Math.PI/180),P=(u,v,z)=>[u,v,z];
+  const planes=[
+   {name:'Mansarda · água inferior da rua',points:[P(-hu,-hv,H),P(hu,-hv,H),P(innerU,-innerV,breakZ),P(-hu,-innerV,breakZ)]},
+   {name:'Mansarda · água inferior do tardoz',points:[P(hu,hv,H),P(-hu,hv,H),P(-hu,innerV,breakZ),P(innerU,innerV,breakZ)]},
+   {name:'Mansarda · água superior da rua',points:[P(-hu,-innerV,breakZ),P(innerU,-innerV,breakZ),P(ridgeU,0,peak),P(-hu,0,peak)]},
+   {name:'Mansarda · água superior do tardoz',points:[P(innerU,innerV,breakZ),P(-hu,innerV,breakZ),P(-hu,0,peak),P(ridgeU,0,peak)]}
+  ];
+  if(corner){planes.push({name:'Mansarda · água inferior lateral',points:[P(hu,-hv,H),P(hu,hv,H),P(innerU,innerV,breakZ),P(innerU,-innerV,breakZ)]},{name:'Mansarda · água superior lateral',points:[P(innerU,-innerV,breakZ),P(innerU,innerV,breakZ),P(ridgeU,0,peak)]});}
+  return planes;
+ }
+ function chimneyLayout(style,rects,L,W,Z,planes,streetVariant){
+  if(!style.chimney||!rects.length)return [];
+  const gaioleiro=style.detail==='gaioleiro',type=style.chimney,large=type==='large'||type==='azorean',count=gaioleiro?Math.max(1,Math.ceil(L/7)):1;
+  const rect=rects.slice().sort((a,b)=>(b.u1-b.u0)*(b.v1-b.v0)-(a.u1-a.u0)*(a.v1-a.v0))[0],span=rect.u1-rect.u0,depth=rect.v1-rect.v0;
+  return Array.from({length:count},(_,i)=>{
+   const u=rect.u0+span*(gaioleiro?(i+.5)/count:.72),v=rect.v0+depth*(gaioleiro?.64:.70),width=Math.min(span*.26,large?1.05:gaioleiro?.70:.47),d=Math.min(depth*.28,large?.78:.52),base=roofHeight(planes,u,v,Z)-.18;
+   const high=Math.max(base+(large?1.70:gaioleiro?1.32:1.05),Z+.70);return {u,v,width,depth:d,z0:base,z1:high,type};
+  });
+ }
  function roofHeight(planes,u,v,H){
   let height=H;
   for(const {points:p} of planes)for(let i=1;i<p.length-1;i++){
@@ -115,6 +145,6 @@
   }
   return out;
  }
- const api={generic,vernacular,vernacularCount,bayCount,facadePitch,style,rectangles,wingPlanes,roofHeight,roofBands};
+ const api={generic,vernacular,vernacularCount,bayCount,facadePitch,style,rectangles,wingPlanes,mansardPlanes,chimneyLayout,roofHeight,roofBands};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TypologyModules=api;
 })(typeof window==='undefined'?globalThis:window);

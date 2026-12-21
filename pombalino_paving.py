@@ -30,7 +30,7 @@ def bands(bounds, sides):
     return result
 
 
-def create_street(bounds, sides, collection):
+def create_street(bounds, sides, collection, court_rects=None):
     """Return the decorative ground objects, separate from the building mesh."""
     random.seed(27)
     objects = []
@@ -62,8 +62,8 @@ def create_street(bounds, sides, collection):
             i=len(verts);verts.extend([(x0,y0,z0),(x1,y0,z0),(x1,y1,z0),(x0,y1,z0),(x0,y0,z1),(x1,y0,z1),(x1,y1,z1),(x0,y1,z1)])
             faces.extend(tuple(i+j for j in f) for f in [(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)])
         if verts:mesh(name,verts,faces,[mat])
-    layouts=bands(bounds,sides)
-    boxes('Passeio · apoio da calçada',layouts['passeio'],-.28,-.015,grout)
+    layouts=bands(bounds,sides) if court_rects is None else {'passeio':court_rects,'lancil':[],'asfalto':[]}
+    boxes('Saguão · apoio da calçada' if court_rects is not None else 'Passeio · apoio da calçada',layouts['passeio'],-.10 if court_rects is not None else -.28,-.015,grout)
     boxes('Asfalto · corte ao eixo da rua',layouts['asfalto'],-.28,-.15,asphalt)
     # Curb stones have a continuous 15 cm upstand above the roadway.
     segments=[]
@@ -76,6 +76,10 @@ def create_street(bounds, sides, collection):
     boxes('Lancil segmentado · granito',segments,-.28,.012,curb)
     bx0,by0,bx1,by1=bounds
     def border(x,y):
+        if court_rects is not None:
+            x0,y0,x1,y1=bounds
+            distance=min(x-x0,x1-x,y-y0,y1-y)
+            return .06<distance<.18
         distances=[]
         if 'west' in sides:distances.append((abs(x-(bx0-SIDEWALK)),y))
         if 'east' in sides:distances.append((abs(x-(bx1+SIDEWALK)),y))
@@ -93,5 +97,5 @@ def create_street(bounds, sides, collection):
                 corners=[(x-hx,y-hy),(x+hx,y-hy),(x+hx,y+hy),(x-hx,y+hy)]
                 k=len(verts);verts.extend((a+random.uniform(-.0015,.0015),b+random.uniform(-.0015,.0015),z) for a,b in corners)
                 faces.append((k,k+1,k+2,k+3));indices.append(len(white)+random.randrange(len(black)) if border(x,y) else random.randrange(len(white)))
-    if verts:mesh('Calçada à portuguesa · mosaico de calcário e basalto',verts,faces,white+black,indices)
+    if verts:mesh(('Saguão · ' if court_rects is not None else '')+'Calçada à portuguesa · mosaico de calcário e basalto',verts,faces,white+black,indices)
     return objects

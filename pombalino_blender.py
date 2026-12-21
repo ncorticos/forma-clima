@@ -1,6 +1,6 @@
 """Gaveto e intercalar da Baixa, desenvolvidos a partir do gerador Blender original.
 Blender -b --factory-startup --python pombalino_blender.py -- {gaveto|intercalar} output_dir
-A planta construída mantém-se retangular. O saguão longitudinal, com 4.20 m
+A planta construída mantém-se retangular. O saguão longitudinal, com 3.00 m
 livres, pertence ao espaço exterior comum do quarteirão (não à área construída).
 """
 import ast, gzip, math, sys
@@ -26,13 +26,18 @@ for name in ['Face','fachada','parede','vidraca','moldura','trapeira','box','mes
     globals()[name]=ns[name]
 sc=bpy.context.scene
 corner=variant=='gaveto'
-LA,LS=(12.7,15.6) if corner else (12.0,17.0)
+LA,LS=(12.7,15.6) if corner else (12.0,14.0)
+court_width=3.0
+EMPENA=mat('empena meeira','e9d9ad',.9)
+CHAMINE=mat('chaminé rebocada','d8c6a2',.92)
+FUMO=mat('interior da chaminé','36332d',.96)
 court_start=LS-2.2 if corner else 0.0
 A=Face('Assunção',lambda u,d,z:(-u,-d,z))
 S=Face('Rua',lambda u,d,z:(d,u,z))
 R=Face('Saguão',lambda u,d,z:(-LA-d,u,z))
 # Street-facing geometry of the reference is retained for the corner building.
-fachada(S,LS,5,not corner,wrap_corner=False)
+front_bays=5 if corner else 4
+fachada(S,LS,front_bays,not corner,wrap_corner=False)
 if corner:
     fachada(A,LA,4,True)
     z=0; i=0
@@ -43,10 +48,10 @@ if corner:
             box(-a,.07,-.07,b,z+.007,top-.007,LIOZ,.014)
         z+=.56;i+=1
 else:
-    box(-LA+.4501,-.4501,0,.30,0,TOP,REBOCO)
+    box(-LA+.4501,-.4501,0,.30,0,TOP,EMPENA)
 # Rear elevation: plain render, stone sills and smaller timber windows.
 # Identical dimensions are used by the browser's modular aperture schedule.
-count=1 if corner else 5
+count=1 if corner else front_bays
 margin=.65
 pitch=(LS-2*margin)/count
 centers=[LS-1.1] if corner else [margin+(i+.5)*pitch for i in range(count)]
@@ -68,13 +73,14 @@ for m in range(5):
         if not door:R.box(c-w/2-.13,c+w/2+.13,-.05,.14,low-.10,low,LIOZ2,.012)
         else:R.box(c-w/2,c+w/2,-.20,-.13,0,.12,PORTA)
     if corner:
-        rear_wall=Face('Parede do saguão',lambda u,d,z:(-LA-d,u+.4501,z))
-        parede(rear_wall,LS-.4501,[(a-.4501,b-.4501,c,d) for a,b,c,d in openings],z0,z1,REBOCO)
+        rear_wall=Face('Parede do saguão',lambda u,d,z:(-LA-d,u+court_start,z))
+        parede(rear_wall,LS-court_start,[(a-court_start,b-court_start,c,d) for a,b,c,d in openings],z0,z1,REBOCO)
+        box(-LA,-LA+.45,.4501,court_start,z0,z1,EMPENA)
     else:parede(R,LS,openings,z0,z1,REBOCO)
 R.box(court_start,LS,-.1,.10,TOP-.18,TOP+.04,LIOZ2,.012)
 R.box(court_start,LS,-.04,.04,0,.25,LIOZ)
 # Fire/party walls, slab edges and interior backing stop at the new rear glazing.
-box(-LA+.4501,-.4501,LS-.30,LS,0,TOP,REBOCO)
+box(-LA+.4501,-.4501,LS-.30,LS,0,TOP,EMPENA)
 for z in Z:box(-LA+.30,-.50,.50,LS-.30,max(0,z-.06),z+.02,CAIXA)
 box(-LA+1.00,-1.30,1.30,LS-1.20,0,TOP,CAIXA)
 # A barrel-tile pitched roof, with the ridge following the main frontage.
@@ -86,8 +92,8 @@ planes=[[(.12,-.12 if corner else 0,zb),(.12,LS,zb),(-D,LS,top),(-D,end,top)],
 if corner:
     planes.append([(-LA-.12,-.12,zb),(.12,-.12,zb),(-D,end,top)])
 for pts in planes:mesh('água de cobertura',pts,[tuple(range(len(pts)))],TELHA)
-mesh('empena meeira',[(0,LS,TOP),(-LA,LS,TOP),(-D,LS,top)],[(0,1,2)],REBOCO)
-if not corner:mesh('empena meeira',[(0,0,TOP),(-LA,0,TOP),(-D,0,top)],[(0,1,2)],REBOCO)
+mesh('empena meeira',[(0,LS,TOP),(-LA,LS,TOP),(-D,LS,top)],[(0,1,2)],EMPENA)
+if not corner:mesh('empena meeira',[(0,0,TOP),(-LA,0,TOP),(-D,0,top)],[(0,1,2)],EMPENA)
 # Canudos ceramic roof with relief, also on the water facing the courtyard.
 for F in (S,R):
     for i in range(1,math.ceil(LS/.27)):
@@ -104,15 +110,23 @@ if corner:
     trapeira(A,6.3,3.0,2.8,2.35)
     trapeira(A,10.6,1.6,1.8,1.4,.9)
 else:
-    trapeira(S,4.0,3.0,2.8,2.35)
-    trapeira(S,9.0,1.6,1.8,1.4,.9)
-    trapeira(S,13.8,3.0,2.8,2.35)
-# Shared courtyard floor, independent of the building envelope.
-PATIO=mat('saguao pavimento','b5aa94',.88,var=.16,scale=7,bump=.28)
-box(-LA-4.2,-LA,court_start,LS,-.10,.005,PATIO)
-for i in range(1,math.ceil((LS-court_start)/.95)):
-    y=court_start+i*.95
-    box(-LA-4.2,-LA,y,y+.018,.006,.008,LIOZ)
+    # The smaller three-water dormers repeat every two façade bays, as in the CML typology.
+    for i in range(0,front_bays,2):
+        c=1.05+(LS-1.30)*(i+.5)/front_bays
+        trapeira(S,c,1.6,1.8,1.55,.9,lift=.42,overhang=.22)
+# Masonry flues from the kitchens, grouped near the ridge on the courtyard side.
+chimney_count=max(1,math.ceil(front_bays/3))
+for i in range(chimney_count):
+    u=-LS/2+LS*(.22+.33*i/max(1,chimney_count-1)) if corner else -LS/2+LS*(i+.5)/chimney_count
+    v=LA*.18;x=-LA/2-v;y=LS/2-u
+    base=zb+math.tan(math.pi/6)*max(0,min(D-v-.31,LS/2-u-.35 if corner else D))-.12
+    h=top+.40
+    box(x-.275,x+.275,y-.325,y+.325,base,h,CHAMINE)
+    box(x-.34,x+.34,y-.39,y+.39,h,h+.10,TELHA)
+    box(x-.20,x+.20,y-.25,y+.25,h+.10,h+.115,FUMO)
+# Portuguese limestone courtyard, without a curb or carriageway.
+court_bounds=(-LA-court_width,court_start,-LA,LS)
+court_paving=create_street(court_bounds,set(),sc.collection,court_rects=[court_bounds])
 street=create_street((-LA,0,0,LS),{'east','south'} if corner else {'east'},sc.collection)
 # Keep both architectural faces readable by rendering from street and courtyard.
 for m,st in LUZES:
@@ -142,7 +156,7 @@ bpy.data.objects.remove(plane,do_unlink=True)
 # Editable .blend retains individual details and material nodes.
 bpy.ops.wm.save_as_mainfile(filepath=str(out/f'pombalino-{variant}.blend'))
 # Streets belong to the presentation maquette; the GLB remains the building.
-for obj in street:bpy.data.objects.remove(obj,do_unlink=True)
+for obj in street+court_paving:bpy.data.objects.remove(obj,do_unlink=True)
 # Group by material, retaining the building geometry and courtyard, for the browser.
 for obj in list(sc.objects):
     if obj.type not in {'MESH','CURVE'}:bpy.data.objects.remove(obj,do_unlink=True)

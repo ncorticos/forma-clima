@@ -318,9 +318,9 @@ while x < LA:        # canudos da água sobre a Assunção
     yy = min(x, D)
     A.bar([(x, .12, zb + .03), (x, -yy, zb + .03 + rise * yy / D)], None, .04, TELHA); x += .27
 
-def trapeira(F, uc, w, prof, h, recuo=.55):
-    """trapeira com telhado de quatro águas e beirado de telha"""
-    z0 = TOP + .1
+def trapeira(F, uc, w, prof, h, recuo=.55, lift=.10, overhang=.42):
+    """Trapeira com cobertura de três águas e beirado de telha."""
+    z0 = TOP + lift
     d0, d1 = -recuo - prof, -recuo
     for s in (-1, 1):
         u = uc + s * (w / 2 - .12)
@@ -334,7 +334,7 @@ def trapeira(F, uc, w, prof, h, recuo=.55):
         u = uc - vw / 2 + vw * k / 4
         F.box(u - .03, u + .03, d1 - .22, d1 - .17, z0, z0 + h - .35, BRANCO if k in (1, 2, 3) else CAIXA)
     F.box(uc - w / 2 - .18, uc + w / 2 + .18, d0, d1 + .18, z0 + h, z0 + h + .14, BRANCO, .02)
-    e = .42; zr = z0 + h + .14
+    e = overhang; zr = z0 + h + .14
     c = [F.P(uc - w / 2 - e, d0, zr), F.P(uc + w / 2 + e, d0, zr), F.P(uc + w / 2 + e, d1 + e, zr), F.P(uc - w / 2 - e, d1 + e, zr)]
     r0 = F.P(uc, d0, zr + .85); r1 = F.P(uc, d1 - w * .25, zr + .85)
     mesh('telhado trapeira', c + [r0, r1], [(0, 3, 5, 4), (1, 4, 5, 2), (3, 2, 5)], TELHA)

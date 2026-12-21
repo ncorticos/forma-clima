@@ -8,8 +8,8 @@ const asset = new URL('./modelos/gaveto-modulos.glb', import.meta.url);
 async function loadKit() {
  if (!kitPromise) kitPromise=(async()=>{
   let bytes;
-  if(typeof DecompressionStream!=='undefined')try{const response=await fetch(asset.href+'.gz');if(!response.ok)throw Error('compressed kit');bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}catch{}
-  if(!bytes){const response=await fetch(asset);if(!response.ok)throw Error('module kit unavailable');bytes=await response.arrayBuffer();}
+  if(typeof DecompressionStream!=='undefined')try{const response=await fetch(asset.href+'.gz?v=2.16.5');if(!response.ok)throw Error('compressed kit');bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}catch{}
+  if(!bytes){const response=await fetch(asset.href+'?v=2.16.5');if(!response.ok)throw Error('module kit unavailable');bytes=await response.arrayBuffer();}
   const {scene}=await new GLTFLoader().parseAsync(bytes,new URL('.',asset).href);
   scene.updateMatrixWorld(true);
   const modules=new Map(),materials=new Map();
@@ -26,6 +26,7 @@ async function loadKit() {
 const world=([u,v,z])=>new THREE.Vector3(-v,z,u);
 function geometryFor(layout,kit){
  const {L,W,Z,levels,faces}=layout,hu=L/2,hv=W/2,groups=new Map();
+ for(const [name,color] of [['empena meeira','#e9d9ad'],['chaminé rebocada','#d8c6a2'],['interior da chaminé','#36332d']])if(!kit.materials.has(name))kit.materials.set(name,new THREE.MeshStandardMaterial({name,color,roughness:.9,side:THREE.DoubleSide}));
  function add(geometry,material,matrix=null){
   if(matrix)geometry.applyMatrix4(matrix);
   for(const name of Object.keys(geometry.attributes))if(name!=='position'&&name!=='normal')geometry.deleteAttribute(name);
@@ -55,14 +56,14 @@ function geometryFor(layout,kit){
  for(const f of faces){
   const length=f.length;
   for(let i=0;i<layout.floors;i++){
-   const level=levels[i],bottom=level.z,top=bottom+level.height,row=f.rows[i],end=f.rear&&layout.pombalino==='gaveto'?length/2-.4501:length/2,xs=[-length/2,end,...row.flatMap(w=>[w.center-w.width/2,w.center+w.width/2])].sort((a,b)=>a-b);
+   const level=levels[i],bottom=level.z,top=bottom+level.height,row=f.rows[i],end=f.rear&&layout.pombalino==='gaveto'?length/2-.4501:length/2,partyEnd=f.rear&&layout.pombalino==='gaveto'?layout.court.end:null,xs=[-length/2,end,...(partyEnd===null?[]:[partyEnd]),...row.flatMap(w=>[w.center-w.width/2,w.center+w.width/2])].sort((a,b)=>a-b);
    for(let j=0;j<xs.length-1;j++){
     const a=xs[j],b=xs[j+1],mid=(a+b)/2,hole=row.find(w=>Math.abs(mid-w.center)<w.width/2-1e-6);
     if(i===0&&!f.rear){
      for(let z=bottom;z<top-.18;z+=.52*level.scale){const z1=Math.min(top-.18,z+.52*level.scale),lo=hole?Math.max(z,hole.holeTop):z;
       if(z1-lo<.02)continue;for(let s=a;s<b-.015;s+=1.15)facade(f.face,s+.006,Math.min(b,s+1.15)-.006,-.45,.035,lo+.006,z1-.006,'lioz');}
     }else if(hole){facade(f.face,a,b,-.45,0,bottom,hole.holeBottom,'reboco');facade(f.face,a,b,-.45,0,hole.holeTop,top,'reboco');}
-    else facade(f.face,a,b,-.45,0,bottom,top,'reboco');
+    else facade(f.face,a,b,-.45,0,bottom,top,partyEnd!==null&&mid>partyEnd?'empena meeira':'reboco');
    }
    if(i===0&&!f.rear){facade(f.face,-length/2,length/2,-.20,.16,top-.22,top-.02,'lioz claro');facade(f.face,-length/2,length/2,-.05,.07,0,.14,'lioz');}
   }
@@ -74,18 +75,22 @@ function geometryFor(layout,kit){
   const a=i%2?1:.82,b=i%2?.82:1;box(hu-a,hu+.07,-hv-.07,-hv+b,z+.007,Math.min(z+.553,Z-.28),'lioz');
  }
  if(layout.pombalino){
-  box(-hu,-hu+.30,-hv+.4501,hv-.4501,0,Z,'reboco');
-  if(layout.pombalino==='intercalar')box(hu-.30,hu,-hv+.4501,hv-.4501,0,Z,'reboco');
+  box(-hu,-hu+.30,-hv+.4501,hv-.4501,0,Z,'empena meeira');
+  if(layout.pombalino==='intercalar')box(hu-.30,hu,-hv+.4501,hv-.4501,0,Z,'empena meeira');
   for(const level of levels){const z=level.z??Z;box(-hu+.30,hu-.50,-hv+.50,hv-.30,Math.max(0,z-.06),z+.02,'aro escuro');}
   box(-hu+1.20,hu-1.20,-hv+1.30,hv-1.0,0,Z,'aro escuro');
-  if(!kit.materials.has('saguao pavimento'))kit.materials.set('saguao pavimento',new THREE.MeshStandardMaterial({name:'saguao pavimento',color:'#b5aa94',roughness:.88,side:THREE.DoubleSide}));
-  box(layout.court.start,layout.court.end,hv,hv+layout.court.width,-.10,.005,'saguao pavimento');
+
  }else{
   box(-hu,-hu+.30,-hv+.45,hv,0,Z,'reboco');box(-hu+.30,hu-.45,hv-.30,hv,0,Z,'reboco');
   for(const level of levels){const z=level.z??Z;box(-hu+.30,hu-.50,-hv+.50,hv-.30,Math.max(0,z-.06),z+.02,'aro escuro');}
   box(-hu+.30,hu-1.30,-hv+1.30,hv-.30,0,Z,'aro escuro');
  }
- for(const p of layout.roof)polygon(p,'telha');for(const p of layout.roofWalls)polygon(p,'reboco');
+ for(const p of layout.roof)polygon(p,'telha');for(const p of layout.roofWalls)polygon(p,layout.pombalino?'empena meeira':'reboco');
+ for(const c of layout.chimneys||[]){
+  const {u,v,z0,z1}=c;box(u-.325,u+.325,v-.275,v+.275,z0,z1,'chaminé rebocada');
+  box(u-.39,u+.39,v-.34,v+.34,z1,z1+.10,'telha');
+  box(u-.25,u+.25,v-.20,v+.20,z1+.10,z1+.115,'interior da chaminé');
+ }
  const base=Z+.12,rise=hv*Math.tan(Math.PI/6);
  for(let u=-hu+.25;u<hu;u+=.27){const d=layout.pombalino==='intercalar'?hv:Math.min(hu-u,hv);cylinder([u,-hv-.12,base],[u,-hv+d,base+rise*d/hv],.04,'telha');if(layout.pombalino)cylinder([u,hv+.12,base],[u,hv-d,base+rise*d/hv],.04,'telha');}
  if(layout.pombalino!=='intercalar')for(let v=-hv+.25;v<hv;v+=.27){const d=layout.pombalino?Math.min(v+hv,hv-v,hv):Math.min(v+hv,hv);cylinder([hu+.12,v,base],[hu-d,v,base+rise*d/hv],.04,'telha');}

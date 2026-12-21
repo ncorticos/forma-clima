@@ -134,6 +134,7 @@ for name in ('rear','rearDoor'): export_module(name,lambda name=name:rear(name))
 export_module('railing',railing)
 export_module('dormerBig',lambda:trapeira(F,0,3.0,2.8,2.35,.55))
 export_module('dormerSmall',lambda:trapeira(F,0,1.6,1.8,1.4,.9))
+export_module('dormerHistoric',lambda:trapeira(F,0,1.6,1.8,1.55,.9,lift=.42,overhang=.22))
 # glTF day materials have the same appearance as pombalino-gaveto.glb.
 for material in bpy.data.materials:
     if not material.use_nodes: continue

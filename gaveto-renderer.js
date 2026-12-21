@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
-import { modularModel } from './gaveto-modular-renderer.js?v=2.16.3';
-import { typologyModel } from './typology-renderer.js?v=2.16.3';
-import { pombalinoPaving, disposePaving } from './pombalino-paving.js?v=2.16.3';
+import { modularModel } from './gaveto-modular-renderer.js?v=2.16.5';
+import { typologyModel } from './typology-renderer.js?v=2.16.5';
+import { pombalinoPaving, disposePaving } from './pombalino-paving.js?v=2.16.5';
 
 const modelPromises=new Map();
 function loadModel(key='reference') {
@@ -13,13 +13,13 @@ function loadModel(key='reference') {
       let bytes;
       if (typeof DecompressionStream !== 'undefined') {
         try {
-          const response = await fetch(assetURL.href + '.gz?v=2.16.3');
+          const response = await fetch(assetURL.href + '.gz?v=2.16.5');
           if (!response.ok) throw new Error('compressed model unavailable');
           bytes = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
         } catch { /* Compatibility fallback uses the standard GLB. */ }
       }
       if (!bytes) {
-        const response = await fetch(assetURL.href+'?v=2.16.3');
+        const response = await fetch(assetURL.href+'?v=2.16.5');
         if (!response.ok) throw new Error('model unavailable');
         bytes = await response.arrayBuffer();
       }
@@ -39,7 +39,7 @@ function litScene(model, detailed = false) {
   const sun = new THREE.DirectionalLight(0xfff3db, 2.2);
   sun.position.set(8, 32, 20);
   if (detailed) {
-    model.traverse(object => { if (object.isMesh) object.castShadow = object.receiveShadow = true; });
+    model.traverse(object => { if (object.isMesh) {object.castShadow=true;object.receiveShadow=object.material.name!=='empena meeira'&&object.material.userData.surfaceRole!=='party';} });
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, {left:-19, right:19, top:24, bottom:-15, near:1, far:70});
@@ -55,10 +55,10 @@ const modularPreviews=new Map();
 const modelKey=config=>config?.layoutKey||'reference';
 async function modelFor(key,maquette=false){
  if(key==='reference')return (await loadModel(key)).clone(true);
- if(key.startsWith('typology:')){const layout=window.getTypologyLayout27(key);if(!layout)throw Error('Typology layout unavailable');return typologyModel(layout);}
+ if(key.startsWith('typology:')){const layout=window.getTypologyLayout27(key);if(!layout)throw Error('Typology layout unavailable');const model=typologyModel(layout);if(maquette)model.add(pombalinoPaving(layout));return model;}
  const layout=window.GavetoParametric.get(key);if(!layout)throw Error('Modular layout unavailable: '+key);
  const model=key.startsWith('reference-pombalino-')?(await loadModel(key)).clone(true):await modularModel(layout);
- if(maquette&&layout.pombalino)model.add(pombalinoPaving(layout));
+ if(layout.pombalino&&(maquette||layout.court))model.add(pombalinoPaving(layout,maquette));
  return model;
 }
 async function previewFor(key){

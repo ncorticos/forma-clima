@@ -15,7 +15,7 @@ def extract(path, variant=None):
     import bpy
     from mathutils import Vector
 
-    length=17.0 if variant=='intercalar' else 15.6
+    length=14.0 if variant=='intercalar' else 15.6
     width=12.0 if variant=='intercalar' else 12.7
     def local(point):
         return (length/2-point.y, -point.x-width/2, point.z)
@@ -121,7 +121,7 @@ def prepare(source, output):
         windows=[w for w in openings if w['floor']==i]
         print(i,level,len(windows),round(sum(w['grossArea'] for w in windows),3),round(sum(w['clearArea'] for w in windows),3),sum(len(w['panes']) for w in windows))
     variant=raw.get('variant')
-    expected=[9,10,10,10,10,3] if variant=='gaveto' else [9,10,10,10,10,3] if variant=='intercalar' else [8,9,9,9,9,3]
+    expected=[9,10,10,10,10,3] if variant=='gaveto' else [7,8,8,8,8,2] if variant=='intercalar' else [8,9,9,9,9,3]
     assert [sum(w['floor']==i for w in openings) for i in range(1,7)]==expected
     bounds=[round(v,5) for v in [*slabs[0][0][:2],*slabs[0][1][:2]]]
     result={'sourceSha256':raw['sourceSha256'],'levels':levels,'floorBounds':bounds,'openings':openings,'units':'m','coordinates':'u,v,z; face 0 = rua; 1 = lateral; 2 = tardoz; 3 = empena; pane points [along,z]'}
