@@ -22,12 +22,12 @@
   'md-elementar':[white,['pergola'],['yard',{side:'front'}]],
   'md-doispisos':[white,['stair',{end:1}],['yard',{side:'front'}]],
   'md-curral':[{...basalt,...thatch},['stair',{end:1}]],
-  'md-salao':[white],
+  'md-salao':[{...granite,wall:'#b3a288',side:'#9d8d74',roof:'#a8997c',texture:'thatch'}],
   'az-abarracada':[{...basalt,...thatch}],
   'az-empenafachada':[white,['cistern']],
   'az-integrada':[white,['annex',{side:'back',len:.55,dep:.6}],['cistern']],
-  'az-mariense':[white,['cistern']],
-  'az-terceira':[white],'az-linear':[white],'az-flores':[basalt],
+  'az-mariense':[blue,['cistern'],['mariense']],
+  'az-terceira':[{...white,trim:'#a8433a',base:'#a8433a'},['mariense']],'az-linear':[white],'az-flores':[basalt],
   'az-pico':[basalt,['stair',{end:-1}],['annex',{side:'end',len:.5,dep:.8}],['cistern']],
   'az-corvo':[white,['stair',{end:1}]],
   'az-moinho':[basalt,['plinth',{h:1.1}]],
@@ -68,7 +68,7 @@
   'pt-alg-taipa':[blue,['cistern']],
   'pt-alg-acoteia':[blue,['pergola'],['flatwing']],
   'pt-alg-serra':[schist],
-  'pt-ribatejo':[blue,['wings',{n:1,len:.8}],['cistern']],
+  'pt-ribatejo':[{...white,trim:'#d9a62e',base:'#d9a62e'},['wings',{n:1,len:.8}],['cistern']],
   'pt-setubal':[{...white,trim:'#d6a437',base:'#d6a437'},['porch',{low:true}],['yard',{side:'back'}]],
   'pt-avieiro':[{...timber,wall:'#587a9b',side:'#4d6b88'},['stilts'],['veranda',{s0:0,s1:1,roof:true,posts:true,floor:0}],['ladder']],
   'pt-avieiro-alv':[blue,['stilts'],['veranda',{s0:0,s1:.75,roof:true,posts:true,floor:0}],['ladder']],
@@ -325,6 +325,10 @@
     arch(1.25,.07,C.stoneD);arch(1,.09,'#4a3426');
     for(const [s,y,r] of [[.1,1.1,.75],[.2,2,.65]]){const q=P(s,y,0);cyl(q,0,.28,r,r,C.granite,24);cyl(q,.28,.34,.14,.14,'#2e2925',10);}
     box(.78,.95,.5,1.6,0,.5,C.stone);box(.8,.93,.6,1.5,.48,.52,'#5b4f2a');},
+   mariense(){ // forno saliente no topo e chaminé cilíndrica alta (Santa Maria, Terceira)
+    const r=Math.min(.95,dep*.2),p=P(1,-dep*.5,0),q=[p[0]+T0[0]*r*.35,p[1]+T0[1]*r*.35],top=Z+dep*.3+.9;
+    cyl(q,0,Z*.8,r,r,style.wall,20);dome(q,Z*.8,r,r*.55,style.wall,20);cyl(q,0,.45,r*1.03,r*1.03,style.base,20);
+    cyl(q,Z*.8,top,.3,.24,style.wall,14);cyl(q,top,top+.12,.34,.34,style.trim,14);cyl(q,top+.12,top+.42,.24,.02,style.wall,14);},
    street(){ // vila operária: rua privada calcetada, passeio e portão no topo
     const d=Math.min(6,Math.max(4,dep*.8));box(-.02,1.02,0,d,-.06,0,'#a9a59b');box(-.02,1.02,0,1.1,0,.07,C.ground);
     for(let i=1;i<12;i++)line(P(-.02,1.1+(d-1.1)*i/12,.015),P(1.02,1.1+(d-1.1)*i/12,.015),.012,'#8f8b82');

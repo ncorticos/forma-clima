@@ -8,8 +8,8 @@ const asset = new URL('./modelos/gaveto-modulos.glb', import.meta.url);
 async function loadKit() {
  if (!kitPromise) kitPromise=(async()=>{
   let bytes;
-  if(typeof DecompressionStream!=='undefined')try{const response=await fetch(asset.href+'.gz?v=2.19.0');if(!response.ok)throw Error('compressed kit');bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}catch{}
-  if(!bytes){const response=await fetch(asset.href+'?v=2.19.0');if(!response.ok)throw Error('module kit unavailable');bytes=await response.arrayBuffer();}
+  if(typeof DecompressionStream!=='undefined')try{const response=await fetch(asset.href+'.gz?v=2.20.0');if(!response.ok)throw Error('compressed kit');bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}catch{}
+  if(!bytes){const response=await fetch(asset.href+'?v=2.20.0');if(!response.ok)throw Error('module kit unavailable');bytes=await response.arrayBuffer();}
   const {scene}=await new GLTFLoader().parseAsync(bytes,new URL('.',asset).href);
   scene.updateMatrixWorld(true);
   const modules=new Map(),materials=new Map();
