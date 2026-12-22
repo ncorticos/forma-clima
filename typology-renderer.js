@@ -112,6 +112,33 @@ function build(layout){
 
   }
  }
+ // Beirado: o telhado avança além da parede no prolongamento da água, com sub-beira caiada e
+ // bocas de telha (capa e bica). Só desenho; as áreas de cobertura continuam a ser as do cálculo.
+ // Platibandas (gaioleiro, açoteia), mansardas e o Porto (cornija própria) não o levam.
+ if(layout.roofType&&layout.overhang>0&&!['porto','gaioleiro','parapet'].includes(style.detail)&&layout.roofName!=='Mansarda'){
+  const tile=style.texture==='tile',thatch=style.texture==='thatch',o=Math.min(.6,Math.max(tile?.25:.15,layout.overhang)),party=edges.filter(e=>e.party);
+  const onParty=(x,y)=>party.some(e=>{const t=((x-e.A[0])*e.du+(y-e.A[1])*e.dv)/(e.du*e.du+e.dv*e.dv);return t>-.01&&t<1.01&&Math.hypot(e.A[0]+e.du*t-x,e.A[1]+e.dv*t-y)<.2;});
+  for(const face of roof){
+   const P=face.points,n=face.normal;if(!face.main||face.name.endsWith('frente')||n[2]<.1)continue;
+   const tan=Math.hypot(n[0],n[1])/n[2],top=Math.max(...P.map(p=>p[2]));
+   for(let i=0;i<P.length;i++){
+    const a=P[i],b=P[(i+1)%P.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    if(len<.2||Math.abs(a[2]-b[2])>.01||a[2]>Z+.13||top<a[2]+.05||onParty((a[0]+b[0])/2,(a[1]+b[1])/2))continue;
+    let dx=(b[1]-a[1])/len,dy=(a[0]-b[0])/len;const c=P.reduce((q,p)=>[q[0]+p[0]/P.length,q[1]+p[1]/P.length],[0,0]);
+    if(dx*((a[0]+b[0])/2-c[0])+dy*((a[1]+b[1])/2-c[1])<0){dx=-dx;dy=-dy;}
+    const at=(p,d,dz=0)=>[p[0]+dx*d,p[1]+dy*d,p[2]-d*tan+dz];
+    // meia esquadria: prolonga o lado vizinho (rincão) até à linha do beirado
+    const out=(p,q)=>{const h=(p[0]-q[0])*dx+(p[1]-q[1])*dy;if(h<.05)return at(p,o);const k=o/h;return [p[0]+(p[0]-q[0])*k,p[1]+(p[1]-q[1])*k,p[2]-o*tan];};
+    const A=out(a,P[(i+P.length-1)%P.length]),B=out(b,P[(i+2)%P.length]),low=p=>[p[0],p[1],p[2]-(thatch?.14:.05)];
+    polygon([a,b,B,A],style.roof,0,'roof');polygon([low(a),low(b),low(B),low(A)],thatch?style.roof:style.trim,0,'roof');polygon([A,B,low(B),low(A)],style.roof,0,'roof');
+    if(!tile)continue;
+    const sub=o*.55,under=p=>at(p,sub,-.05),base=p=>[p[0],p[1],p[2]-sub*tan-.13],foot=p=>[p[0]+dx*sub,p[1]+dy*sub,p[2]-sub*tan-.13];
+    for(const q of [[base(a),base(b),foot(b),foot(a)],[foot(a),foot(b),under(b),under(a)]])polygon(q,'#f4f0e6',0,'roof-detail');
+    const total=Math.hypot(B[0]-A[0],B[1]-A[1]),count=Math.max(1,Math.round(total/.24));
+    for(let j=0;j<count;j++){const t=(j+.5)/count,q=A.map((v,k)=>v+(B[k]-v)*t),r=at(q,-o*.9);q[2]+=.012;r[2]+=.012;line(at(q,.035),r,.045,style.roof,0,'roof-detail');}
+   }
+  }
+ }
  for(const d of extra?.replace?[]:layout.dormers){
   const p=(s,t,z)=>d.ux?[d.u+d.sign*t,d.v+s,z]:[d.u+s,d.v+d.sign*t,z],z=d.z,top=z+d.ht,gw=d.glassHalf,lo=d.glassBottom,hi=d.glassTop,dormWall=d.gaioleiro?style.mansardColor:style.wall,dormSide=d.gaioleiro?style.mansardColor:style.side;
   polygon([p(-d.w,0,z),p(-gw,0,z),p(-gw,0,top),p(-d.w,0,top)],dormWall,0,'wall');polygon([p(gw,0,z),p(d.w,0,z),p(d.w,0,top),p(gw,0,top)],dormWall,0,'wall');
