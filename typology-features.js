@@ -64,10 +64,10 @@
   'pt-moinho-vento':[white,['windmill']],
   'pt-moinho-rodizio':[schist,['plinth',{h:1}],['stream']],
   'pt-moinho-guadiana':[schist,['vaultmill'],['stream']],
-  'pt-alentejo':[blue,['yard',{side:'front',deep:1.5}]],
+  'pt-alentejo':[blue,['fchimney'],['yard',{side:'front',deep:1.5}]],
   'pt-alg-taipa':[blue,['cistern']],
   'pt-alg-acoteia':[blue,['pergola'],['flatwing']],
-  'pt-alg-serra':[schist],
+  'pt-alg-serra':[{...schist,wall:C.white,trim:'#d9d4c6'},['yard',{side:'front'}],['pergola']],
   'pt-ribatejo':[{...white,trim:'#d9a62e',base:'#d9a62e'},['wings',{n:1,len:.8}],['cistern']],
   'pt-setubal':[{...white,trim:'#d6a437',base:'#d6a437'},['porch',{low:true}],['yard',{side:'back'}]],
   'pt-avieiro':[{...timber,wall:'#587a9b',side:'#4d6b88'},['stilts'],['veranda',{s0:0,s1:1,roof:true,posts:true,floor:0}],['ladder']],
@@ -78,8 +78,8 @@
   'pt-povoado':[{...blue,trim:'#8e2f2a',base:'#8e2f2a'},['yard',{side:'back'}]],
   'pt-alg-pescadores':[blue,['neighbours',{flat:true}],['lookout']],
   'pt-rib-vila':[blue,['yard',{side:'back',deep:1.4}]],
-  'pt-ale-a1a':[blue],'pt-ale-c1':[blue],'pt-ale-b2':[{...blue,trim:'#c99a2e',base:'#c99a2e'}],'pt-ale-d':[{...blue,trim:'#c99a2e',base:'#c99a2e'},['balcony',{floor:1}]],
-  'pt-monte-patio':[blue,['wings',{n:2,len:.9}],['yard',{side:'back',deep:.9}]],
+  'pt-ale-a1a':[blue,['fchimney']],'pt-ale-c1':[blue],'pt-ale-b2':[{...blue,trim:'#c99a2e',base:'#c99a2e'}],'pt-ale-d':[{...blue,trim:'#c99a2e',base:'#c99a2e'},['balcony',{floor:1}]],
+  'pt-monte-patio':[blue,['fchimney'],['wings',{n:2,len:.9}],['yard',{side:'back',deep:.9}]],
   'pt-pinhal':[granite,['stair',{end:1}],['veranda',{s0:.15,s1:.7,roof:true}]],
   'pt-candeeiros':[blue,['porch',{low:true}]],
   'pt-alcobaca':[white],
@@ -87,7 +87,7 @@
   'pt-montemuro':[{...granite,...thatch},['stair',{end:-1,porch:true}]],
   'pt-beira-campo':[schist],
   'pt-paul':[granite,['stair',{end:1}],['veranda',{s0:.1,s1:.75,roof:true}]],
-  'pt-alg-trave':[{...schist,...thatch}],
+  'pt-alg-trave':[{...schist,...thatch,wall:C.white},['yard',{side:'front'}]],
   'pt-alg-central':[blue,['flatwing']],
   'pt-alg-monchique':[{...white,trim:'#9a958c',base:'#9a958c'},['stair',{end:-1}],['cistern']],
   'pt-nora':[white,['nora']],
@@ -175,6 +175,11 @@
      if(roof)line(P(s,vdepth-.08,z),P(s,vdepth-.08,z+2.05),.06,C.woodD);}
     if(glazed)box(s0,s1,vdepth-.09,vdepth-.06,z+.95,z+1.95,'#b7ccd8','glass');
     if(roof)poly([P(s0-.15/len,0,z+2.5),P(s1+.15/len,0,z+2.5),P(s1+.15/len,vdepth+.3,z+2.05),P(s0-.15/len,vdepth+.3,z+2.05)],style.roof,'roof');
+   },
+   fchimney({at=.86}){ // grande chaminé de fachada, do chão até acima do beirado (Sul)
+    const w=Math.min(1.3,len*.16)/2/len,top=Z+1.9;out.noChimney=true;
+    box(at-w,at+w,-.1,.3,0,Z+.5,style.wall,'wall');box(at-w*.72,at+w*.72,-.1,.26,Z+.5,top,style.wall,'wall');
+    box(at-w*.88,at+w*.88,-.14,.32,top,top+.12,style.trim);box(at-w*.5,at+w*.5,-.03,.19,top+.12,top+.3,'#3a3530');
    },
    porch({low,upper:high,glazed,small}){
     const z=high?upper:Math.min(2.35,Z*.8),d=Math.min(small?.9:1.7,dep*.35),s0=small?.36:.03,s1=small?.64:.97,k=small?1:Math.max(2,Math.round((s1-s0)*len/2.4));
