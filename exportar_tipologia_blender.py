@@ -27,13 +27,16 @@ for part in layout['meshes']:
         colors=part['colors'];attr.data.foreach_set('color',[v for i in range(0,len(colors),3) for v in (*colors[i:i+3],1)])
     obj=bpy.data.objects.new(part['name'],mesh);scene.collection.objects.link(obj)
 # Neutral studio table, separate from the architectural geometry.
-bpy.ops.mesh.primitive_cube_add(size=1,location=(0,0,-.44));ground=bpy.context.object;ground.name='Base neutra da maqueta';ground.scale=(300,300,.30)
+bpy.ops.mesh.primitive_cube_add(size=1,location=(0,0,-.44));ground=bpy.context.object;ground.name='Base neutra da maqueta';ground.scale=(3000,3000,.30)
 mat=bpy.data.materials.new('Fundo neutro');mat.diffuse_color=(.76,.75,.70,1);ground.data.materials.append(mat)
 world=bpy.data.worlds.new('Céu');scene.world=world;world.use_nodes=True;next(n for n in world.node_tree.nodes if n.type=='BACKGROUND').inputs['Strength'].default_value=.85
 sun=bpy.data.lights.new('Sol','SUN');light=bpy.data.objects.new('Sol',sun);scene.collection.objects.link(light);sun.energy=3;sun.angle=.18;light.rotation_euler=Vector((-.5,.45,-1)).to_track_quat('-Z','Y').to_euler()
 cam=bpy.data.cameras.new('Câmara');camera=bpy.data.objects.new('Câmara',cam);scene.collection.objects.link(camera);scene.camera=camera;cam.type='ORTHO';cam.ortho_scale=max((L**2+W**2)**.5*1.45,Z*1.85)
 scene.render.engine='CYCLES';scene.cycles.samples=24;scene.cycles.use_denoising=True;scene.cycles.device='CPU';scene.render.resolution_x=1100;scene.render.resolution_y=1000;scene.render.image_settings.file_format='JPEG';scene.render.image_settings.quality=93;scene.view_settings.view_transform='AgX'
-for suffix,pos in [('rua',(L*1.4,-W*1.5,Z*1.9)),('tardoz',(-L*1.4,W*1.5,Z*1.9))]:
+views=[('rua',(L*1.4,-W*1.5,Z*1.9)),('tardoz',(-L*1.4,W*1.5,Z*1.9))]
+if name.startswith('gaioleiro-'):views.append(('saguao',(L*.25,W*.4,Z*3.4)))
+if name.startswith('patio-'):views=[('rua',(L*.85,-W*1.8,max(Z*3.5,W*1.35))),('tardoz',(-L*.85,W*1.2,max(Z*3.5,W*2.1)))]
+for suffix,pos in views:
     target=Vector((0,0,Z*.53));camera.location=pos;camera.rotation_euler=(target-camera.location).to_track_quat('-Z','Y').to_euler()
     if name.startswith('porto-'):
         # Frame the full rear garden and street, including the cut at the asphalt axis.

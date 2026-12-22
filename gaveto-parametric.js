@@ -2,6 +2,7 @@
  * glazing and dormers are repeated from the original Blender components. */
 (function(root){
  'use strict';
+ const Service=root.ServiceBalconies||(typeof require==='function'?require('./service-balconies.js'):null);
  const specs={shop:{width:1.75,low:.12,top:2.95,arc:0,base:0},wideShop:{width:2.25,low:.12,top:3.05,arc:0,base:0},arcShop:{width:1.45,low:.12,top:3.15,arc:.5,base:0},entry:{width:1.35,low:0,top:3.3,arc:.55,base:0},rear:{width:.90,low:.80,top:2.40,arc:0,base:0},rearDoor:{width:.95,low:.12,top:2.35,arc:0,base:0},balcony:{width:1.15,low:.06,top:2.61,arc:0,base:4},arch:{width:1.15,low:.85,top:2.76,arc:.36,base:11.3},top:{width:1.05,low:.12,top:2.42,arc:0,base:14.7}};
  const cache=new Map(),clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
  const typeOf=f=>f.archKey==='pt-pombalino-gaveto'?'gaveto':f.archKey==='pt-pombalino'?'intercalar':null;
@@ -46,10 +47,11 @@
    for(let floor=0;floor<floors;floor++){
     const level=levels[floor],row=[];
     for(let i=0;i<n;i++){
-     const type=face.rear?(!corner&&floor===0&&i===Math.floor(n/2)?'rearDoor':'rear'):floor===0?(face.face===0&&corner?'shop':i===0?'wideShop':i===n-1?'entry':'arcShop'):level.type;
+     const serviceDoor=face.rear&&floor>0&&Service.doorIndices(n,corner?'gaveto':'intercalar').includes(i);
+     const type=face.rear?(serviceDoor||!corner&&floor===0&&i===Math.floor(n/2)?'rearDoor':'rear'):floor===0?(face.face===0&&corner?'shop':i===0?'wideShop':i===n-1?'entry':'arcShop'):level.type;
      const spec=specs[type],sx=Math.min(1,Math.max(.3,(pitch-.22)/(spec.width+.35))),sz=level.scale,center=face.centers[i],m={type,face:face.face,center,z:level.z,sx,sd:1,sz,floor:floor+1};
      module(m);pane(m,floor+1,i);
-     row.push({cx:face.face===0?center+halfL:face.face===2?halfL-center:center+halfW,center,width:spec.width*sx,height:(spec.top-spec.low)*sz,arc:spec.arc*sz,bottom:level.z+spec.low*sz,door:type==='entry',nobre:type==='balcony',arched:spec.arc>0,story:floor,holeBottom:floor===0&&!face.rear||type==='rearDoor'?0:level.z+spec.low*sz,holeTop:level.z+spec.top*sz});
+     row.push({cx:face.face===0?center+halfL:face.face===2?halfL-center:center+halfW,center,width:spec.width*sx,height:(spec.top-spec.low)*sz,arc:spec.arc*sz,bottom:level.z+spec.low*sz,door:type==='entry',serviceDoor,nobre:type==='balcony',arched:spec.arc>0,story:floor,holeBottom:floor===0&&!face.rear||type==='rearDoor'?level.z:level.z+spec.low*sz,holeTop:level.z+spec.top*sz});
     }
     face.rows.push(row);
    }
@@ -93,9 +95,11 @@
     boxPart(m,-.39,.39,d-.34,d+.34,z1,z1+.10,'chaminé');
    }
   }
+  const rear=faces.find(f=>f.rear),service=rear?Service.build({family:'pombalino',type,L,W,Z,rows:rear.rows,start:courtStart,end:courtEnd,levels:levels.map(l=>l.z??Z)}):{balconies:[],parts:[]};
+  parts.push(...service.parts.filter(p=>p.shade));
   for(const points of roof)part('água de cobertura',points,[points.map((_,i)=>i)]);
   for(const points of roofWalls)part('empena',points,[points.map((_,i)=>i)]);
-  const result={key,L,W,Z,floors,levels,faces,modules,dormers,chimneys,roof,roofWalls,openings,parts,pombalino:type,reference:exact,court:type?{width:3.0,length:courtLength,side:2,start:courtStart,end:courtEnd}:null,sourceSha256:'modular-'+key,floorBounds:exact&&measured?measured.floorBounds:[-halfL+.3,-halfW+.5,halfL-(corner?.5:.3),halfW-.3]};
+  const result={key,L,W,Z,floors,levels,faces,modules,dormers,chimneys,roof,roofWalls,openings,parts,serviceBalconies:service.balconies,serviceParts:service.parts,pombalino:type,reference:exact,court:type?{width:3.0,length:courtLength,side:2,start:courtStart,end:courtEnd}:null,sourceSha256:'modular-'+key,floorBounds:exact&&measured?measured.floorBounds:[-halfL+.3,-halfW+.5,halfL-(corner?.5:.3),halfW-.3]};
   if(cache.size>=12)cache.delete(cache.keys().next().value);cache.set(key,result);return result;
  }
  const api={layout,keyOf,bayCount,get:key=>cache.get(key)};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GavetoParametric=api;

@@ -3,7 +3,7 @@ Blender -b --factory-startup --python pombalino_blender.py -- {gaveto|intercalar
 A planta construída mantém-se retangular. O saguão longitudinal, com 3.00 m
 livres, pertence ao espaço exterior comum do quarteirão (não à área construída).
 """
-import ast, gzip, math, sys
+import ast, gzip, json, math, subprocess, sys
 from pathlib import Path
 import bpy
 from mathutils import Vector
@@ -55,28 +55,40 @@ count=1 if corner else front_bays
 margin=.65
 pitch=(LS-2*margin)/count
 centers=[LS-1.1] if corner else [margin+(i+.5)*pitch for i in range(count)]
+service_indices={((count-1)//2)} if corner or count<4 else {count//4,3*count//4}
+service_rows=[]
 for m in range(5):
+    service_rows.append([])
     z0,z1=Z[m:m+2]
     openings=[]
     for i,c in enumerate(centers):
-        door=not corner and m==0 and i==count//2
+        service_door=m>0 and i in service_indices
+        door=service_door or not corner and m==0 and i==count//2
         w=.90 if not door else .95
+        service_rows[-1].append(dict(center=LS/2-c,width=w,serviceDoor=service_door))
         low=z0+(.12 if door else .80)
         high=z0+(2.35 if door else 2.40)
-        openings.append((c-w/2,c+w/2,0 if door else low,high))
+        openings.append((c-w/2,c+w/2,z0 if door else low,high))
         vidraca(R,c,w,low,high,0,2,3,False,porta=door)
         # Tardoz is less ornamental than the public elevation.
         for sign in (-1,1):
             pos=c+sign*(w/2+.065)
-            R.box(pos-.065,pos+.065,-.20,.045,0 if door else low,high,LIOZ2,.006)
+            R.box(pos-.065,pos+.065,-.20,.045,z0 if door else low,high,LIOZ2,.006)
         R.box(c-w/2-.13,c+w/2+.13,-.20,.045,high,high+.13,LIOZ2,.006)
         if not door:R.box(c-w/2-.13,c+w/2+.13,-.05,.14,low-.10,low,LIOZ2,.012)
-        else:R.box(c-w/2,c+w/2,-.20,-.13,0,.12,PORTA)
+        else:R.box(c-w/2,c+w/2,-.20,-.13,z0,low,PORTA)
     if corner:
         rear_wall=Face('Parede do saguão',lambda u,d,z:(-LA-d,u+court_start,z))
         parede(rear_wall,LS-court_start,[(a-court_start,b-court_start,c,d) for a,b,c,d in openings],z0,z1,REBOCO)
         box(-LA,-LA+.45,.4501,court_start,z0,z1,EMPENA)
     else:parede(R,LS,openings,z0,z1,REBOCO)
+# The same metric projection and part list used by the interactive model.
+service_data=dict(family='pombalino',type=variant,L=LS,W=LA,Z=TOP,rows=service_rows,start=-LS/2,end=-LS/2+(2.2 if corner else LS),levels=Z)
+service=json.loads(subprocess.check_output(['node','-e',"const fs=require('fs');const S=require(process.argv[1]);process.stdout.write(JSON.stringify(S.build(JSON.parse(fs.readFileSync(0,'utf8')))))",str(Path(__file__).with_name('service-balconies.js').resolve())],input=json.dumps(service_data),text=True))
+service_materials={'service-stone':mat('service-stone','d9c9a5',.9),'service-tile':mat('service-tile','a98c69',.9),'service-iron':mat('service-iron','343b3c',.68,.45)}
+for part in service['parts']:
+    vertices=[(-LA/2-v,LS/2-u,z) for u,v,z in part['vertices']]
+    mesh(part['kind'],vertices,part['faces'],service_materials[part['material']])
 R.box(court_start,LS,-.1,.10,TOP-.18,TOP+.04,LIOZ2,.012)
 R.box(court_start,LS,-.04,.04,0,.25,LIOZ)
 # Fire/party walls, slab edges and interior backing stop at the new rear glazing.

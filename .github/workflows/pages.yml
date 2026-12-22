@@ -51,12 +51,13 @@ jobs:
           node teste-quarteiroes.cjs
           node teste-ambiente-quarteirao.cjs
           node teste-ventilacao-quarteirao.cjs
+          node teste-varandins.cjs
           test -f ambiente.js
       - name: Preparar site estático
         run: |
           mkdir public
           cp -R modelos ruido vendor public/
-          cp index.html context.js thermal.js vegetation.js ambiente.js gaveto-viewer.js gaveto-renderer.js gaveto-modular-renderer.js gaveto-parametric.js gaveto-shade.js pombalino-paving.js typology-modules.js typology-renderer.js urban-block-data.js urban-block-viewer.js block-environment-core.js block-environment-worker.js block-environment-viewer.js block-ventilation.js block-ventilation-worker.js forma-clima.svg inter.woff2 *.epw.gz north.json validacao.html patios.html metodo14.md formas.html metodo15.md tmyx.json README.md metodo13.md *-LICENSE.txt normas.md *.csv public/
+          cp index.html context.js thermal.js vegetation.js ambiente.js gaveto-viewer.js gaveto-renderer.js gaveto-modular-renderer.js gaveto-parametric.js service-balconies.js gaveto-shade.js pombalino-paving.js typology-modules.js typology-renderer.js urban-block-data.js urban-block-viewer.js block-environment-core.js block-environment-worker.js block-environment-viewer.js block-ventilation.js block-ventilation-worker.js forma-clima.svg inter.woff2 *.epw.gz north.json validacao.html patios.html metodo14.md formas.html metodo15.md tmyx.json README.md metodo13.md *-LICENSE.txt normas.md *.csv public/
           python3 - <<'PY'
           import json, pathlib, shutil
           pathlib.Path('public/epw').mkdir()

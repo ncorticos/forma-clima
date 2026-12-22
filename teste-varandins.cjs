@@ -1,0 +1,34 @@
+const assert = require('node:assert/strict');
+const Service = require('./service-balconies.js');
+const B = require('./block-environment-core.js');
+const V = require('./block-ventilation.js');
+const rows = Array.from({length: 5}, () => [{center: -1, width: .9, serviceDoor: true}, {center: 1, width: .9, serviceDoor: true}]);
+for (const family of ['pombalino', 'gaioleiro']) {
+ const model = Service.build({family,type:'intercalar', L:8,W:6,Z:15,rows,levels:[0,3,6,9,12,15]});
+ const decks = model.parts.filter(p => p.deck);
+ assert.equal(decks.length, family === 'gaioleiro' ? 4 : 8);
+ assert.ok(decks.every(p => p.bounds[2] > 2.8 && p.shade));
+ assert.ok(model.balconies.every(p => Math.abs(p.depth-(family === 'gaioleiro' ? 1.35 : .60)) < 1e-8));
+}
+const slab = [-1,0,2,1,1,2.1], point = [0,-.01,1];
+const ranges = Service.intervals([slab],point,0,1);
+assert.ok(!Service.blocked(ranges,.2));
+assert.ok(Service.blocked(ranges,1.2));
+const geometry = {L:10,W:10,buildings:[{roof:[],rects:[],decks:[{bounds:slab}]}],yards:[]};
+const unobstructed = {...geometry,buildings:[]};
+const sample = {point,n:[0,1,0],h:new Float32Array(B.AZ),sky:0,groundView:0,area:1};
+const norm = Math.hypot(1,1.2);
+const weather = [[0,1/norm,1.2/norm,800,0,500,80000,0,50000,25,60,90,3,6,21,13]];
+const direct = B.calculate([sample],weather,'radiation',false,1,true,90,300,unobstructed);
+const shaded = B.calculate([sample],weather,'radiation',false,1,true,90,300,geometry);
+assert.ok(direct.directs[0]>0);assert.equal(shaded.directs[0],0);
+const wind = {N:12,dx:1,speed:0,local:0,region:new Uint8Array(144).fill(2),vertical:new Float32Array(144)};
+const well = {id:'B1',name:'Saguão',rect:[-1.5,-1.5,1.5,1.5],height:20,solids:[],Ta:10,Ti:22,rho:V.density(10),wind,conductance:500,surfaceTemp:22,openings:[{center:[-1.5,0],z:2,effectiveArea:1,pressure:0,ends:[[-1.5,-.5],[-1.5,.5]],normal:[1,0],bottom:1,top:3}]};
+const original = V.solve(well), restricted = V.solve({...well,decks:[[-1.5,-1.5,3,-.25,1.5,3.15],[-1.5,-1.5,6,-.25,1.5,6.15]]});
+assert.equal(original.minimumSection,9);assert.ok(Math.abs(restricted.minimumSection-5.25)<1e-8);
+assert.equal(restricted.deckCount,2);assert.ok(Number.isFinite(restricted.net));
+const openFlow = V.pressureNetwork(well,20,{area:9,flowArea:9});
+const reducedFlow = V.pressureNetwork(well,20,{area:9,flowArea:5.25});
+assert.ok(reducedFlow.net>0 && reducedFlow.net<openFlow.net);
+assert.ok(restricted.fine.balance<1e-10 && restricted.fine.maxDiv<1e-4);
+console.log('Service balconies: shared geometry, finite-height solar obstruction and conservative ventilation with reduced cross-section verified.');

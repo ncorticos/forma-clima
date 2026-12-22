@@ -185,8 +185,8 @@
     return result;
   }
 
-  function visibleSky(normal, horizon) {
-    if (normal[2] > .9999) return horizon.reduce((sum, slope) => sum + 1 / (1 + slope * slope), 0) / bins;
+  function visibleSky(normal, horizon, slabs=[]) {
+    if (normal[2] > .9999) return horizon.reduce((sum, slope,k) => {let low=Math.max(0,slope),value=0;for(const [a,b] of slabs[k]||[]){if(b<=low)continue;if(a>low)value+=1/(1+low*low)-1/(1+a*a);low=Math.max(low,b);}return sum+value+1/(1+low*low);},0) / bins;
     let visible = 0, unobstructed = 0;
     for (let k = 0; k < bins; k++) {
       const [east, north] = directions[k], horizontal = normal[0] * east + normal[1] * north;
@@ -195,7 +195,7 @@
         const altitude = (i + .5) * Math.PI / 20, ca = Math.cos(altitude);
         const weight = Math.max(0, ca * horizontal + normal[2] * Math.sin(altitude)) * ca;
         unobstructed += weight;
-        if (altitude > minimum) visible += weight;
+        if (altitude > minimum&&!(slabs[k]||[]).some(([a,b])=>Math.tan(altitude)>a&&Math.tan(altitude)<b)) visible += weight;
       }
     }
     return unobstructed ? (1 + normal[2]) * .5 * visible / unobstructed : 0;
@@ -244,9 +244,9 @@
     }
     const geometry = samples.map(sample => {
       const horizon = obstruction(sample.point, heights, size, half), trees = canopy ? obstruction(sample.point, canopy, size, half) : new Float32Array(bins);
-      const unobstructedSky = visibleSky(sample.normal, horizon), shelteredSky = visibleSky(sample.normal, horizon.map((s, i) => Math.max(s, trees[i])));
+      const slabs=sample.slabs||[],unobstructedSky = visibleSky(sample.normal, horizon,slabs), shelteredSky = visibleSky(sample.normal, horizon.map((s, i) => Math.max(s, trees[i])),slabs);
       const crown = crowns && crowns.length ? crownTable(sample, crowns) : null;
-      return {material: sample.material, normal: sample.normal, horizon, trees, crown, skyView: crown ? unobstructedSky * crown.sky : shelteredSky, openSky: unobstructedSky, groundView: (1 - sample.normal[2]) / 2};
+      return {material: sample.material, normal: sample.normal, horizon, trees, slabs, crown, skyView: crown ? unobstructedSky * crown.sky : shelteredSky, openSky: unobstructedSky, groundView: (1 - sample.normal[2]) / 2};
     });
     const climate = Array.from({length: hourCount}, (_, i) => {const o = i * weatherWidth;return evapClimate(weather[o], weather[o+8], weather[o+1], weather[o+10] > 30000 ? weather[o+10] : 101325);});
     return {geometry, weather, deep, interior, climate, moistureMode, texture: soilTextures[soilTexture] || soilTextures.loam, waterProfiles: new Map()};
@@ -297,7 +297,8 @@
     const horizontal = Math.hypot(east, north), position = azimuth(east, north) * bins / (2 * Math.PI), bin = Math.floor(position), fraction = position - bin;
     const limit = geometry.horizon[bin % bins] * (1 - fraction) + geometry.horizon[(bin + 1) % bins] * fraction;
     const treeLimit = geometry.trees[bin % bins] * (1 - fraction) + geometry.trees[(bin + 1) % bins] * fraction;
-    const beam = z > 0 && incidence > 0 && z > limit * horizontal ? direct * incidence * (z > treeLimit * horizontal ? 1 : treeTransmission) * (geometry.crown ? crownThrough(geometry.crown, east, north, z, leaf) : 1) : 0;
+    const slope=z/Math.max(1e-9,horizontal),blocked=(geometry.slabs?.[Math.round(position)%bins]||[]).some(([a,b])=>slope>a&&slope<b);
+    const beam = z > 0 && incidence > 0 && z > limit * horizontal && !blocked ? direct * incidence * (z > treeLimit * horizontal ? 1 : treeTransmission) * (geometry.crown ? crownThrough(geometry.crown, east, north, z, leaf) : 1) : 0;
     const sky = geometry.skyView + treeTransmission * (geometry.openSky - geometry.skyView);
     return beam + diffuse * sky + .2 * (diffuse + direct * Math.max(0, z)) * geometry.groundView;
   }
@@ -356,7 +357,7 @@
     return {start, count, values: result, moisture, evap};
   }
 
-  const api = {materials, soilTextures, precipitationFromWeather, capacity, column, initialize, advance, updateMoisture, evapClimate, evapDemand, annualWaterProfile, waterLimits, waterStep, prepare, solveBlock, blockHours, hourCount, weatherWidth, sigma};
+  const api = {materials, soilTextures, precipitationFromWeather, capacity, column, initialize, advance, updateMoisture, evapClimate, evapDemand, annualWaterProfile, waterLimits, waterStep, prepare, solveBlock, blockHours, hourCount, weatherWidth, bins, sigma};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else if (typeof document !== 'undefined') scope.FormaThermal296 = api;
   else {

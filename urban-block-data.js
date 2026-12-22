@@ -14,7 +14,7 @@
   tavira:{name:'Quarteirão de Tavira',mode:'perimeter',minCourt:2,ground:'gardens',note:'Casas urbanas em alinhamento, telhados de tesouro sobre os compartimentos e quintais interiores. Geometria esquemática de conjunto.',sources:[['PDM de Tavira · caracterização, figuras 17–18','https://cm-tavira.pt/site/wp-content/uploads/2021/04/Estudos-de-Caracterizacao-e-Diagnostico-da-Revisao-do-PDM-de-Tavira-%E2%80%93-Vol.-III.pdf#page=29'],['RTP · fotografias aéreas dos telhados de tesouro','https://arquivos.rtp.pt/conteudos/telhados-de-tesouro-em-tavira-e-faro/']]},
   ilha:{name:'Ilha operária do Porto',mode:'passage',front:4,depth:4,count:8,length:32,width:10,minCourt:1.2,ground:'paved',note:'Unidades de cerca de 4 × 4 m, três paredes meeiras e uma frente voltada para o corredor. Estudo do conjunto de habitações.',sources:[['Varea Oro et al. · ilhas, medidas e fotografias (2023)','https://www.scielo.pt/scielo.php?pid=S2182-30302023000300069&script=sci_arttext'],['As ilhas no percurso das famílias trabalhadoras','https://ler.letras.up.pt/uploads/ficheiros/10672.pdf#page=487']]},
   vila:{name:'Vila operária de Lisboa',mode:'passage',front:4.5,depth:7,length:36,width:19,count:8,minCourt:2,ground:'paved',note:'Fileiras de casas voltadas para a rua privativa; dimensões de exploração a partir da tipologia em banda.',sources:[['Património Cultural · Vila Berta, duas linhas de edifícios','https://imovel2.patrimoniocultural.gov.pt/detalhes.php?code=72359'],['Reis e Silva (2013), p. 36','https://repositorio.iscte-iul.pt/bitstream/10071/6967/1/2013_ESPP_DH_Dissertacao_Maria_Margarida_de_Almeida_Reis_e_Silva.pdf#page=36']]},
-  patio:{name:'Pátio operário de Lisboa',mode:'passage',front:4,depth:6,length:24,width:18,count:6,minCourt:2,ground:'paved',note:'Casas operárias em torno de espaço privativo comum, no interior do tecido urbano. Estudo sintético de duas alas.',sources:[['Reis e Silva (2013), p. 36','https://repositorio.iscte-iul.pt/bitstream/10071/6967/1/2013_ESPP_DH_Dissertacao_Maria_Margarida_de_Almeida_Reis_e_Silva.pdf#page=36'],['Teotónio Pereira · pátios e vilas, documentação do Arquivo Municipal','https://lisboasecreta.co/um-passeio-por-6-vilas-operarias-de-lisboa/']]},
+  patio:{name:'Pátio operário de Lisboa',mode:'courtyard',front:4,depth:6,length:24,width:18,count:4,minCourt:2,ground:'paved',note:'Ensaio de pátio comum com três alas de pequenas casas caiadas, cobertas de telha e com portas voltadas para o espaço partilhado. Entrada por um dos extremos. Geometria 24 × 18 m de referência e dimensões ajustáveis; não corresponde ao levantamento de um pátio específico.',sources:[['Reis e Silva (2013), p. 32','https://repositorio.iscte-iul.pt/bitstream/10071/6967/1/2013_ESPP_DH_Dissertacao_Maria_Margarida_de_Almeida_Reis_e_Silva.pdf#page=32'],['Pátio do Biaggi · fotografia histórica de Eduardo Portugal, AML','https://repositorio.iscte-iul.pt/server/api/core/bitstreams/20143fed-9113-4ce6-90ca-c75037c1e544/content#page=127'],['Pátios e vilas de Lisboa · Nuno Teotónio Pereira (1994)','https://nunoteotoniopereira.pt/multimedia/patios-e-vilas-de-lisboa-1994/'],['Pátio do Carrasco · fotografia do interior','https://www.timeout.pt/lisboa/pt/atraccoes/patio-do-carrasco']]},
   economica:{name:'Bairro-jardim de casas económicas',mode:'garden',front:7,depth:8,length:60,width:34,count:6,minCourt:6,ground:'garden-suburban',note:'Moradias geminadas em pares, afastadas da rua com jardim frontal e quintal posterior. As dimensões de conjunto são um ensaio.',sources:[['Família, espaço doméstico e espaço social no Porto contemporâneo, p. 508','https://ler.letras.up.pt/uploads/ficheiros/10672.pdf#page=508'],['Habitação: cem anos de políticas públicas · fotografia histórica, p. 103','https://catesoc.gep.mtsss.gov.pt/uploads/c0ccf5599d8e6f8fdd137fcb931577e5.pdf#page=103']]},
   povoa:{name:'Banda urbana da Póvoa de Varzim',mode:'perimeter',front:4,minCourt:2,ground:'gardens',note:'Habitação de pescadores em parcelas estreitas e profundas. O módulo de frente de 4 m representa a subdivisão documentada de uma casa de 8 m; a profundidade mantém o valor do catálogo.',sources:[['PFS Arquitectura · casa de pescadores, dimensões e fotografias','https://www.homify.pt/foto/970828/house-nm_povoa-de-varzim_2015']]},
   caminha:{name:'Banda das meias-casas de Caminha',mode:'perimeter',minCourt:2,ground:'gardens',note:'Estudo modular das casas de pescadores voltadas para a rua; composição regularizada a partir da tipologia.',sources:[['Renata Monteiro · investigação sobre as meias-casas','https://minhodigital.pt/casas-de-pescadores/'],['Registo local da Rua dos Pescadores','https://www.caminha2000.com/jornal/n748/caminha.html']]}
@@ -30,12 +30,19 @@
   const a={...s},v=Number(value);if(!Number.isFinite(v)||v<=0)return a;
   if(field==='ratio')a.length=a.width*clamp(v,.25,12);
   else a[field]=field==='count'||field==='floors'?Math.round(v):v;
-  const frontMin=Math.max(2.2,d.front*.48),frontMax=d.front*1.7,end=d.mode==='passage'||d.mode==='garden'?0:2*d.cornerFront;
+  const frontMin=Math.max(2.2,d.front*.48),frontMax=d.front*1.7,end=d.mode==='courtyard'?s.depth:d.mode==='passage'||d.mode==='garden'?0:2*d.cornerFront;
   a.depth=clamp(a.depth,Math.max(2.5,d.depth*.5),d.depth*1.8);
+  if(d.mode==='courtyard'){
+   a.count=clamp(Math.round(a.count),1,16);a.floors=clamp(Math.round(a.floors||d.floors),1,12);
+   if(field==='count')a.width=a.depth+a.count*d.front;
+   if(field==='width')a.count=clamp(Math.round((a.width-a.depth)/d.front),1,16);
+   a.width=clamp(a.width,2*a.depth+d.minCourt,200);a.length=clamp(a.length,Math.max(8,d.minCourt/(1-2*a.depth/a.width)),200);
+   return a;
+  }
   a.count=clamp(Math.round(a.count),1,16);a.floors=clamp(Math.round(a.floors||d.floors),1,12);
-  if(field==='count')a.length=end+a.count*d.front;
+  if(field==='count')a.length=(d.mode==='courtyard'?a.depth:end)+a.count*d.front;
   if(field==='length'||field==='ratio')a.count=clamp(Math.round((a.length-end)/d.front),1,16);
-  a.length=clamp(a.length,end+a.count*frontMin,end+a.count*frontMax);
+  a.length=clamp(a.length,(d.mode==='courtyard'?a.depth:end)+a.count*frontMin,(d.mode==='courtyard'?a.depth:end)+a.count*frontMax);
   if(d.mode==='garden'){a.count=clamp(2*Math.round(a.count/2),2,16);const gaps=3*(a.count/2+1);if(field==='count')a.length=a.count*d.front+gaps;a.length=clamp(a.length,a.count*frontMin+gaps,a.count*frontMax+gaps);}
   a.width=clamp(a.width,2*(a.depth+d.cornerExtra)+d.minCourt+(d.mode==='garden'?4:0),Math.max(200,2*a.depth+d.minCourt));
   return a;
@@ -51,6 +58,14 @@
    }
    yards.push([-half,-hd,half,-hd+setback],[-half,hd-setback,half,hd],[-half,-hd+setback+D,half,hd-setback-D]);
    return {L,W,buildings,yards,streetSides:['north','east','south','west'],court:W-2*D-2*setback,ground:d.ground};
+  }
+  if(d.mode==='courtyard'){
+   // Three wings around the common yard; the reference matches the U-form
+   // 24 x 18 m maquette (8 m side wings, 6 m closing wing).
+   const sideDepth=Math.min((L-d.minCourt)/2,D*L/W),front=(W-D)/count,inner=L-2*sideDepth,backCount=clamp(Math.round(inner/d.front),1,16),backFront=inner/backCount;
+   for(const sign of [-1,1])for(let i=0;i<count;i++)add(d.mid,sign*(half-sideDepth/2),-hd+front*(i+.5),front,sideDepth,sign<0?-Math.PI/2:Math.PI/2,false,'passage',true);
+   for(let i=0;i<backCount;i++)add(d.mid,-inner/2+backFront*(i+.5),hd-D/2,backFront,D,0,false,'passage',true);
+   return {L,W,buildings,yards:[[-inner/2,-hd,inner/2,hd-D]],streetSides:['south'],court:inner,ground:d.ground};
   }
   if(d.mode==='passage'){
    const front=L/count;

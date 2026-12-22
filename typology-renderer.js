@@ -32,6 +32,7 @@ function build(layout){
  function line(a,b,r,color,metal=0,role='detail'){const p=world(a),q=world(b),d=q.clone().sub(p);if(d.length()<.012)return;const g=new THREE.CylinderGeometry(r,r,d.length(),5,1);g.applyMatrix4(new THREE.Matrix4().compose(p.clone().add(q).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()),new THREE.Vector3(1,1,1)));add(g,mat(color,metal,role));}
  const thickness=Math.min(.26,Math.min(layout.L,layout.W)*.08),metal='#35434a',doorColor=style.detail==='plain'?'#426889':'#6d5f4f';
  for(const q of rects)for(let m=0;m<floors;m++){const margin=Math.min(.06,(q.u1-q.u0)/12,(q.v1-q.v0)/12);box(q.u0+margin,q.u1-margin,q.v0+margin,q.v1-margin,m*h-.05,m*h+.045,m===0?style.base:'#b6b9b2');}
+ if(layout.patio){const q=layout.patio;box(q.u0,q.u1,q.v0,q.v1,-.08,.005,'#c7b9a2','courtyard');for(let u=q.u0+.45;u<q.u1;u+=.45)box(u-.006,u+.006,q.v0,q.v1,.006,.009,'#b3a78f','courtyard');for(let v=q.v0+.45;v<q.v1;v+=.45)box(q.u0,q.u1,v-.006,v+.006,.006,.009,'#b3a78f','courtyard');}
  if(layout.lightwell){const c=layout.lightwell;box(c.u0,c.u1,c.v0,c.v1,-.08,.005,'#a59f8b','detail');}
  for(const e of edges){
   const p=(t,z,d=0)=>[e.A[0]+e.du*t+e.normal[0]*d,e.A[1]+e.dv*t+e.normal[1]*d,z],L=e.length;
@@ -101,6 +102,15 @@ function build(layout){
   }
   if(style.detail==='parapet'&&!layout.roofType)panel(0,1,Z,Z+.30,-.10,.035,style.wall);
  }
+ // Close plaster corners and the exposed triangular party gables at the
+ // roof junctions of the three wings of the workers' courtyard.
+ if(layout.patio){
+  const corners=new Map();for(const e of edges)for(const p of [e.A,e.B]){const k=p.map(v=>v.toFixed(5)).join('/'),item=corners.get(k)||{p,normals:[]};item.normals.push(e.normal);corners.set(k,item);}
+  for(const {p,normals} of corners.values())if(normals.some(n=>normals.some(m=>Math.abs(n[0]*m[0]+n[1]*m[1])<.1)))box(p[0]-.045,p[0]+.045,p[1]-.045,p[1]+.045,0,Z,style.wall,'wall');
+  if(layout.roofType===2){const q=layout.patio,depth=layout.W/2-q.v1,width=q.u1-q.u0;if(width>=depth){const ridge=Z;for(const u of [q.u0,q.u1]){const roofPoints=roof.filter(p=>p.main&&p.points.some(v=>Math.abs(v[0]-u)<1e-6&&v[1]>=q.v1-1e-6)).flatMap(p=>p.points.filter(v=>Math.abs(v[0]-u)<1e-6&&v[1]>=q.v1-1e-6&&v[1]<=layout.W/2+1e-6));const peak=roofPoints.filter(v=>Math.abs(v[1]-(q.v1+depth/2))<1e-5).reduce((h,v)=>Math.max(h,v[2]),ridge);polygon([[u,q.v1,Z],[u,layout.W/2,Z],[u,q.v1+depth/2,peak]],style.wall,0,'wall');}}}
+ }
+ const serviceColors={'service-stone':'#d9c9a5','service-tile':'#a98c69','service-iron':'#343b3c'};
+ for(const part of layout.serviceParts||[])for(const face of part.faces)polygon(face.map(i=>part.vertices[i]),serviceColors[part.material],part.material==='service-iron'?.55:0,'service');
  // Distinct roof materials and actual geometry, including all wings and courtyards.
  for(const face of roof){if(face.name.endsWith('frente'))continue;const p=face.points,wall=face.normal[2]<.1,zinc=style.mansardColor&&(!face.main||face.name.includes('inferior')),roofColor=zinc?style.mansardColor:style.roof;polygon(p,wall?style.wall:roofColor,zinc?.25:0,wall?'wall':'roof');
   if(!wall&&face.main&&layout.roofType&&p.length>=3){const a=p[0],b=p[1],c=p.at(-1),d=p.length===4?p[2]:p.at(-1),length=Math.hypot(b[0]-a[0],b[1]-a[1]);

@@ -31,6 +31,7 @@
    if(!neighbors.length)continue;
    ds.push({id:'C'+(i+1),name:'Saguão comum '+(i+1),type:'court',rect:r,height:Math.min(...neighbors.map(b=>b.Z)),solids:solids.filter(q=>q[0]<r[2]&&q[2]>r[0]&&q[1]<r[3]&&q[3]>r[1])});
   }
+  for(const d of ds)d.decks=geometry.buildings.flatMap(b=>b.decks||[]).map(b=>b.bounds).filter(b=>b[0]<d.rect[2]&&b[3]>d.rect[0]&&b[1]<d.rect[3]&&b[4]>d.rect[1]&&b[5]<d.height);
   return ds;
  }
  const inVoid=(p,d)=>contained(p,d.rect)&&!d.solids.some(r=>contained(p,r));
@@ -62,7 +63,7 @@
    });
    let conductance=0,thermalPower=0;
    thermal.samples.forEach((s,i)=>{const t=thermal.values[i];if(!Number.isFinite(t)||s.center[2]>d.height+.01)return;
-    const face=s.kind==='shaft-wall'||s.kind==='facade',ground=s.kind==='shaft'||s.kind==='court';if(!face&&!ground)return;
+    const face=s.kind==='shaft-wall'||s.kind==='facade',ground=s.kind==='shaft'||s.kind==='court'||s.kind==='balcony';if(!face&&!ground)return;
     const point=face?s.center.map((v,j)=>v+(s.n[j]||0)*.05):s.center;if(!inVoid(point,d))return;
     const G=hSurface*s.area;conductance+=G;thermalPower+=G*t;
    });
@@ -80,7 +81,11 @@
  }
  function roofWind(d){const [u0,v0,u1,v1]=d.rect,nx=Math.max(2,Math.ceil((u1-u0)/.4)),ny=Math.max(2,Math.ceil((v1-v0)/.4)),area=(u1-u0)*(v1-v0)/(nx*ny),samples=[];
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const u=u0+(i+.5)*(u1-u0)/nx,v=v0+(j+.5)*(v1-v0)/ny;if(inVoid([u,v],d))samples.push(sampleWind(d.wind,u,v));}
-  const mean=sum(samples)/Math.max(1,samples.length);return {area:area*samples.length,exchange:sum(samples.map(v=>Math.max(0,v-mean)))*area};
+  const mean=sum(samples)/Math.max(1,samples.length),roofArea=area*samples.length,sections=new Map();
+  // Treat the free cross-section at each balcony level as a series opening.
+  for(const b of d.decks||[]){const z=Math.round(b[5]*10)/10,overlap=Math.max(0,Math.min(u1,b[3])-Math.max(u0,b[0]))*Math.max(0,Math.min(v1,b[4])-Math.max(v0,b[1]));sections.set(z,(sections.get(z)||0)+overlap);}
+  const free=Array.from(sections.values(),covered=>Math.max(.05*roofArea,roofArea-covered)),flowArea=1/Math.sqrt(1/Math.max(1e-8,roofArea)**2+sum(free.map(a=>1/a**2-1/Math.max(1e-8,roofArea)**2)));
+  return {area:roofArea,flowArea,minimumSection:Math.min(roofArea,...free),exchange:sum(samples.map(v=>Math.max(0,v-mean)))*area};
  }
  function pressureNetwork(d,air,roof,thermal=true){
   const rho=d.rho,rhoS=thermal?density(air,d.airPressure):rho,buoyancy=g0*(rho-rhoS),area=roof.area;
@@ -89,7 +94,7 @@
   // the shaft/outdoor density difference produces the vertical stack head.
   const paths=d.openings.map(w=>({p:w.pressure+buoyancy*(d.height-w.z),A:w.effectiveArea})),q=(A,p)=>cd*A*Math.sign(p)*Math.sqrt(2*Math.abs(p)/rho);
   const range=Math.max(1,...paths.map(w=>Math.abs(w.p)))+1;let lo=-range,hi=range;
-  for(let i=0;i<55;i++){const m=(lo+hi)/2,F=sum(paths.map(w=>q(w.A,w.p-m)))-q(area,m);if(F>0)lo=m;else hi=m;}
+  for(let i=0;i<55;i++){const m=(lo+hi)/2,F=sum(paths.map(w=>q(w.A,w.p-m)))-q(roof.flowArea??area,m);if(F>0)lo=m;else hi=m;}
   const p=(lo+hi)/2,flows=paths.map(w=>q(w.A,w.p-p)),net=sum(flows);
   // Cooper horizontal opening model (EnergyPlus AirflowNetwork). The
   // maximum bidirectional exchange decreases to zero at purge pressure.
@@ -116,9 +121,11 @@
   const [x0,y0,x1,y1]=d.rect,W=x1-x0,L=y1-y0,ratio=resolution/.25,
    nx=Math.max(2,Math.min(Math.ceil(120/ratio),Math.ceil(W/resolution))),ny=Math.max(2,Math.min(Math.ceil(120/ratio),Math.ceil(L/resolution))),nz=Math.max(4,Math.min(Math.ceil(90/ratio),Math.ceil(d.height/(.5*ratio)))),dx=W/nx,dy=L/ny,dz=d.height/nz,P=nx*ny,M=P*nz,volume=dx*dy*dz;
   const mask=new Uint8Array(P),ids=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)if(inVoid([x0+(i+.5)*dx,y0+(j+.5)*dy],d))mask[j*nx+i]=1;
-  const boundary=new Float64Array(6*M),N=new Int32Array(6*M).fill(-1),diag=new Float64Array(M),rhs=new Float64Array(M),phi=new Float64Array(M),r=new Float64Array(M),p=new Float64Array(M),ap=new Float64Array(M),z=new Float64Array(M),G=[dy*dz/dx,dy*dz/dx,dx*dz/dy,dx*dz/dy,dx*dy/dz,dx*dy/dz],area=[dy*dz,dy*dz,dx*dz,dx*dz,dx*dy,dx*dy];
+  const plate=new Float64Array(M).fill(1);
+  for(const b of d.decks||[]){const k=Math.max(0,Math.min(nz-2,Math.round(b[5]/dz)-1));for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const u=x0+i*dx,v=y0+j*dy,overlap=Math.max(0,Math.min(u+dx,b[3])-Math.max(u,b[0]))*Math.max(0,Math.min(v+dy,b[4])-Math.max(v,b[1])),c=k*P+j*nx+i;plate[c]=Math.max(0,plate[c]-overlap/(dx*dy));}}
+  const boundary=new Float64Array(6*M),N=new Int32Array(6*M).fill(-1),diag=new Float64Array(M),rhs=new Float64Array(M),phi=new Float64Array(M),r=new Float64Array(M),p=new Float64Array(M),ap=new Float64Array(M),z=new Float64Array(M),G=[dy*dz/dx,dy*dz/dx,dx*dz/dy,dx*dz/dy,dx*dy/dz,dx*dy/dz],area=[dy*dz,dy*dz,dx*dz,dx*dz,dx*dy,dx*dy],conductance=(c,f)=>G[f]*(f===4?plate[c-P]:f===5?plate[c]:1);
   for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-   const h=j*nx+i,c=k*P+h;if(!mask[h])continue;ids.push(c);const n=[i>0&&mask[h-1]?c-1:-1,i<nx-1&&mask[h+1]?c+1:-1,j>0&&mask[h-nx]?c-nx:-1,j<ny-1&&mask[h+nx]?c+nx:-1,k>0?c-P:-1,k<nz-1?c+P:-1];for(let f=0;f<6;f++){N[6*c+f]=n[f];if(n[f]>=0)diag[c]+=G[f];}
+   const h=j*nx+i,c=k*P+h;if(!mask[h])continue;ids.push(c);const n=[i>0&&mask[h-1]?c-1:-1,i<nx-1&&mask[h+1]?c+1:-1,j>0&&mask[h-nx]?c-nx:-1,j<ny-1&&mask[h+nx]?c+nx:-1,k>0&&plate[c-P]>1e-8?c-P:-1,k<nz-1&&plate[c]>1e-8?c+P:-1];for(let f=0;f<6;f++){N[6*c+f]=n[f];if(n[f]>=0)diag[c]+=conductance(c,f);}
   }
   if(!ids.length)return null;
   // Map window flux to the actual raster boundary faces by overlap with
@@ -161,12 +168,12 @@
   const correction=balance/ids.length;for(const c of ids){r[c]=rhs[c]-correction;z[c]=r[c]/Math.max(diag[c],1e-12);p[c]=z[c];rr+=r[c]**2;rz+=r[c]*z[c];}
   const initial=Math.sqrt(rr),tol=Math.max(1e-10,initial*1e-6);let iterations=0;
   for(;iterations<700&&Math.sqrt(rr)>tol;iterations++){
-   let pap=0;for(const c of ids){let s=diag[c]*p[c];for(let f=0;f<6;f++){const n=N[6*c+f];if(n>=0)s-=G[f]*p[n];}ap[c]=s;pap+=p[c]*s;}
+   let pap=0;for(const c of ids){let s=diag[c]*p[c];for(let f=0;f<6;f++){const n=N[6*c+f];if(n>=0)s-=conductance(c,f)*p[n];}ap[c]=s;pap+=p[c]*s;}
    if(pap<=1e-24)break;const alpha=rz/pap;rr=0;let next=0;for(const c of ids){phi[c]+=alpha*p[c];r[c]-=alpha*ap[c];rr+=r[c]**2;z[c]=r[c]/Math.max(diag[c],1e-12);next+=r[c]*z[c];}
    const beta=next/rz;for(const c of ids)p[c]=z[c]+beta*p[c];rz=next;
   }
   const velocity=new Float32Array(3*M);let maxDiv=0,div2=0,vPed=0,nPed=0,meanVertical=0,meanSpeed=0;
-  for(const c of ids){const F=[];for(let f=0;f<6;f++){const n=N[6*c+f];F[f]=n>=0?G[f]*(phi[n]-phi[c]):boundary[6*c+f];}const div=sum(F)/volume;maxDiv=Math.max(maxDiv,Math.abs(div));div2+=div*div;const u=(F[1]-F[0])/(2*area[0]),v=(F[3]-F[2])/(2*area[2]),w=(F[5]-F[4])/(2*area[4]);velocity.set([u,v,w],3*c);const speed=Math.hypot(u,v,w);meanSpeed+=speed;meanVertical+=Math.abs(w);if(Math.floor(c/P)===Math.min(nz-1,Math.floor(1.5/dz))){vPed+=speed;nPed++;}}
+  for(const c of ids){const F=[];for(let f=0;f<6;f++){const n=N[6*c+f];F[f]=n>=0?conductance(c,f)*(phi[n]-phi[c]):boundary[6*c+f];}const div=sum(F)/volume;maxDiv=Math.max(maxDiv,Math.abs(div));div2+=div*div;const u=(F[1]-F[0])/(2*area[0]),v=(F[3]-F[2])/(2*area[2]),w=(F[5]-F[4])/(2*area[4]);velocity.set([u,v,w],3*c);const speed=Math.hypot(u,v,w);meanSpeed+=speed;meanVertical+=Math.abs(w);if(Math.floor(c/P)===Math.min(nz-1,Math.floor(1.5/dz))){vPed+=speed;nPed++;}}
   const result={nx,ny,nz,dx,dy,dz,cells:ids.length,meanSpeed:meanSpeed/ids.length,meanVertical:meanVertical/ids.length,pedestrian:vPed/Math.max(1,nPed),roofUp:up,roofDown:down,balance:Math.abs(balance),maxDiv,rmsDiv:Math.sqrt(div2/ids.length),iterations,missed,rect:d.rect,height:d.height};
   if(visual){result.velocity=velocity;result.mask=mask;}return result;
  }
@@ -176,7 +183,7 @@
   let relative=sensitivity(coarse,fine);
   if(relative>.05&&fine.cells<20000){const next=refinedField(d,flow,.125,true);if(next){coarse={...fine,velocity:undefined,mask:undefined};fine=next;relative=sensitivity(coarse,fine);}}
   const difference=Math.abs(fine.meanSpeed-coarse.meanSpeed);
-  return {id:d.id,name:d.name,height:d.height,area:flow.roof.area,air:flow.air,Ta:d.Ta,surfaceTemp:d.surfaceTemp,stackHead:flow.stackHead,net:flow.net,windOnlyNet:isothermal.net,windowIn:flow.windowIn,windowOut:flow.windowOut,windowInIsothermal:isothermal.windowIn,roofThermalExchange:flow.exchange,roofWindExchange:flow.roof.exchange,energyResidual:flow.energyResidual,openingCount:d.openings.length,openings:d.openings.map(({center,ends,normal,bottom,top,floor},i)=>({center,ends,normal,bottom,top,floor,flow:flow.flows[i]})),coarse,fine,difference,relative};
+  return {id:d.id,name:d.name,height:d.height,area:flow.roof.area,minimumSection:flow.roof.minimumSection,deckCount:d.decks?.length||0,air:flow.air,Ta:d.Ta,surfaceTemp:d.surfaceTemp,stackHead:flow.stackHead,net:flow.net,windOnlyNet:isothermal.net,windowIn:flow.windowIn,windowOut:flow.windowOut,windowInIsothermal:isothermal.windowIn,roofThermalExchange:flow.exchange,roofWindExchange:flow.roof.exchange,energyResidual:flow.energyResidual,openingCount:d.openings.length,openings:d.openings.map(({center,ends,normal,bottom,top,floor},i)=>({center,ends,normal,bottom,top,floor,flow:flow.flows[i]})),coarse,fine,difference,relative};
  }
  function compute(input){return prepare(input.geometry,input.thermal,input.weather,input.wind,input.opening,input.interior,input.pressurePa).map(solve).filter(Boolean);}
  const api={domains,prepare,solveAir,pressureNetwork,refinedField,solve,compute,density};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.BlockVentilation=api;
