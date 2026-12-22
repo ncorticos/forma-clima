@@ -1,8 +1,9 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
-import { modularModel } from './gaveto-modular-renderer.js?v=2.25.2';
-import { typologyModel } from './typology-renderer.js?v=2.25.2';
-import { pombalinoPaving, disposePaving } from './pombalino-paving.js?v=2.25.2';
+import { modularModel } from './gaveto-modular-renderer.js?v=2.26.0';
+import { typologyModel } from './typology-renderer.js?v=2.26.0';
+import { pombalinoPaving, disposePaving } from './pombalino-paving.js?v=2.26.0';
+import { entorno } from './entorno.js?v=2.26.0';
 
 const modelPromises=new Map();
 function loadModel(key='reference') {
@@ -13,13 +14,13 @@ function loadModel(key='reference') {
       let bytes;
       if (typeof DecompressionStream !== 'undefined') {
         try {
-          const response = await fetch(assetURL.href + '.gz?v=2.25.2');
+          const response = await fetch(assetURL.href + '.gz?v=2.26.0');
           if (!response.ok) throw new Error('compressed model unavailable');
           bytes = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
         } catch { /* Compatibility fallback uses the standard GLB. */ }
       }
       if (!bytes) {
-        const response = await fetch(assetURL.href+'?v=2.25.2');
+        const response = await fetch(assetURL.href+'?v=2.26.0');
         if (!response.ok) throw new Error('model unavailable');
         bytes = await response.arrayBuffer();
       }
@@ -92,7 +93,11 @@ async function previewFor(key){
  if(key==='reference'){await referencePreview();return {scene,bounds,reference:true};}
  if(!modularPreviews.has(key)){
   const studio=key.startsWith('typology:'),model=await modelFor(key,!studio),box=new THREE.Box3().setFromObject(model);
-  modularPreviews.set(key,{scene:studio?typologyScene(model):litScene(model,true),bounds:box,shadows:false,studio});
+  const scene=studio?typologyScene(model):litScene(model,true);
+  // o entorno fica fora do enquadramento: a câmara continua a medir só o edifício
+  if(studio){const around=entorno(window.getTypologyLayout27(key),model);around.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(around);}
+  if(studio)box.expandByVector(new THREE.Vector3(1.8,0,1.8)); // folga para se ver o entorno
+  modularPreviews.set(key,{scene,bounds:box,shadows:false,studio});
   if(modularPreviews.size>4){const old=modularPreviews.keys().next().value;disposePaving(modularPreviews.get(old).scene);modularPreviews.get(old).scene.traverse(o=>{if(o.isLight){o.shadow?.map?.dispose();o.shadow?.mapPass?.dispose();}});modularPreviews.delete(old);}
  }
  return modularPreviews.get(key);

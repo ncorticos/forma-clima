@@ -154,6 +154,13 @@
    if(opts.flat){box(s0-.1/len,s1+.1/len,d0-.1,d1+.1,z1,z1+.12,opts.deck||style.trim);return;}
    gable(s0,s1,d0,d1,z1,Math.abs(d1-d0)*.22,opts.wall||style.wall,opts.roof||style.roof);
   };
+  const paving=(s0,s1,d0,d1)=>{ // lajedo do pátio: material corrente da região, ilustrativo
+    const key=String(layout.archKey||''),[joint,tones,size]=/^az-/.test(key)?['#55524e',['#6e6a65','#7a766f','#66635e'],.62]:/^md-/.test(key)?['#8a857b',['#a8a296','#989288','#b4aea2'],.6]:
+      /^pt-(alentejo|alg|sado|ale|setubal|ribatejo|rib-|monte|saloia|torreada|casal)/.test(key)?['#b59a80',['#c08a68','#b97f5f','#c99676'],.65]:['#8d887c',['#b4aea1','#a8a295','#bfb9ab'],.95];
+    box(s0,s1,d0,d1,-.05,-.008,joint);
+    const nx=Math.min(22,Math.max(1,Math.round((s1-s0)*len/size))),ny=Math.min(8,Math.max(1,Math.round((d1-d0)/size))),ds=(s1-s0)/nx,dd=(d1-d0)/ny,g=.018;
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const s=s0+i*ds,d=d0+j*dd;box(s+g/len,s+ds-g/len,d+g,d+dd-g,-.02,0,tones[(i*7+j*5+i*j)%3]);}
+  };
   const rail=(s0,s1,d,z,c=C.woodD)=>{line(P(s0,d,z+.95),P(s1,d,z+.95),.04,c);const k=Math.max(2,Math.round((s1-s0)*len/.22));for(let i=0;i<=k;i++){const s=s0+(s1-s0)*i/k;line(P(s,d,z),P(s,d,z+.95),.018,c);}};
   const upper=n>1?h:Math.min(1.6,Z*.55),vdepth=Math.min(1.35,dep*.3);
   const feature={
@@ -195,7 +202,7 @@
     const lo=Math.min(a,b),hi=Math.max(a,b);box(-.04,-.04+t/len,lo,hi,0,z,style.wall);box(1.04-t/len,1.04,lo,hi,0,z,style.wall);
     const gate=1.3/len;box(-.04,.62-gate/2,b-t/2,b+t/2,0,z,style.wall);box(.62+gate/2,1.04,b-t/2,b+t/2,0,z,style.wall);
     for(const s of [.62-gate/2,.62+gate/2])box(s-.12/len,s+.12/len,b-.16,b+.16,0,z+.4,style.trim);
-    box(-.04,1.04,lo,hi,-.05,0,C.ground);
+    paving(-.04,1.04,lo,hi);
    },
    annex({side,len:fl=.5,dep:fd=.7,tall}){
     const z=tall?Z+1:Math.min(Z,2.7);
