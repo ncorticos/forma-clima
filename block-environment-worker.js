@@ -1,5 +1,5 @@
 self.FormaBlockThermal=true;
-importScripts('service-balconies.js?v=2.26.0','block-environment-core.js?v=2.26.0','thermal.js?v=2.26.0');
+importScripts('service-balconies.js?v=2.26.1','block-environment-core.js?v=2.26.1','thermal.js?v=2.26.1');
 let geometry,weather,thermalWeather,referenceGeometry,external,interiorCache=new Map(),thermalCache=new Map(),floorSummaryCache=new Map();
 const mean=(samples,values)=>{let energy=0,area=0;for(let i=0;i<samples.length;i++){if(!Number.isFinite(values[i]))continue;energy+=samples[i].area*values[i];area+=samples[i].area;}return area?energy/area:0;};
 function interiorSamples(g,floor,building,workHeight,reference=false){const key=[reference,floor,building,workHeight].join('|');if(!interiorCache.has(key)){interiorCache.set(key,BlockEnvironment.makeInterior(g,floor,building,workHeight));if(interiorCache.size>(referenceGeometry?24:3))interiorCache.delete(interiorCache.keys().next().value);}return interiorCache.get(key);}
