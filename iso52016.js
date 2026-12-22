@@ -33,7 +33,7 @@ function resolve(A, B, n) {
 }
 /* zona: {Cint J/K, elements:[{type:'OP'|'W', A, h, k, a, tau, hci, hri, hce, hre, Fsk}], Htb W/K,
  *        dSky K, fintc, fsolc, fHc, fCc, PH W, PC W (negativo)}
- * hora: {te, tsup, Hve W/K, phiInt W, Hset, Cset, sol:[W/m² por elemento]} */
+ * hora: {te, tsup, Hve W/K, phiInt W, Hset, Cset, sol:[W/m² por elemento], tau?:[transmissão nesta hora, por elemento]} */
 function criaZona(zona, inicial = 20, dt = 3600) {
   const els = zona.elements.filter(e => e.A > 0), idx = zona.elements.map((e, i) => i).filter(i => zona.elements[i].A > 0);
   const base = [];
@@ -50,7 +50,7 @@ function criaZona(zona, inicial = 20, dt = 3600) {
   return function passo(q) {
     const A = Array.from({length: n}, () => new Float64Array(n)), b = new Float64Array(n), u = new Float64Array(n), du = new Float64Array(n);
     let phiSol = 0;
-    els.forEach((e, j) => { phiSol += (e.tau || 0) * e.A * (q.sol[idx[j]] || 0); });
+    els.forEach((e, j) => { phiSol += (q.tau?.[idx[j]] ?? e.tau ?? 0) * e.A * (q.sol[idx[j]] || 0); });
     const Htb = zona.Htb || 0, C = zona.Cint / dt;
     // Nó do ar.
     A[0][0] = C + Htb + q.Hve + els.reduce((s, e) => s + e.A * e.hci, 0);
@@ -85,7 +85,13 @@ function criaZona(zona, inicial = 20, dt = 3600) {
     return {phi, top: top(anterior), ar: anterior[0]};
   };
 }
-const api = {COEF, MASSA, nos, criaZona};
+// Controlo por hora, com o estado da hora anterior. Hipóteses de utilização, não da norma.
+// Proteção móvel: fecha com radiação forte no vão e interior já ameno (não corta os ganhos de inverno).
+const protege = (radiacao, topo, q) => radiacao > q.limiar && topo > (q.Hset + q.Cset) / 2;
+// Ventilação noturna: das 22 h às 7 h (hora final do intervalo 23–7), com o exterior pelo menos 2 °C
+// mais fresco e sem arrefecer abaixo de Hset + 2.
+const noite = (hora, topo, ar, te, Hset) => (hora > 22 || hora <= 7) && topo > Hset + 2 && ar > te + 2;
+const api = {COEF, MASSA, nos, criaZona, protege, noite};
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else scope.FormaISO52016 = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -11,4 +11,11 @@ assert(Math.abs(o.top - set) < 1e-9);
 assert.deepStrictEqual(iso.nos('OP', 3, 800, 'D').h, [2, 1, 1, 2]);
 assert.deepStrictEqual(iso.nos('OP', 3, 800, 'D').k, [100, 200, 200, 200, 100]);
 assert.deepStrictEqual(iso.nos('OP', 3, 800, 'IE').k, [400, 0, 0, 0, 400]);
+// Controlos e transmissão horária.
+const q = {Hset: 20, Cset: 26, limiar: 300};
+assert(iso.protege(301, 24, q) && !iso.protege(299, 24, q) && !iso.protege(500, 22, q));
+assert(iso.noite(23, 25, 25, 15, 20) && !iso.noite(12, 25, 25, 15, 20) && !iso.noite(2, 21, 25, 15, 20) && !iso.noite(2, 25, 16, 15, 20));
+const sol = {te, tsup: te, Hve, phiInt: 0, Hset: set, Cset: 26, sol: [500]};
+const vidro = () => iso.criaZona({...zona, elements: [{...zona.elements[0], tau: .6}]});
+assert(vidro()({...sol, tau: [0]}).phi > vidro()(sol).phi);
 console.log('OK teste-iso52016');
