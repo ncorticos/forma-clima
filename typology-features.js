@@ -304,7 +304,7 @@
     const w=Math.min(1,len*.22)/len,h0=Math.min(1.3,z*.45),arch=(k,d,c)=>poly([P(.5-w*k,d,0),...Array.from({length:13},(_,i)=>{const a=Math.PI-i*Math.PI/12;return P(.5+Math.cos(a)*w*k,d,h0+Math.sin(a)*w*len*k);}),P(.5+w*k,d,0)],c,'detail');
     arch(1.3,.02,'#8f6a52');arch(1,.04,'#1f1c19');
     const R=z*1.5;for(const s of [.15,.85])poly([P(s,-dep,0),P(s,-dep-R,0),P(s,-dep,z)],C.stone,'wall');
-    poly([P(.15,-dep,z),P(.85,-dep,z),P(.85,-dep-R,0),P(.15,-dep-R,0)],C.ochre,'detail');},
+    poly([P(.15,-dep,z),P(.85,-dep,z),P(.85,-dep-R,0),P(.15,-dep-R,0)],'#a08c6c','detail');},
    portal(){ // portão de carro com padieira de granito e beirado de telha, no murete da frente
     const d=Math.max(2,dep*.8*(list.find(f=>f[0]==='yard')?.[1]?.deep??1)),m=.62,w=Math.min(1.5,len*.2)/len;
     for(const x of [m-w,m+w])box(x-.18/len,x+.18/len,d-.22,d+.22,0,2.6,C.granite);
