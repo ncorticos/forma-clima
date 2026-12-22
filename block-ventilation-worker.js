@@ -1,4 +1,4 @@
-importScripts('block-ventilation.js?v=2.24.1');
+importScripts('block-ventilation.js?v=2.24.2');
 self.onmessage=({data})=>{
  try{const results=BlockVentilation.compute(data),reference=data.reference?BlockVentilation.compute({...data,...data.reference}).map(({id,openings,net,area})=>({id,openings,net,area})):null;self.postMessage({results,reference},results.flatMap(r=>[r.fine.velocity.buffer,r.fine.mask.buffer]));}
  catch(error){self.postMessage({error:String(error.message||error)});}

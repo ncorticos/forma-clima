@@ -151,7 +151,7 @@
    const face=opts.face??d1,sign=opts.face!==undefined?(opts.face===d0?-1:1):1,w=(s1-s0);
    box(s0+w*.18,s0+w*.18+Math.min(.9,w*len*.3)/len,face,face+sign*.04,0,Math.min(2,z1*.8),C.woodD,'door');
    box(s0+w*.62,s0+w*.62+Math.min(.7,w*len*.2)/len,face,face+sign*.04,z1*.4,z1*.72,'#5a7482','glass');
-   if(opts.flat){box(s0-.1/len,s1+.1/len,d0-.1,d1+.1,z1,z1+.12,style.trim);return;}
+   if(opts.flat){box(s0-.1/len,s1+.1/len,d0-.1,d1+.1,z1,z1+.12,opts.deck||style.trim);return;}
    gable(s0,s1,d0,d1,z1,Math.abs(d1-d0)*.22,opts.wall||style.wall,opts.roof||style.roof);
   };
   const rail=(s0,s1,d,z,c=C.woodD)=>{line(P(s0,d,z+.95),P(s1,d,z+.95),.04,c);const k=Math.max(2,Math.round((s1-s0)*len/.22));for(let i=0;i<=k;i++){const s=s0+(s1-s0)*i/k;line(P(s,d,z),P(s,d,z+.95),.018,c);}};
@@ -209,7 +209,7 @@
      poly([P(a,-dep-d-ov,z),P(m,-dep-d-ov,top),P(m,-dep,top),P(a,-dep,z)],style.roof,'roof');poly([P(b,-dep-d-ov,z),P(b,-dep,z),P(m,-dep,top),P(m,-dep-d-ov,top)],style.roof,'roof');
      poly([P(s0,-dep-d,z),P(s1,-dep-d,z),P(m,-dep-d,top)],style.wall,'wall');};
     wing(0,w,1);if(count>1)wing(1-w,1,-1);},
-   flatwing(){const w=Math.min(len*.45,5)/len,z=Math.min(Z,3);house(1,1+w,-dep,0,z,{flat:true});for(const [a,b,c,d] of [[1,1+w,-.12,0],[1,1+w,-dep,-dep+.12],[1+w-.12/len,1+w,-dep,0]])box(a,b,c,d,z+.12,z+.6,style.wall);},
+   flatwing(){const w=Math.min(len*.45,5)/len,z=Math.min(Z,3);house(1,1+w,-dep,0,z,{flat:true,deck:'#bd8a6c'});for(const [a,b,c,d] of [[1,1+w,-.12,0],[1,1+w,-dep,-dep+.12],[1+w-.12/len,1+w,-dep,0]])box(a,b,c,d,z+.12,z+.6,style.wall);},
    cistern(){const r=Math.min(.85,dep*.2),p=P(1+(r+.35)/len,-dep*.25,0);cyl(p,0,.9,r,r,C.white);dome(p,.9,r,r*.75,C.white);},
    plinth({h:ph=1}){out.lift=ph;box(-.001,1.001,-dep,0,0,ph,style.base);const steps=5;for(let i=0;i<steps;i++)box(.62,.62+1/len,(steps-i-1)*.28,(steps-i)*.28,0,ph*(i+1)/steps,C.stone);},
    stilts({h:sh=1.2}={}){out.lift=sh;const k=Math.max(2,Math.round(len/2));for(let i=0;i<=k;i++)for(const d of [-.15,-dep/2,-dep+.15])line(P(.02+.96*i/k,d,0),P(.02+.96*i/k,d,sh),.11,C.woodD);box(0,1,-dep,0,sh-.14,sh,C.wood);},
@@ -349,7 +349,7 @@
     for(let s=.12;s<1;s+=.19){box(s,s+.55/len,.15,.55,.07,.45,'#a9593d');cyl(P(s+.27/len,.35,0),.45,.85,.26,.1,C.leaf,10);}},
    garden(){const d=Math.max(2,dep*.4);for(const [s,y,r] of [[.08,d*.55,.45],[.9,d*.6,.6],[.22,d*.3,.3]]){const q=P(s,y,0);cyl(q,0,.35,.07,.07,C.woodD,8);dome(q,.35,r,r,C.leaf,14);}},
    poial(){box(.04,.34,0,.42,0,.45,style.wall);box(.04,.34,0,.46,.45,.52,C.stone);box(.7,.96,.02,.5,0,.32,'#a9593d');for(const s of [.75,.83,.91])dome(P(s,.26,0),.32,.16,.22,C.leaf,10);},
-   oven(){out.replace=true;const r=Math.min(L,W)*.42;cyl([0,0],0,.9,r*1.02,r*1.02,style.side);dome([0,0],.9,r,r*.95,style.wall);box(.5-.4/len,.5+.4/len,-dep/2+r*.9,-dep/2+r*1.12,.9,1.5,'#26211d');box(.5-.55/len,.5+.55/len,-dep/2+r,-dep/2+r*1.28,.8,.9,style.base);cyl([0,-r*.45],r*1.5,r*1.5+.55,.14,.12,style.wall,10);}
+   oven(){out.replace=true;const r=Math.min(L,W)*.42;cyl([0,0],0,.9,r*1.02,r*1.02,style.side);dome([0,0],.9,r,r*.95,style.wall);const m=Math.min(.4,r*.3);box(.5-m/len,.5+m/len,-dep/2+r*.9,-dep/2+r*1.06,.9,.9+Math.min(.6,r*.4),'#26211d');box(.5-m*1.4/len,.5+m*1.4/len,-dep/2+r,-dep/2+r*1.28,.8,.9,style.base);cyl([0,-r*.45],r*1.5,r*1.5+.55,.14,.12,style.wall,10);}
   };
   function dome(p,z,r,hh,c,seg=24){const k=6;for(let i=0;i<k;i++){const a=i*Math.PI/2/k,b=(i+1)*Math.PI/2/k;cyl(p,z+hh*Math.sin(a),z+hh*Math.sin(b),r*Math.cos(a),r*Math.max(.02,Math.cos(b)),c,seg);}}
   // plinth e stilts primeiro: definem a cota a que assenta o corpo.
