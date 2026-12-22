@@ -56,4 +56,8 @@ Novo território: ficheiro com `cobre`, `divisoes`, `usos`, `avalia` e `fontes`,
 Lisboa, ano, fachada sem obstáculos, kWh/m² (antes → agora): Sul 1252 → 1362 · Este 963 → 1038 · Norte 460 → 434.
 Ainda com céu isotrópico: temperaturas de superfície, índice de exposição dos arquétipos, estudo por fachada dos ensaios e vista de quarteirão.
 
-Por fazer: ISO 52016-1 (energia).
+
+## Energia · versão 2.32.0
+`iso52016.js`: método horário da ISO 52016-1 (6.5), a partir da estrutura das equações na folha de demonstração v3.00 do EPB Center (guia: CC BY-NC-ND 4.0; nenhum ficheiro deles está no repositório).
+Verificação local, 9504 horas cada: casos BESTEST 600 (aquecimento 5,385 MWh, arrefecimento 8,041) e 940 (1,318 e 3,510), sem diferença hora a hora face à folha. Não é a verificação da cláusula 7.2 da norma.
+`energia.js`: bloco retangular de uma zona; sem solo (ISO 13370), sombras, proteções solares nem humidade.
