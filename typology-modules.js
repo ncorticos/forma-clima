@@ -32,7 +32,7 @@
    const wh=Math.min(.82,Math.max(ph,target/.80))*h;
    const margin=Math.min(.10,length/(Math.max(1,units)*8)),spacing=length/doorUnits,ww=Math.max(0,Math.min(spacing-2*margin,facade.widthLimit||1.25,target*length*h/(Math.max(1,units)*wh)));
    const doors=[];
-   if(m===0&&entry)for(let j=0;j<doorUnits;j++)if(facade.patio?j%2===0:facade.porto?j===0:cls==='urb'?j%2===0:j===Math.floor((doorUnits-1)/2))doors.push(j);
+   if(m===0&&entry)for(let j=0;j<doorUnits;j++)if(facade.porto?j===0:cls==='urb'?j%2===0:j===Math.floor((doorUnits-1)/2))doors.push(j);
    const bottom=m*h+(nobre?.05*h:Math.max(.04*h,Math.min(.30*h,h-wh-.06*h))),top=Math.min((m+1)*h-.04*h,bottom+wh);
    for(let j=0;j<doorUnits;j++){
     const cx=(j+.5)*spacing,door=doors.includes(j),width=door?Math.min(1.13,spacing*.72,Math.max(.70,ww*1.1)):ww;
@@ -54,7 +54,6 @@
   if(/palheiro|madeira do litoral|costa nova/.test(desc)){s.wall='#e6d9c1';s.side='#c2b59b';s.trim='#f3eee1';s.detail=/costa nova/.test(desc)?'striped':'wood';if(s.detail==='striped'){s.wall='#6e91a5';s.side='#648193';s.base='#537485';}s.roof='#bc7857';}
   if(/acoteia|platibanda/.test(desc))s.detail='parapet';
   s.balcony=/balcao|varanda/.test(desc);
-  if(key==='pt-lisboa-patio')Object.assign(s,{wall:'#e8dfc7',side:'#e8dfc7',trim:'#eee9d9',base:'#a99e87',roof:'#ae6648',glass:'#52696b',frame:'#797c63',detail:'worker',texture:'tile',balcony:false});
   if(/^pt-porto-esguia/.test(key)){Object.assign(s,{wall:'#9ebbb4',side:'#d8cfbb',party:'#d8d1c4',trim:'#abab9e',base:'#92958c',roof:'#a75f3e',glass:'#52696b',frame:'#e6e9df',detail:'porto',texture:'tile',balcony:true,chimney:'porto'});return s;}
   if(/gaioleiro/.test(desc)){Object.assign(s,{wall:'#e4c990',side:'#ddc69a',trim:'#f0e2c7',base:'#b6a48b',roof:'#b76c4c',mansardColor:'#5c6268',glass:'#526874',detail:'gaioleiro',texture:'tile',balcony:true,chimney:'brick'});return s;}
   // Documented urban finishes, independent of the dimensions of each module.

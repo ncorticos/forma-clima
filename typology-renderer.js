@@ -4,7 +4,7 @@ import { mergeGeometries } from './vendor/three/BufferGeometryUtils.js';
 const cache=new Map();
 const world=([u,v,z])=>new THREE.Vector3(-v,z,u);
 function build(layout){
- const {style,Z,floors,edges,rects,roof}=layout,groups=new Map(),materials=new Map(),h=Z/floors;
+ const extra=globalThis.TypologyFeatures?.features(layout),{Z,floors,edges:allEdges,rects:allRects,roof:allRoof}=layout,style=extra?.style||layout.style,edges=extra?.replace?[]:allEdges,rects=extra?.replace?[]:allRects,roof=extra?.replace||extra?.flat?[]:allRoof,groups=new Map(),materials=new Map(),h=Z/floors;
  // The same finish can occur on a primary surface and on its trim. Keep the
  // physical role independent of its colour so the analysis can preserve details.
  function mat(color,metal=0,role='detail'){
@@ -32,8 +32,7 @@ function build(layout){
  function line(a,b,r,color,metal=0,role='detail'){const p=world(a),q=world(b),d=q.clone().sub(p);if(d.length()<.012)return;const g=new THREE.CylinderGeometry(r,r,d.length(),5,1);g.applyMatrix4(new THREE.Matrix4().compose(p.clone().add(q).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()),new THREE.Vector3(1,1,1)));add(g,mat(color,metal,role));}
  const thickness=Math.min(.26,Math.min(layout.L,layout.W)*.08),metal='#35434a',doorColor=style.detail==='plain'?'#426889':'#6d5f4f';
  for(const q of rects)for(let m=0;m<floors;m++){const margin=Math.min(.06,(q.u1-q.u0)/12,(q.v1-q.v0)/12);box(q.u0+margin,q.u1-margin,q.v0+margin,q.v1-margin,m*h-.05,m*h+.045,m===0?style.base:'#b6b9b2');}
- if(layout.patio){const q=layout.patio;box(q.u0,q.u1,q.v0,q.v1,-.08,.005,'#c7b9a2','courtyard');for(let u=q.u0+.45;u<q.u1;u+=.45)box(u-.006,u+.006,q.v0,q.v1,.006,.009,'#b3a78f','courtyard');for(let v=q.v0+.45;v<q.v1;v+=.45)box(q.u0,q.u1,v-.006,v+.006,.006,.009,'#b3a78f','courtyard');}
- if(layout.lightwell){const c=layout.lightwell;box(c.u0,c.u1,c.v0,c.v1,-.08,.005,'#a59f8b','detail');}
+ if(layout.lightwell&&!extra?.replace){const c=layout.lightwell;box(c.u0,c.u1,c.v0,c.v1,-.08,.005,'#a59f8b','detail');}
  for(const e of edges){
   const p=(t,z,d=0)=>[e.A[0]+e.du*t+e.normal[0]*d,e.A[1]+e.dv*t+e.normal[1]*d,z],L=e.length;
   function panel(t,r,z0,z1,d0,d1,color,metal=0,role='detail'){if(Math.min((r-t)*L,z1-z0,d1-d0)<.0005)return;solid([p(t,z0,d0),p(r,z0,d0),p(r,z0,d1),p(t,z0,d1),p(t,z1,d0),p(r,z1,d0),p(r,z1,d1),p(t,z1,d1)],color,metal,role);}
@@ -102,13 +101,6 @@ function build(layout){
   }
   if(style.detail==='parapet'&&!layout.roofType)panel(0,1,Z,Z+.30,-.10,.035,style.wall);
  }
- // Close plaster corners and the exposed triangular party gables at the
- // roof junctions of the three wings of the workers' courtyard.
- if(layout.patio){
-  const corners=new Map();for(const e of edges)for(const p of [e.A,e.B]){const k=p.map(v=>v.toFixed(5)).join('/'),item=corners.get(k)||{p,normals:[]};item.normals.push(e.normal);corners.set(k,item);}
-  for(const {p,normals} of corners.values())if(normals.some(n=>normals.some(m=>Math.abs(n[0]*m[0]+n[1]*m[1])<.1)))box(p[0]-.045,p[0]+.045,p[1]-.045,p[1]+.045,0,Z,style.wall,'wall');
-  if(layout.roofType===2){const q=layout.patio,depth=layout.W/2-q.v1,width=q.u1-q.u0;if(width>=depth){const ridge=Z;for(const u of [q.u0,q.u1]){const roofPoints=roof.filter(p=>p.main&&p.points.some(v=>Math.abs(v[0]-u)<1e-6&&v[1]>=q.v1-1e-6)).flatMap(p=>p.points.filter(v=>Math.abs(v[0]-u)<1e-6&&v[1]>=q.v1-1e-6&&v[1]<=layout.W/2+1e-6));const peak=roofPoints.filter(v=>Math.abs(v[1]-(q.v1+depth/2))<1e-5).reduce((h,v)=>Math.max(h,v[2]),ridge);polygon([[u,q.v1,Z],[u,layout.W/2,Z],[u,q.v1+depth/2,peak]],style.wall,0,'wall');}}}
- }
  const serviceColors={'service-stone':'#d9c9a5','service-tile':'#a98c69','service-iron':'#343b3c'};
  for(const part of layout.serviceParts||[])for(const face of part.faces)polygon(face.map(i=>part.vertices[i]),serviceColors[part.material],part.material==='service-iron'?.55:0,'service');
  // Distinct roof materials and actual geometry, including all wings and courtyards.
@@ -120,7 +112,7 @@ function build(layout){
 
   }
  }
- for(const d of layout.dormers){
+ for(const d of extra?.replace?[]:layout.dormers){
   const p=(s,t,z)=>d.ux?[d.u+d.sign*t,d.v+s,z]:[d.u+s,d.v+d.sign*t,z],z=d.z,top=z+d.ht,gw=d.glassHalf,lo=d.glassBottom,hi=d.glassTop,dormWall=d.gaioleiro?style.mansardColor:style.wall,dormSide=d.gaioleiro?style.mansardColor:style.side;
   polygon([p(-d.w,0,z),p(-gw,0,z),p(-gw,0,top),p(-d.w,0,top)],dormWall,0,'wall');polygon([p(gw,0,z),p(d.w,0,z),p(d.w,0,top),p(gw,0,top)],dormWall,0,'wall');
   polygon([p(-gw,0,z),p(gw,0,z),p(gw,0,lo),p(-gw,0,lo)],dormWall,0,'wall');polygon([p(-gw,0,hi),p(gw,0,hi),p(gw,0,top),p(-gw,0,top)],dormWall,0,'wall');
@@ -160,7 +152,7 @@ function build(layout){
    line(point(i,eave),point(j,eave),.035,'#596359',.45,'roof-detail');
   }
  }
- for(const c of layout.chimneys||[]){
+ for(const c of extra&&(extra.replace||extra.flat||extra.noChimney)?[]:layout.chimneys||[]){
   const {u,v,width:w,depth:d,z0,z1,type}=c,finish=type==='porto'?'#ded2ba':type==='brick'?'#ad765a':type==='algarvia'||type==='large'?'#eee8d8':style.wall;
   if(type==='algarvia'){
    const radius=Math.min(w,d)*.45,stem=z1-.36;
@@ -171,6 +163,15 @@ function build(layout){
    box(u-w/2,u+w/2,v-d/2,v+d/2,z0,z1,finish);
    box(u-w/2-.07,u+w/2+.07,v-d/2-.07,v+d/2+.07,z1,z1+.1,type==='brick'||type==='porto'?'#995139':style.trim);
    box(u-w*.31,u+w*.31,v-d*.31,v+d*.31,z1+.101,z1+.116,'#34302b');
+  }
+ }
+ if(extra){
+  // O corpo sobe para assentar em palafitas ou embasamento; os traços já vêm cotados.
+  if(extra.lift)for(const items of groups.values())for(const g of items)g.translate(0,extra.lift,0);
+  for(const p of extra.prims){
+   if(p.t==='poly')polygon(p.pts,p.c,0,p.role);
+   else if(p.t==='line')line(p.a,p.b,p.r,p.c);
+   else{const g=new THREE.CylinderGeometry(p.r1,p.r0,p.z1-p.z0,p.seg,1,p.open);g.translate(-p.v,(p.z0+p.z1)/2,p.u);add(g,mat(p.c));}
   }
  }
  const group=new THREE.Group();group.name='Modular '+layout.key;
