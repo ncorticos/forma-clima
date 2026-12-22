@@ -6,6 +6,7 @@ const el = id => document.getElementById(id);
 const num = (v, d = 1) => v.toFixed(d).replace('.', ',');
 const depois = el('params'), iso = scope.FormaISO52016;
 if (!depois || !iso) return;
+const PSI = {terreo: 'piso térreo', intermedio: 'laje intermédia (meia)', cobertura: 'cobertura', canto: 'canto saliente', caixilharia: 'caixilharia', estore: 'caixa de estores'};
 const box = document.createElement('details');
 box.id = 'energia';
 const campo = (id, rotulo, valor, min, max, passo) => '<label>' + rotulo + ' <input id="' + id + '" type="number" value="' + valor + '" min="' + min + '" max="' + max + '" step="' + passo + '"></label>';
@@ -19,8 +20,12 @@ box.innerHTML = '<summary>Energia · aquecimento e arrefecimento (ISO 52016-1, h
   '<label><input id="enSombra" type="checkbox" checked style="width:auto"> Sombras da envolvente e do próprio edifício</label>' +
   '<br><label><input id="enSolo" type="checkbox" checked style="width:auto"> Pavimento térreo sobre o terreno</label>' +
   campo('enIso', 'Isolamento do pavimento · cm', 4, 0, 30, 1) +
+  '<br><label>Pontes térmicas <select id="enPT"><option value="pt33">Portugal · pela posição do isolamento (Manual SCE, tab. 33)</option><option value="pt34">Portugal · valores por defeito (tab. 34, edifícios existentes)</option><option value="meus">ψ próprios (ISO 10211 ou catálogo ISO 14683)</option><option value="nao">Não contar</option></select></label><br>' +
+  '<span>ψ em W/(m·K): </span>' + Object.entries(PSI).map(([k, nome]) => campo('enPsi_' + k, nome, 0, -.5, 2, .05)).join('') + '<br>' +
+  campo('enJl', 'Vão típico · largura m', 1.2, .3, 6, .1) + campo('enJa', 'altura m', 1.2, .3, 4, .1) +
+  '<label><input id="enEstore" type="checkbox" checked style="width:auto"> Caixa de estores</label><label><input id="enToca" type="checkbox" style="width:auto"> Isolante da parede toca a caixilharia</label>' +
   '<p><button type="button" id="enCalc">Calcular</button></p><div id="enOut" aria-live="polite"></div>' +
-  '<small>Método horário da <a href="https://www.iso.org/standard/65696.html" target="_blank" rel="noopener">ISO 52016-1:2017</a>. As equações reproduzem, hora a hora, a <a href="https://epb.center/document/demo-en-iso-52016-1/" target="_blank" rel="noopener">folha de demonstração do EPB Center</a> nos casos BESTEST 600 e 940; o texto integral da norma não foi revisto e isto não é uma declaração de conformidade. Modelo: uma só zona, a implantação escolhida (recortes em L, U ou pátio; saguões e mansardas não entram), sem vegetação nem humidade. Sombras: horizonte de cada ponto de fachada pela própria implantação e pelos edifícios à volta; a radiação refletida pelo solo não é reduzida. Pavimento térreo (ISO 13370): laje sobre o terreno, areia e gravilha (λ = 2), sem isolamento periférico, caves nem pontes térmicas; a temperatura interior usada no solo varia entre as de aquecimento e de arrefecimento. Desligado, o pavimento é adiabático. Condutibilidades indicativas. Controlo (hipóteses de utilização): a proteção móvel fecha quando a radiação no vão passa o limiar e a temperatura interior passa o meio da banda de conforto; a ventilação noturna funciona das 22 h às 7 h quando o exterior está pelo menos 2 °C mais fresco e o interior acima da temperatura de aquecimento + 2 °C. A ventilação noturna supõe janelas ou grelhas que permitam esse caudal.</small>';
+  '<small>Método horário da <a href="https://www.iso.org/standard/65696.html" target="_blank" rel="noopener">ISO 52016-1:2017</a>. As equações reproduzem, hora a hora, a <a href="https://epb.center/document/demo-en-iso-52016-1/" target="_blank" rel="noopener">folha de demonstração do EPB Center</a> nos casos BESTEST 600 e 940; o texto integral da norma não foi revisto e isto não é uma declaração de conformidade. Modelo: uma só zona, a implantação escolhida (recortes em L, U ou pátio; saguões e mansardas não entram), sem vegetação nem humidade. Sombras: horizonte de cada ponto de fachada pela própria implantação e pelos edifícios à volta; a radiação refletida pelo solo não é reduzida. Pavimento térreo (ISO 13370): laje sobre o terreno, areia e gravilha (λ = 2), sem isolamento periférico, caves; a temperatura interior usada no solo varia entre as de aquecimento e de arrefecimento. Desligado, o pavimento é adiabático. Pontes térmicas: Htb = Σ ψ·l ligado entre o ar interior e o exterior; comprimentos tirados da implantação, pisos e vãos, em medidas exteriores (os ψ do Manual SCE pressupõem medidas interiores); a laje intermédia conta duas metades; cantos reentrantes, varandas e paredes interiores não entram. Os ψ portugueses só se aplicam por defeito a locais em Portugal. Condutibilidades indicativas. Controlo (hipóteses de utilização): a proteção móvel fecha quando a radiação no vão passa o limiar e a temperatura interior passa o meio da banda de conforto; a ventilação noturna funciona das 22 h às 7 h quando o exterior está pelo menos 2 °C mais fresco e o interior acima da temperatura de aquecimento + 2 °C. A ventilação noturna supõe janelas ou grelhas que permitam esse caudal.</small>';
 depois.after(box);
 
 function opcoes(sel, grupo, escolhida) {
@@ -38,6 +43,22 @@ function construcao(m, tipo) {
   const kappa = m.layers.reduce((s, c) => s + cap(c), 0);
   return {R, kappa, classe, asol: m.solar, parts: iso.nos(tipo, R, kappa, classe, m.solar)};
 }
+
+const perfilPT = () => (scope.FormaRegras || []).find(p => p.id === 'PT');
+let escolhido = false;
+// Preenche os ψ a partir do perfil nacional; fora de Portugal não se presume nenhum valor.
+function preenche() {
+  const sel = el('enPT'), pt = perfilPT();
+  if (!escolhido) sel.value = typeof pinPoint !== 'undefined' && pt?.cobre(pinPoint[1], pinPoint[0]) ? 'pt33' : 'meus';
+  if (sel.value === 'meus' || !pt) return;
+  const classe = id => construcao(scope.FormaThermal296.materials[el(id).value], 'OP').classe;
+  const v = sel.value === 'pt33' ? pt.pontes.tabela33(classe('enParede'), classe('enCobertura'), el('enToca').checked) : sel.value === 'pt34' ? pt.pontes.tabela34() : {};
+  for (const k in PSI) el('enPsi_' + k).value = v[k] || 0;
+}
+el('enPT').onchange = () => { escolhido = true; preenche(); };
+for (const id of ['enParede', 'enCobertura', 'enToca']) el(id).onchange = preenche;
+for (const k in PSI) el('enPsi_' + k).oninput = () => { escolhido = true; el('enPT').value = 'meus'; };
+box.addEventListener('toggle', () => { if (box.open) preenche(); });
 
 function calcula() {
   const out = el('enOut'), x = scope.currentForm?.();
@@ -80,7 +101,15 @@ function calcula() {
   }
   elements.push({type: 'OP', A: comSolo ? area - areaPiso : area, hri: c.hri, hce: 0, hre: 0, hci: 2.5, Fsk: 0, tau: 0, ...iso.nos('OP', .1, .18 * 2400 * 880, 'I')});
   planos.push(null);
-  const zona = {Cint: 10000 * area, dSky: c.dSky, fintc: .4, fsolc: .1, fHc: 1, fCc: 1, PH: 1e9, PC: -1e9, Htb: 0, elements};
+  preenche();
+  const P = geo.faces.reduce((s, f) => s + f.comprimento, 0), vaos = P * Z * wwr;
+  const semPT = el('enPT').value === 'nao';
+  const psi = Object.fromEntries(Object.keys(PSI).map(k => [k, semPT ? 0 : v('enPsi_' + k) || 0]));
+  const compr = scope.FormaPontes.comprimentos({cells: padrao.cells, P, Z, pisos, vaos, terreo: comSolo,
+    vao: {largura: Math.max(.3, v('enJl') || 1.2), altura: Math.max(.3, v('enJa') || 1.2)}, estores: el('enEstore').checked});
+  const ptl = scope.FormaPontes.htb(psi, compr);
+  const UA = (P * Z - vaos) / (parede.R + .17) + vaos * v('enU') + areaPiso / (coberta.R + .14) + (solo ? areaPiso * solo.U : 0);
+  const zona = {Cint: 10000 * area, dSky: c.dSky, fintc: .4, fsolc: .1, fHc: 1, fCc: 1, PH: 1e9, PC: -1e9, Htb: ptl.total, elements};
   const Hde = n => .336 * n * areaPiso * Z, phiInt = v('enQ') * area;
   // Radiação por elemento, sem e com sombras: a direta (com a circunsolar) pela fração ao sol,
   // a difusa pela fração de céu visível.
@@ -98,8 +127,8 @@ function calcula() {
   }
   const radiacao = comSombra ? tapada : livre;
   const tauProtegido = elements.map(e => e.type === 'W' ? .9 * v('enGs') : undefined);
-  function ano(protecao, noturna, radiacao) {
-    const passo = iso.criaZona(zona), q = {Hset: v('enH'), Cset: v('enC'), limiar: v('enLim')};
+  function ano(protecao, noturna, radiacao, z = zona) {
+    const passo = iso.criaZona(z), q = {Hset: v('enH'), Cset: v('enC'), limiar: v('enLim')};
     let topo = 20, ar = 20, aq = 0, arr = 0, pAq = 0, pArr = 0;
     const corre = (h, conta) => {
       const te = ciclo[h][6], sol = radiacao[h];
@@ -119,10 +148,14 @@ function calcula() {
   }
   const casos = [['Sem proteções nem ventilação noturna', false, false], ['Com proteções solares', true, false], ['Com ventilação noturna', false, true], ['Com as duas', true, true]];
   out.innerHTML = '<div style="overflow-x:auto"><table><thead><tr><th></th><th>Aquec.<br>kWh/m²·ano</th><th>Arref.<br>kWh/m²·ano</th><th>Pico aquec.<br>W/m²</th><th>Pico arref.<br>W/m²</th></tr></thead><tbody>' +
-    casos.map(([nome, p, n]) => '<tr><td>' + nome + '</td>' + ano(p, n, radiacao).map(x => '<td>' + num(x) + '</td>').join('') + '</tr>').join('') + (comSombra ? '<tr><td>Referência: sem sombras nem controlos</td>' + ano(false, false, livre).map(x => '<td>' + num(x) + '</td>').join('') + '</tr>' : '') + '</tbody></table></div>' +
+    casos.map(([nome, p, n]) => '<tr><td>' + nome + '</td>' + ano(p, n, radiacao).map(x => '<td>' + num(x) + '</td>').join('') + '</tr>').join('') + (comSombra ? '<tr><td>Referência: sem sombras nem controlos</td>' + ano(false, false, livre).map(x => '<td>' + num(x) + '</td>').join('') + '</tr>' : '') +
+    (ptl.total ? '<tr><td>Referência: sem pontes térmicas nem controlos</td>' + ano(false, false, radiacao, {...zona, Htb: 0}).map(x => '<td>' + num(x) + '</td>').join('') + '</tr>' : '') + '</tbody></table></div>' +
     '<small>' + (comSombra ? 'Céu visível: fachadas ' + geo.ceu.slice(0, 4).map((c, k) => geo.faces[k].comprimento ? Math.round(c * 100) + ' %' : null).filter(Boolean).join(' · ') + '; cobertura ' + Math.round(geo.ceu[4] * 100) + ' %. ' +
       (temEnvolvente ? 'Envolvente: os edifícios carregados no mapa.' : '<strong>Envolvente não carregada: só entra a sombra do próprio edifício.</strong> Abra «Contexto» e calcule de novo.') : 'Sem sombras.') + '</small>' +
     (solo ? '<small>Pavimento: U com o terreno ' + num(solo.U, 2) + ' W/(m²·K); temperatura virtual do solo entre ' + num(Math.min(...solo.tvi)) + ' e ' + num(Math.max(...solo.tvi)) + ' °C.</small>' : '') +
+    '<small>' + (ptl.total ? 'Pontes térmicas: Htb ' + num(ptl.total, 0) + ' W/K, ' + Math.round(100 * ptl.total / (UA + ptl.total)) + ' % das perdas por transmissão (' +
+      Object.keys(PSI).filter(k => ptl.partes[k]).map(k => PSI[k] + ' ' + num(ptl.partes[k], 0)).join(' · ') + ').' :
+      semPT ? 'Pontes térmicas não contadas.' : '<strong>Pontes térmicas a zero:</strong> introduza os ψ do seu território.') + '</small>' +
     '<small>Implantação em ' + num(L, 2) + ' × ' + num(W, 2) + ' × ' + num(Z, 1) + ' m · ' + pisos + (pisos === 1 ? ' piso' : ' pisos') + ' · ' + num(area, 0) + ' m² · eixo ' + num(x.angle, 0) + '°. Energia útil, sem rendimento de equipamentos.</small>';
 }
 el('enCalc').onclick = () => { el('enOut').textContent = 'A calcular…'; setTimeout(calcula, 30); };

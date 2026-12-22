@@ -1,0 +1,20 @@
+const p = require('./pontes.js'), assert = require('assert');
+const cel = lista => lista.map(([i, j]) => ({i, j}));
+const ret = cel([[0, 0], [1, 0], [0, 1], [1, 1]]);
+assert.strictEqual(p.salientes(ret), 4);
+assert.strictEqual(p.salientes(cel([[0, 0], [1, 0], [0, 1]])), 5); // L
+const patio = [];
+for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (i !== 1 || j !== 1) patio.push([i, j]);
+assert.strictEqual(p.salientes(cel(patio)), 4);
+const l = p.comprimentos({cells: ret, P: 40, Z: 9, pisos: 3, vaos: 72, vao: {largura: 1.2, altura: 1.5}, estores: true});
+assert.strictEqual(l.intermedio, 160);
+assert.strictEqual(l.canto, 36);
+assert(Math.abs(l.estore - 48) < 1e-9 && Math.abs(l.caixilharia - 168) < 1e-9);
+assert.strictEqual(p.comprimentos({cells: ret, P: 40, Z: 3, pisos: 1, vaos: 0, vao: {largura: 1, altura: 1}, terreo: false}).terreo, 0);
+assert(Math.abs(p.htb({terreo: .7, canto: .4}, l).total - (28 + 14.4)) < 1e-9);
+const pt = require('./regras-pt.js').pontes;
+assert.strictEqual(pt.tabela33('I', 'E').intermedio, .15);
+assert.strictEqual(pt.tabela33('E', 'I').intermedio, .6);
+assert.strictEqual(pt.tabela33('I', 'E').cobertura, .7);
+assert.strictEqual(pt.tabela34().canto, .5);
+console.log('pontes: ok');

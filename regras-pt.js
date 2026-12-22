@@ -60,7 +60,19 @@ const perfil = {
   },
   fontes: 'Zonas e parâmetros: <a href="https://www.sce.pt/wp-content/uploads/2024/02/Manual-SCE-05022023.pdf" target="_blank" rel="noopener">Manual SCE</a> (Despacho n.º 6476-H/2021 e alterações até 2024). Limites: <a href="https://files.dre.pt/1s/2021/07/12602/0001200053.pdf" target="_blank" rel="noopener">Portaria n.º 138-I/2021</a>. Não é uma certificação energética.'
 };
-const api = {NUTS, CONCELHOS, UMAX, UWMAX, GMAX, zona, clima, regiao, umax, perfil};
+// Pontes térmicas lineares, Manual SCE, tabelas 33 e 34 (ψ em W/(m·°C); medidas do regulamento: interiores).
+// Posição do isolamento pela classe de massa da ISO 52016-1: E = massa por fora (isolamento interior),
+// I = massa por dentro (isolamento exterior), outras = repartido ou caixa-de-ar.
+const pontes = {
+  tabela33(parede, cobertura, contacto = false) {
+    const k = parede === 'E' ? 0 : parede === 'I' ? 1 : 2;
+    return {terreo: [.8, .7, .8][k], intermedio: [.6, .15, .5][k], cobertura: (cobertura === 'E' ? [.1, .7, .6] : [1, .8, 1])[k],
+      canto: [.1, .4, .5][k], caixilharia: contacto ? .1 : .25, estore: .3};
+  },
+  tabela34: () => ({terreo: .7, intermedio: .7, cobertura: .7, canto: .5, caixilharia: .3, estore: .3})
+};
+perfil.pontes = pontes;
+const api = {pontes, NUTS, CONCELHOS, UMAX, UWMAX, GMAX, zona, clima, regiao, umax, perfil};
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (scope.FormaRegras ||= []).push(perfil);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -64,3 +64,5 @@ Verificação local, 9504 horas cada: casos BESTEST 600 (aquecimento 5,385 MWh, 
 Versão 2.33.0: proteção solar móvel e ventilação noturna, com regras de controlo que são hipóteses de utilização.
 Versão 2.34.0: `sombras.js`, sombra da própria implantação e da envolvente sobre a radiação direta e o céu visível.
 Versão 2.35.0: `iso13370.js`, laje sobre o terreno ligada à zona horária (nós do pavimento térreo da ISO 52016-1). Fórmulas como na folha do EPB Center; não há caso de referência numérico para o solo (BESTEST não o usa), só ensaios próprios.
+
+Versão 2.36.0: `pontes.js`, pontes térmicas lineares (Htb = Σ ψ·l) no método horário. ψ por perfil nacional (Portugal: Manual SCE, tabelas 33 e 34, iguais nas versões de 2021 e consolidada de 2023) ou introduzidos pelo utilizador (ISO 10211, ISO 14683). Os valores por defeito da ISO 14683 não estão incluídos: o texto não foi consultado.
