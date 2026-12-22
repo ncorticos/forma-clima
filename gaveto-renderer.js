@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
-import { modularModel } from './gaveto-modular-renderer.js?v=2.24.0';
-import { typologyModel } from './typology-renderer.js?v=2.24.0';
-import { pombalinoPaving, disposePaving } from './pombalino-paving.js?v=2.24.0';
+import { modularModel } from './gaveto-modular-renderer.js?v=2.24.1';
+import { typologyModel } from './typology-renderer.js?v=2.24.1';
+import { pombalinoPaving, disposePaving } from './pombalino-paving.js?v=2.24.1';
 
 const modelPromises=new Map();
 function loadModel(key='reference') {
@@ -13,13 +13,13 @@ function loadModel(key='reference') {
       let bytes;
       if (typeof DecompressionStream !== 'undefined') {
         try {
-          const response = await fetch(assetURL.href + '.gz?v=2.24.0');
+          const response = await fetch(assetURL.href + '.gz?v=2.24.1');
           if (!response.ok) throw new Error('compressed model unavailable');
           bytes = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
         } catch { /* Compatibility fallback uses the standard GLB. */ }
       }
       if (!bytes) {
-        const response = await fetch(assetURL.href+'?v=2.24.0');
+        const response = await fetch(assetURL.href+'?v=2.24.1');
         if (!response.ok) throw new Error('model unavailable');
         bytes = await response.arrayBuffer();
       }
@@ -50,6 +50,33 @@ function litScene(model, detailed = false) {
   return scene;
 }
 
+// Casas do catálogo: o mesmo estúdio dos renders Blender (sol 2,3; céu uniforme
+// 0,55; chão quente; sem mapeamento de tom), para qualquer rácio de planta.
+// O sol acompanha a câmara (24° ao lado, 49° de altura), como nos renders: as
+// faces vistas ficam iluminadas em qualquer rotação. Não é o sol geográfico.
+function studioSun(scene, direction) {
+  const {sun, centre, radius} = scene.userData.studio, up = THREE.MathUtils.degToRad(49);
+  const flat = new THREE.Vector3(direction.x, 0, direction.z).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(24));
+  sun.position.copy(centre).addScaledVector(flat.multiplyScalar(Math.cos(up)).setY(Math.sin(up)), radius * 3);
+}
+function typologyScene(model) {
+  const scene = new THREE.Scene(), box = new THREE.Box3().setFromObject(model);
+  const linear = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);
+  const centre = box.getCenter(new THREE.Vector3()), radius = box.getSize(new THREE.Vector3()).length() / 2 || 8;
+  scene.background = linear(.44, .451, .468);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({color: linear(.55, .52, .45), roughness: .9}));
+  ground.name = 'chão de estúdio'; ground.rotation.x = -Math.PI / 2; ground.position.y = Math.min(box.min.y, 0) - .06; ground.receiveShadow = true;
+  model.traverse(object => { if (object.isMesh) {object.castShadow = true; object.receiveShadow = true;} });
+  const sun = new THREE.DirectionalLight(0xffffff, 2.3);
+  sun.target.position.copy(centre);
+  scene.userData.studio = {sun, centre, radius};
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 4;
+  Object.assign(sun.shadow.camera, {left: -radius * 1.5, right: radius * 1.5, top: radius * 1.5, bottom: -radius * 1.5, near: .5, far: radius * 6});
+  sun.shadow.normalBias = 0; sun.shadow.bias = -.0016;
+  scene.add(model, ground, sun, sun.target, new THREE.HemisphereLight(linear(.8, .82, .85), linear(.5, .49, .45), Math.PI * .55));
+  return scene;
+}
+
 let renderer, scene, camera, bounds, previewShadows=false;
 const modularPreviews=new Map();
 const modelKey=config=>config?.layoutKey||'reference';
@@ -64,7 +91,8 @@ async function modelFor(key,maquette=false){
 async function previewFor(key){
  if(key==='reference'){await referencePreview();return {scene,bounds,reference:true};}
  if(!modularPreviews.has(key)){
-  const model=await modelFor(key,true);modularPreviews.set(key,{scene:litScene(model,true),bounds:new THREE.Box3().setFromObject(model),shadows:false});
+  const studio=key.startsWith('typology:'),model=await modelFor(key,!studio),box=new THREE.Box3().setFromObject(model);
+  modularPreviews.set(key,{scene:studio?typologyScene(model):litScene(model,true),bounds:box,shadows:false,studio});
   if(modularPreviews.size>4){const old=modularPreviews.keys().next().value;disposePaving(modularPreviews.get(old).scene);modularPreviews.get(old).scene.traverse(o=>{if(o.isLight){o.shadow?.map?.dispose();o.shadow?.mapPass?.dispose();}});modularPreviews.delete(old);}
  }
  return modularPreviews.get(key);
@@ -126,6 +154,8 @@ export async function redraw(yaw, pitch) {
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
       if (view.reference?!previewShadows:!view.shadows) { renderer.shadowMap.needsUpdate=true;if(view.reference)previewShadows=true;else view.shadows=true; }
+      renderer.toneMapping = view.studio ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+      if (view.studio) { studioSun(view.scene, direction); renderer.shadowMap.needsUpdate = true; }
       renderer.render(view.scene, camera);
       for (const canvas of pending) {
         if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
