@@ -296,7 +296,7 @@
      poly([floor(a),floor(b),b,a],style.wall,'wall');poly([a,b,d,c],style.wall,'wall');
      poly([at(i,r*.94,.02),at(i+1,r*.94,.02),[0,0,z+r*.35+.02]],C.tile,'roof');}
     box(.5-.4/len,.5+.4/len,-dep/2+r-.08,-dep/2+r+.04,0,1.5,C.woodD,'door');
-    for(const s of [.36,.5,.64])box(s-.09/len,s+.09/len,-dep/2+r-.06,-dep/2+r+.03,z*.78,z*.78+.2,'#2c2723');},
+    for(const k of [-1,0,1]){const x=k*r*.4,d=-dep/2+Math.sqrt(r*r-x*x),s=.5+x/len;box(s-.09/len,s+.09/len,d-.06,d+.03,z*.78,z*.78+.2,'#2c2723');}},
    limekiln(){ // forno de cal: maciço de pedra, boca em arco e rampa de carga por trás
     out.replace=true;const z=Math.max(2.6,Z),r=Math.min(len,dep)*.3;
     box(0,1,-dep,0,0,z,style.wall,'wall');box(-.02,1.02,-dep-.08,.08,z,z+.18,style.base);

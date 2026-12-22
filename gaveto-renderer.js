@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
-import { modularModel } from './gaveto-modular-renderer.js?v=2.25.1';
-import { typologyModel } from './typology-renderer.js?v=2.25.1';
-import { pombalinoPaving, disposePaving } from './pombalino-paving.js?v=2.25.1';
+import { modularModel } from './gaveto-modular-renderer.js?v=2.25.2';
+import { typologyModel } from './typology-renderer.js?v=2.25.2';
+import { pombalinoPaving, disposePaving } from './pombalino-paving.js?v=2.25.2';
 
 const modelPromises=new Map();
 function loadModel(key='reference') {
@@ -13,13 +13,13 @@ function loadModel(key='reference') {
       let bytes;
       if (typeof DecompressionStream !== 'undefined') {
         try {
-          const response = await fetch(assetURL.href + '.gz?v=2.25.1');
+          const response = await fetch(assetURL.href + '.gz?v=2.25.2');
           if (!response.ok) throw new Error('compressed model unavailable');
           bytes = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
         } catch { /* Compatibility fallback uses the standard GLB. */ }
       }
       if (!bytes) {
-        const response = await fetch(assetURL.href+'?v=2.25.1');
+        const response = await fetch(assetURL.href+'?v=2.25.2');
         if (!response.ok) throw new Error('model unavailable');
         bytes = await response.arrayBuffer();
       }
