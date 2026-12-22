@@ -1,0 +1,52 @@
+# Gera certeza.js e modelos/tipos/CERTEZA.csv: o que é documentado, hipótese ou ilustrativo, tipo a tipo.
+import re,json,csv
+html=open('index.html',encoding='utf-8').read()
+tipos=json.loads(re.search(r'^const ARQ27=(\{.*\})$',html,re.M).group(1))
+fotos=open('modelos/tipos/FOTOGRAFIAS.md',encoding='utf-8').read()
+def lista(titulo):
+    bloco=fotos.split('## '+titulo,1)[1].split('\n## ',1)[0]
+    return set(re.findall(r'(?:pt|az|md)-[a-z0-9-]+',bloco))
+do_tipo,da_regiao,sem=lista('Com fotografias do tipo'),lista('Só com fotografias gerais'),lista('Sem fotografia')
+D,H='Documentado','Hipótese'
+CAT='valores de referência do catálogo, sem fonte citada para este tipo'
+# Só o que assenta numa fonte lida e identificada (ver knowledge/pombalino-referencia.md e BIBLIOGRAFIA.md).
+medidas={
+ 'pt-pombalino':(D,'planta 14 × 12 m: Godinho (2007), fichas 41 e 49; vãos e inclinação são hipótese'),
+ 'pt-pombalino-gaveto':(H,'planta sem fonte própria; só o saguão assenta em Vieira (2018) e Duarte e Morais (2020)'),
+ 'pt-gaioleiro':(D,'frente e profundidade médias da década de 1910: Vieira (2018), p. 343; pisos e vãos são hipótese'),
+ 'pt-gaioleiro-gaveto':(H,'médias gerais de 1900 (Vieira 2018), que não são específicas de gavetos'),
+ 'pt-porto-esguia':(H,'valores escolhidos dentro dos intervalos de Teixeira (2013) e Silva (2022)'),
+ 'pt-porto-esguia-gaveto':(H,'valores escolhidos dentro dos intervalos de Teixeira (2013) e Silva (2022)'),
+}
+urb='Vieira (2018), CML e teses citadas na legenda'
+forma={
+ 'pt-pombalino':(D,'telha, trapeiras e chaminés: CML; o alçado é um arquétipo interpretativo'),
+ 'pt-pombalino-gaveto':(D,'telha, trapeiras e chaminés: CML; o alçado é um arquétipo interpretativo'),
+ 'pt-gaioleiro':(D,'mansarda, saguão e varanda de serviço: '+urb),
+ 'pt-gaioleiro-gaveto':(D,'mansarda, saguão e varanda de serviço: '+urb),
+ 'pt-porto-esguia':(D,'granito, azulejo, telha e claraboia: Teixeira (2013), Silva (2022)'),
+ 'pt-porto-esguia-gaveto':(D,'granito, azulejo, telha e claraboia: Teixeira (2013), Silva (2022)'),
+ 'pt-lisboa-patio':(H,'composição a partir de fotografias (uma histórica) e Teotónio Pereira (1994)'),
+ 'pt-alg-serra':(D,'frente caiada e pátio: Fonseca (ISCTE), Serra do Caldeirão; o resto é hipótese'),
+ 'pt-alg-trave':(D,'frente caiada e pátio: Fonseca (ISCTE), Serra do Caldeirão; o resto é hipótese'),
+ 'pt-alentejo':(D,'chaminé de fachada: Rosado, casa tradicional no Alentejo; o resto é hipótese'),
+ 'pt-ale-a1a':(D,'chaminé de fachada: Rosado, casa tradicional no Alentejo; o resto é hipótese'),
+ 'pt-monte-patio':(D,'chaminé de fachada: Rosado, casa tradicional no Alentejo; o resto é hipótese'),
+}
+dados={}
+for k,r in tipos.items():
+    m=medidas.get(k,(H,CAT))
+    if k in forma: f=forma[k]
+    elif k in do_tipo: f=(H,'desenho do catálogo, comparado com fotografias do tipo (vistas na internet, não confirmadas uma a uma)')
+    elif k in da_regiao: f=(H,'desenho do catálogo, com fotografias só gerais da região ou da família')
+    else:
+        assert k in sem,k
+        f=(H,'só o desenho do catálogo, sem fotografia que sirva')
+    dados[k]=[*m,*f]
+open('certeza.js','w',encoding='utf-8').write('// Gerado por certeza.py. Não editar à mão.\nwindow.CERTEZA='+json.dumps(dados,ensure_ascii=False,separators=(',',':'))+';\n')
+with open('modelos/tipos/CERTEZA.csv','w',encoding='utf-8-sig',newline='') as out:
+    w=csv.writer(out,delimiter=';')
+    w.writerow(['Código','Tipo','Planta e medidas','Base das medidas','Forma e materiais','Base da forma','Traços exteriores, entorno e telhas'])
+    for k,v in dados.items(): w.writerow([k,tipos[k][0],*v,'Ilustrativo'])
+from collections import Counter
+print(len(dados),Counter(v[0] for v in dados.values()),Counter(v[2] for v in dados.values()),Counter(v[3][:60] for v in dados.values() if v[2]==H))

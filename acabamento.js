@@ -7,10 +7,19 @@ body .verMais{background:none!important;border:0!important;min-height:0;padding:
 .certeza{font-size:12px;margin-top:4px}
 #avisoDados{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;max-width:520px;margin:auto;padding:10px 14px;border-radius:8px;background:#2b2a20;color:#f4f0d8;font:13px/1.4 system-ui}`;
 document.head.append(css);
+function tipoDe(src){
+ const n=src.split('?')[0].split('/').pop().replace('.jpg','');
+ if(src.includes('modelos/tipos/'))return n;
+ const m=n.match(/^(pombalino|gaioleiro|porto)-(gaveto|intercalar)/);
+ if(m)return 'pt-'+(m[1]==='porto'?'porto-esguia':m[1])+(m[2]==='gaveto'?'-gaveto':'');
+ return n.startsWith('lisboa-patio')?'pt-lisboa-patio':'';
+}
 function recolher(){
  for(const f of document.querySelectorAll('figure:not([data-certeza])')){
-  if(!f.querySelector('figcaption')?.textContent.includes('Blender'))continue;f.dataset.certeza=1;
-  const d=document.createElement('details');d.className='certeza';d.innerHTML='<summary>O que é certo e o que é ilustrativo</summary><p><b>Catálogo:</b> dimensões, pisos, pé-direito, cobertura, saliência do beirado e vãos são valores de referência do tipo e podem incluir estimativas. <b>Hipótese:</b> o que os quadros assinalam como tal. <b>Ilustrativo:</b> escadas, alpendres, muros, anexos, pavimentos, vegetação, vizinhos e o desenho das telhas.</p>';f.append(d);
+  const src=f.querySelector('img')?.getAttribute('src')||'';if(!src.startsWith('modelos/'))continue;f.dataset.certeza=1;
+  const c=window.CERTEZA?.[tipoDe(src)],d=document.createElement('details');d.className='certeza';
+  d.innerHTML='<summary>O que é certo e o que é ilustrativo</summary>'+(c?'<p><b>Planta e medidas · '+c[0]+':</b> '+c[1]+'.</p><p><b>Forma e materiais · '+c[2]+':</b> '+c[3]+'.</p>':'')+'<p><b>Ilustrativo:</b> escadas, alpendres, muros, anexos, pavimentos, vegetação, vizinhos e o desenho das telhas.</p><p><a href="modelos/tipos/CERTEZA.csv" download>Tabela dos 119 tipos (CSV)</a></p>';
+  f.append(d);
  }
  for(const c of document.querySelectorAll('figcaption:not([data-lida])')){
   if(!c.offsetParent)continue;c.dataset.lida=1;
