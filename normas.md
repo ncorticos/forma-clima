@@ -66,3 +66,5 @@ Versão 2.34.0: `sombras.js`, sombra da própria implantação e da envolvente s
 Versão 2.35.0: `iso13370.js`, laje sobre o terreno ligada à zona horária (nós do pavimento térreo da ISO 52016-1). Fórmulas como na folha do EPB Center; não há caso de referência numérico para o solo (BESTEST não o usa), só ensaios próprios.
 
 Versão 2.36.0: `pontes.js`, pontes térmicas lineares (Htb = Σ ψ·l) no método horário. ψ por perfil nacional (Portugal: Manual SCE, tabelas 33 e 34, iguais nas versões de 2021 e consolidada de 2023) ou introduzidos pelo utilizador (ISO 10211, ISO 14683). Os valores por defeito da ISO 14683 não estão incluídos: o texto não foi consultado.
+
+Versão 2.37.0: varandas nas pontes térmicas (metros por piso e número de pisos, introduzidos pelo utilizador). A sombra das varandas não entra.

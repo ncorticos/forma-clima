@@ -66,10 +66,10 @@ const perfil = {
 const pontes = {
   tabela33(parede, cobertura, contacto = false) {
     const k = parede === 'E' ? 0 : parede === 'I' ? 1 : 2;
-    return {terreo: [.8, .7, .8][k], intermedio: [.6, .15, .5][k], cobertura: (cobertura === 'E' ? [.1, .7, .6] : [1, .8, 1])[k],
+    return {terreo: [.8, .7, .8][k], intermedio: [.6, .15, .5][k], varanda: [.6, .6, .55][k], cobertura: (cobertura === 'E' ? [.1, .7, .6] : [1, .8, 1])[k],
       canto: [.1, .4, .5][k], caixilharia: contacto ? .1 : .25, estore: .3};
   },
-  tabela34: () => ({terreo: .7, intermedio: .7, cobertura: .7, canto: .5, caixilharia: .3, estore: .3})
+  tabela34: () => ({terreo: .7, intermedio: .7, varanda: .7, cobertura: .7, canto: .5, caixilharia: .3, estore: .3})
 };
 perfil.pontes = pontes;
 const api = {pontes, NUTS, CONCELHOS, UMAX, UWMAX, GMAX, zona, clima, regiao, umax, perfil};

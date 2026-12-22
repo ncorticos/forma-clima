@@ -3,7 +3,7 @@
  * fora (cálculo ISO 10211, catálogo ISO 14683 ou perfil nacional). Aqui só os comprimentos. */
 (function (scope) {
 'use strict';
-const TIPOS = ['terreo', 'intermedio', 'cobertura', 'canto', 'caixilharia', 'estore'];
+const TIPOS = ['terreo', 'intermedio', 'varanda', 'cobertura', 'canto', 'caixilharia', 'estore'];
 // Arestas verticais salientes da implantação (as reentrantes não contam).
 function salientes(cells) {
   const ha = new Set(cells.map(c => c.i + ',' + c.j)), visto = new Set();
@@ -18,11 +18,13 @@ function salientes(cells) {
   }
   return total;
 }
-/* cells, P perímetro m, Z altura m, pisos, vaos m², vao {largura, altura} m, estores, terreo (há pavimento).
+/* cells, P perímetro m, Z altura m, pisos, vaos m², vao {largura, altura} m, estores, terreo (há pavimento),
+ * varanda {metros por piso, pisos com varanda}: nesse troço a ligação da laje passa a ser a da varanda.
  * A laje intermédia perde para o piso de cima e para o de baixo: conta duas metades. */
-function comprimentos({cells, P, Z, pisos, vaos, vao, estores, terreo = true}) {
+function comprimentos({cells, P, Z, pisos, vaos, vao, estores, terreo = true, varanda = {metros: 0, pisos: 0}}) {
   const n = vaos / (vao.largura * vao.altura), caixa = estores ? n * vao.largura : 0;
-  return {terreo: terreo ? P : 0, intermedio: 2 * P * (pisos - 1), cobertura: P, canto: salientes(cells) * Z,
+  const bal = Math.max(0, Math.min(P, varanda.metros || 0)) * Math.max(0, Math.min(pisos - 1, Math.floor(varanda.pisos || 0)));
+  return {terreo: terreo ? P : 0, intermedio: 2 * (P * (pisos - 1) - bal), varanda: 2 * bal, cobertura: P, canto: salientes(cells) * Z,
     caixilharia: n * 2 * (vao.largura + vao.altura) - caixa, estore: caixa};
 }
 // psi em W/(m·K). Devolve Htb em W/K e a parcela de cada ligação.
