@@ -153,7 +153,20 @@
   const u=clamp(number(settings?.u,0),-L/2+mu+width/2,L/2-mu-width/2),v=clamp(number(settings?.v,0),-W/2+mv+depth/2,W/2-mv-depth/2);
   return {u0:u-width/2,v0:v-depth/2,u1:u+width/2,v1:v+depth/2,width,depth,area:width*depth,u,v,maxWidth,maxDepth,marginU:mu,marginV:mv};
  }
- function courtRects(L,W,c){return [{u0:-L/2,v0:-W/2,u1:L/2,v1:c.v0},{u0:-L/2,v0:c.v1,u1:L/2,v1:W/2},{u0:-L/2,v0:c.v0,u1:c.u0,v1:c.v1},{u0:c.u1,v0:c.v0,u1:L/2,v1:c.v1}];}
+ // The paired voids have the same default total area as the central reference.
+ function gaioleiroCourts(L,W,settings=null){
+  if(settings?.mode!=='lateral')return [gaioleiroCourt(L,W,settings)];
+  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)),number=(v,fallback)=>Number.isFinite(v)?v:fallback;
+  const minInset=Math.min(.35,L*.10),centralGap=Math.min(.6,L*.20),marginV=Math.min(.6,W*.26),maxWidth=(L-2*minInset-centralGap)/2,maxDepth=W-2*marginV;
+  const width=clamp(number(settings.width,1.5),Math.min(.6,maxWidth),maxWidth),depth=clamp(number(settings.depth,3),Math.min(1,maxDepth),maxDepth),maxInset=(L-2*width-centralGap)/2,inset=clamp(number(settings.inset,minInset),minInset,maxInset);
+  return [-1,1].map((side,i)=>{const u=side*(L/2-inset-width/2),v=clamp(number(i?settings.vRight:settings.vLeft,0),-W/2+marginV+depth/2,W/2-marginV-depth/2);
+   return {u0:u-width/2,v0:v-depth/2,u1:u+width/2,v1:v+depth/2,width,depth,area:width*depth,u,v,side,inset,minInset,maxInset,maxWidth,maxDepth,marginV};});
+ }
+ function courtRects(L,W,c){
+  const wells=Array.isArray(c)?c:[c];let solid=[{u0:-L/2,v0:-W/2,u1:L/2,v1:W/2}];
+  for(const well of wells)solid=solid.flatMap(r=>{const u0=Math.max(r.u0,well.u0),v0=Math.max(r.v0,well.v0),u1=Math.min(r.u1,well.u1),v1=Math.min(r.v1,well.v1);if(u1<=u0||v1<=v0)return [r];return [{u0:r.u0,v0:r.v0,u1:r.u1,v1:v0},{u0:r.u0,v0:v1,u1:r.u1,v1:r.v1},{u0:r.u0,v0,u1:u0,v1},{u0:u1,v0,u1:r.u1,v1}].filter(p=>p.u1-p.u0>1e-8&&p.v1-p.v0>1e-8);});
+  return solid;
+ }
  function clipRoof(points,rect){
   let out=points;
   for(const [axis,bound,sign] of [[0,rect.u0,1],[0,rect.u1,-1],[1,rect.v0,1],[1,rect.v1,-1]]){
@@ -188,6 +201,6 @@
   }
   return out;
  }
- const api={generic,vernacular,vernacularCount,bayCount,facadePitch,style,rectangles,wingPlanes,tesouroPlanes,mansardPlanes,chimneyLayout,portoLantern,gaioleiroCourt,courtRects,clipRoof,roofHeight,roofBands};
+ const api={generic,vernacular,vernacularCount,bayCount,facadePitch,style,rectangles,wingPlanes,tesouroPlanes,mansardPlanes,chimneyLayout,portoLantern,gaioleiroCourt,gaioleiroCourts,courtRects,clipRoof,roofHeight,roofBands};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TypologyModules=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -41,9 +41,9 @@
    const windows=e.windows.filter(w=>!w.door).map(w=>{if(desc.modular)return w;const inset=Math.min(.085/len,(w.r-w.t)*.13),fz=Math.min(.075,(w.top-w.bottom)*.12),t=w.t+inset,r=w.r-inset,bottom=w.bottom+fz,top=w.top-fz,middle=(t+r)/2,rail=Math.min(.017/len,(r-t)*.10);const panes=[[t,middle-rail],[middle+rail,r]].filter(([a,b])=>b>a).map(([a,b])=>[[a,bottom],[b,bottom],[b,top],[a,top]]);return {...w,t,r,bottom,top,panes};});
    return {...e,A,B,normal:n,length:len,windows,building:index};});
   const style=l.style||{},wall=style.detail==='porto'?'wallPorto':style.detail==='stone'?'wallStone':style.detail==='wood'||style.detail==='striped'?'wallWood':'wallLight',roof=desc.modular?'roofTile':l.roofType?style.texture==='slate'?'roofSlate':'roofTile':'roofWhite';
-  const well=l.lightwell?polygonRect(l.lightwell).map(p=>transform(b,p)):null;
+  const wells=(l.lightwells||(l.lightwell?[l.lightwell]:[])).map(c=>polygonRect(c).map(p=>transform(b,p))),well=wells[0]||null;
   const decks=(l.serviceParts||[]).filter(p=>p.deck).map(p=>({bounds:Service.rotateBox(p.bounds,q=>transform(b,q)),building:index,material:p.material}));
-  return {id:index,name:b.key,L,W,Z,rects:worldRects,roof:worldRoof,edges,levels,well,wall,roofMaterial:roof,decks,raw:b};
+  return {id:index,name:b.key,L,W,Z,rects:worldRects,roof:worldRoof,edges,levels,well,wells,wall,roofMaterial:roof,decks,raw:b};
  }
  function prepareGeometry(arrangement,descriptors){return {...arrangement,buildings:arrangement.buildings.map((b,i)=>convert(b,descriptors[i],i))};}
  function plane(P){const n=normal(P),z=P[0][2],x=P[0][0],y=P[0][1],gx=-n[0]/n[2],gy=-n[1]/n[2];const orientation=P.reduce((s,p,i)=>{const q=P[(i+1)%P.length];return s+p[0]*q[1]-p[1]*q[0];},0)>0?1:-1;
@@ -77,12 +77,12 @@
    for(const p of b.roof)if(p.main)add(p.points,p.normal,'roof',b.id,b.roofMaterial);
    for(const deck of b.decks||[]){const [x0,y0,z0,x1,y1,z1]=deck.bounds,P=[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];add(P,[0,0,1],'balcony',b.id,deck.material==='service-stone'?'groundStone':'groundConcrete');}
   }
-  const occupied=p=>g.buildings.some(b=>b.rects.some(r=>inside(p,r))),inWell=p=>g.buildings.some(b=>b.well&&inside(p,b.well)),inYard=p=>g.yards.some(r=>p[0]>r[0]&&p[0]<r[2]&&p[1]>r[1]&&p[1]<r[3]);
+  const occupied=p=>g.buildings.some(b=>b.rects.some(r=>inside(p,r))),inWell=p=>g.buildings.some(b=>(b.wells||(b.well?[b.well]:[])).some(w=>inside(p,w))),inYard=p=>g.yards.some(r=>p[0]>r[0]&&p[0]<r[2]&&p[1]>r[1]&&p[1]<r[3]);
   function raster(rect,step,kind,material,skip){const [u0,v0,u1,v1]=rect;const nx=Math.max(1,Math.ceil((u1-u0)/step)),ny=Math.max(1,Math.ceil((v1-v0)/step)),du=(u1-u0)/nx,dv=(v1-v0)/ny;for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const u=u0+i*du,v=v0+j*dv,p=[u+du/2,v+dv/2];if(occupied(p)||skip?.(p))continue;add([[u,v,.025],[u+du,v,.025],[u+du,v+dv,.025],[u,v+dv,.025]],[0,0,1],kind,-1,material);}}
   const step=Math.max(coarse?3:2,Math.sqrt(g.L*g.W/(coarse?180:450))),mat=g.ground==='paved'?'groundStone':'groundGreen';
   raster([-g.L/2,-g.W/2,g.L/2,g.W/2],step,'ground',mat,p=>inWell(p)||inYard(p));
   for(const r of g.yards){const narrow=Math.min(r[2]-r[0],r[3]-r[1]),s=Math.min(step,Math.max(.65,narrow/3));raster(r,s,'court',mat,p=>inWell(p));}
-  for(const b of g.buildings)if(b.well){const u=b.well.map(p=>p[0]),v=b.well.map(p=>p[1]);raster([Math.min(...u),Math.min(...v),Math.max(...u),Math.max(...v)],coarse?1.5:1,'shaft','groundConcrete');}
+  for(const b of g.buildings)for(const well of b.wells||(b.well?[b.well]:[])){const u=well.map(p=>p[0]),v=well.map(p=>p[1]);raster([Math.min(...u),Math.min(...v),Math.max(...u),Math.max(...v)],coarse?1.5:1,'shaft','groundConcrete');}
   let x0=-g.L/2,y0=-g.W/2,x1=g.L/2,y1=g.W/2;const sides=g.streetSides||['north','south','east','west'];
   for(const [w,kind,mat] of [[1.90,'sidewalk','groundStone'],[.16,'sidewalk','groundStone'],[3.20,'street','groundAsphalt']]){const left=x0-(sides.includes('west')?w:0),right=x1+(sides.includes('east')?w:0),bottom=y0-(sides.includes('south')?w:0),top=y1+(sides.includes('north')?w:0);for(const r of [[left,y0,x0,y1],[x1,y0,right,y1],[left,bottom,right,y0],[left,y1,right,top]])if(r[2]-r[0]>.01&&r[3]-r[1]>.01)raster(r,step,kind,mat);[x0,y0,x1,y1]=[left,bottom,right,top];}
   return samples;

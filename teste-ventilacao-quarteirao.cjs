@@ -24,4 +24,10 @@ assert.ok(domains[0].openings[0].effectiveArea<.6&&domains[0].conductance===150)
 assert.equal(V.prepare(geometry,thermal,weather,wind,0,22)[0].openings.length,0);
 const noExterior=structuredClone(geometry);noExterior.buildings[0].edges.pop();assert.equal(V.prepare(noExterior,thermal,weather,wind,.2,22)[0].openings.length,0);
 const openLane={yards:[[-10,-1.5,10,1.5]],buildings:[{rects:[rect(-10,-5,10,-1.5)],Z:5},{rects:[rect(-10,1.5,10,5)],Z:5}]};assert.equal(V.domains(openLane).length,0);
+const two=structuredClone(geometry);two.buildings[0].wells=[rect(-3,-1,-1,1),rect(1,-1,3,1)];
+two.buildings[0].rects=[];two.buildings[0].roof=[];
+// One additional aperture into each shaft, with a shared external inlet per floor.
+two.buildings[0].edges=[{A:[-3,-1],B:[-3,1],normal:[1,0,0],length:2,windows:[{t:.25,r:.75,bottom:1,top:3,floor:1}]},{A:[3,1],B:[3,-1],normal:[-1,0,0],length:2,windows:[{t:.25,r:.75,bottom:1,top:3,floor:1}]},geometry.buildings[0].edges[1]];
+const both=V.prepare(two,{samples:[],values:[]},weather,wind,.2,22);assert.equal(both.length,2);assert.notEqual(both[0].id,both[1].id);assert.equal(both[0].building,both[1].building);assert.ok(both.every(d=>d.openings.length===1));
+assert.ok(both.reduce((s,d)=>s+d.openings[0].effectiveArea,0)<geometry.buildings[0].edges[1].length*.5*2*.2);
 console.log('Stack pressure, warm/cold reversal, two-way top exchange, opening area, closed inlet, local mass conservation and 3D mesh refinement verified.');

@@ -32,7 +32,7 @@ function build(layout){
  function line(a,b,r,color,metal=0,role='detail'){const p=world(a),q=world(b),d=q.clone().sub(p);if(d.length()<.012)return;const g=new THREE.CylinderGeometry(r,r,d.length(),5,1);g.applyMatrix4(new THREE.Matrix4().compose(p.clone().add(q).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()),new THREE.Vector3(1,1,1)));add(g,mat(color,metal,role));}
  const thickness=Math.min(.26,Math.min(layout.L,layout.W)*.08),metal='#35434a',doorColor=style.detail==='plain'?'#426889':'#6d5f4f';
  for(const q of rects)for(let m=0;m<floors;m++){const margin=Math.min(.06,(q.u1-q.u0)/12,(q.v1-q.v0)/12);box(q.u0+margin,q.u1-margin,q.v0+margin,q.v1-margin,m*h-.05,m*h+.045,m===0?style.base:'#b6b9b2');}
- if(layout.lightwell&&!extra?.replace){const c=layout.lightwell;box(c.u0,c.u1,c.v0,c.v1,-.08,.005,'#a59f8b','detail');}
+ if(!extra?.replace)for(const c of layout.lightwells||(layout.lightwell?[layout.lightwell]:[]))box(c.u0,c.u1,c.v0,c.v1,-.08,.005,'#a59f8b','detail');
  for(const e of edges){
   const p=(t,z,d=0)=>[e.A[0]+e.du*t+e.normal[0]*d,e.A[1]+e.dv*t+e.normal[1]*d,z],L=e.length;
   function panel(t,r,z0,z1,d0,d1,color,metal=0,role='detail'){if(Math.min((r-t)*L,z1-z0,d1-d0)<.0005)return;solid([p(t,z0,d0),p(r,z0,d0),p(r,z0,d1),p(t,z0,d1),p(t,z1,d0),p(r,z1,d0),p(r,z1,d1),p(t,z1,d1)],color,metal,role);}

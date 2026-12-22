@@ -13,12 +13,12 @@
  const sum=a=>a.reduce((s,x)=>s+x,0);
  function domains(geometry){
   const solids=geometry.buildings.flatMap(b=>b.rects.map(bounds)),occupied=p=>solids.some(r=>contained(p,r));
-  const ds=geometry.buildings.filter(b=>b.well).map(b=>{
-   const rect=bounds(b.well),rim=b.roof.filter(r=>r.main!==false).flatMap(r=>r.points.filter(p=>p[0]>=rect[0]-.001&&p[0]<=rect[2]+.001&&p[1]>=rect[1]-.001&&p[1]<=rect[3]+.001));
-   // Use the effective opening level from the clipped roof geometry.
-   const height=rim.length?sum(rim.map(p=>p[2]))/rim.length:Math.max(b.Z,...b.roof.flatMap(r=>r.points.map(p=>p[2])));
-   return {id:'B'+(b.id+1),name:'Saguão · prédio '+(b.id+1),type:'well',rect,height:Math.max(b.Z,height),solids:[]};
-  });
+  const ds=geometry.buildings.flatMap(b=>{const wells=b.wells||(b.well?[b.well]:[]);return wells.map((well,index)=>{
+   const rect=bounds(well),rim=b.roof.filter(r=>r.main!==false).flatMap(r=>r.points.filter(p=>p[0]>=rect[0]-.001&&p[0]<=rect[2]+.001&&p[1]>=rect[1]-.001&&p[1]<=rect[3]+.001));
+   // Use the effective opening level of each separate clipped opening.
+   const height=rim.length?sum(rim.map(p=>p[2]))/rim.length:Math.max(b.Z,...b.roof.flatMap(r=>r.points.map(p=>p[2]))),suffix=wells.length>1?' · '+String.fromCharCode(65+index):'';
+   return {id:'B'+(b.id+1)+(wells.length>1?'-S'+(index+1):''),building:b.id,wellIndex:index,name:'Saguão'+suffix+' · prédio '+(b.id+1),type:'well',rect,height:Math.max(b.Z,height),solids:[]};
+  });});
   // Refine enclosed narrow common courts as well. Open-ended passages retain
   // the global solution: sealing their ends would produce a false stack.
   for(const [i,r] of geometry.yards.entries()){
@@ -183,7 +183,7 @@
   let relative=sensitivity(coarse,fine);
   if(relative>.05&&fine.cells<20000){const next=refinedField(d,flow,.125,true);if(next){coarse={...fine,velocity:undefined,mask:undefined};fine=next;relative=sensitivity(coarse,fine);}}
   const difference=Math.abs(fine.meanSpeed-coarse.meanSpeed);
-  return {id:d.id,name:d.name,height:d.height,area:flow.roof.area,minimumSection:flow.roof.minimumSection,deckCount:d.decks?.length||0,air:flow.air,Ta:d.Ta,surfaceTemp:d.surfaceTemp,stackHead:flow.stackHead,net:flow.net,windOnlyNet:isothermal.net,windowIn:flow.windowIn,windowOut:flow.windowOut,windowInIsothermal:isothermal.windowIn,roofThermalExchange:flow.exchange,roofWindExchange:flow.roof.exchange,energyResidual:flow.energyResidual,openingCount:d.openings.length,openings:d.openings.map(({center,ends,normal,bottom,top,floor},i)=>({center,ends,normal,bottom,top,floor,flow:flow.flows[i]})),coarse,fine,difference,relative};
+  return {id:d.id,building:d.building,wellIndex:d.wellIndex,name:d.name,height:d.height,area:flow.roof.area,minimumSection:flow.roof.minimumSection,deckCount:d.decks?.length||0,air:flow.air,Ta:d.Ta,surfaceTemp:d.surfaceTemp,stackHead:flow.stackHead,net:flow.net,windOnlyNet:isothermal.net,windowIn:flow.windowIn,windowOut:flow.windowOut,windowInIsothermal:isothermal.windowIn,roofThermalExchange:flow.exchange,roofWindExchange:flow.roof.exchange,energyResidual:flow.energyResidual,openingCount:d.openings.length,openings:d.openings.map(({center,ends,normal,bottom,top,floor},i)=>({center,ends,normal,bottom,top,floor,flow:flow.flows[i]})),coarse,fine,difference,relative};
  }
  function compute(input){return prepare(input.geometry,input.thermal,input.weather,input.wind,input.opening,input.interior,input.pressurePa).map(solve).filter(Boolean);}
  const api={domains,prepare,solveAir,pressureNetwork,refinedField,solve,compute,density};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.BlockVentilation=api;

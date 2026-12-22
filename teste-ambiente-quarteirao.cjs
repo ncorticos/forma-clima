@@ -28,4 +28,19 @@ assert.ok(extreme.u0>=-2+.6-1e-8&&extreme.u1<=2-.6+1e-8&&extreme.v0>=-2.5+.6-1e-
 for(const r of T.courtRects(4,5,extreme))assert.ok(r.u1>r.u0&&r.v1>r.v0);
 const newBuilding={id:0,Z:16,rects:changedRects.map(r=>flat(r.u0,r.v0,r.u1,r.v1,0)),roof:changedRoof.map(points=>({points,normal:[0,0,1]}))};
 const newGrid=B.heightGrid({buildings:[newBuilding]},40,1);assert.equal(newGrid[17*40+22],0);assert.ok(newGrid[20*40+20]>16);
+const pair=T.gaioleiroCourts(13.4,20.9,{mode:'lateral'});
+assert.equal(pair.length,2);assert.equal(pair.reduce((a,b)=>a+b.area,0),9);assert.ok(pair[0].u1<pair[1].u0);
+const pairRects=T.courtRects(13.4,20.9,pair),pairRoof=source.flatMap(p=>pairRects.map(r=>T.clipRoof(p.points,r)).filter(P=>P.length));
+assert.ok(Math.abs(pairRects.reduce((s,r)=>s+(r.u1-r.u0)*(r.v1-r.v0),0)-(13.4*20.9-9))<1e-8);
+assert.ok(Math.abs(pairRoof.reduce((s,P)=>s+B.projected(P),0)-(13.4*20.9-9))<1e-6);
+for(const c of pair)assert.ok(pairRoof.every(P=>!B.inside([c.u,c.v],P)));
+const dual=T.gaioleiroCourts(4,5,{mode:'lateral',width:100,depth:100,inset:100,vLeft:100,vRight:-100});
+assert.ok(dual[0].u1<dual[1].u0 && dual.every(c=>c.u0>=-2-1e-8&&c.u1<=2+1e-8&&c.v0>=-2.5&&c.v1<=2.5));
+const shifted=T.gaioleiroCourts(13.4,20.9,{mode:'lateral',vLeft:2,vRight:-3});assert.equal(shifted[0].v,2);assert.equal(shifted[1].v,-3);
+const model={L:13.4,W:20.9,Z:16,floors:5,lightwells:pair,rects:pairRects,roof:pairRoof.map(points=>({points,normal:[0,0,1]})),edges:[],roofType:2,style:{}};
+const arrangement={L:13.4,W:20.9,yards:[],ground:'paved',buildings:[{u:0,v:0,rotation:0,L:13.4,W:20.9,Z:16,floors:5,key:'gaioleiro'}]};
+const pairGeometry=B.prepareGeometry(arrangement,[{modular:false,layout:model}]);assert.equal(pairGeometry.buildings[0].wells.length,2);
+const pairGrid=B.heightGrid(pairGeometry,80,.5);for(const c of pair){const x=Math.floor(c.u/.5+40),y=Math.floor(c.v/.5+40);assert.equal(pairGrid[y*80+x],0);}
+assert.ok(pairGrid[40*80+40]>16);
+const shaftSurface=B.makeSurface(pairGeometry).filter(p=>p.kind==='shaft');assert.ok(pair.every(c=>shaftSurface.some(p=>Math.abs(p.center[0]-c.u)<c.width/2&&Math.abs(p.center[1]-c.v)<c.depth/2)));
 console.log('Block environment: geometric mutual shading, sky view, hourly/period irradiation units and open gaioleiro court verified.');
