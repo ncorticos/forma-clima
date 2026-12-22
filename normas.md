@@ -60,6 +60,7 @@ Ainda com céu isotrópico: temperaturas de superfície, índice de exposição 
 ## Energia · versão 2.32.0
 `iso52016.js`: método horário da ISO 52016-1 (6.5), a partir da estrutura das equações na folha de demonstração v3.00 do EPB Center (guia: CC BY-NC-ND 4.0; nenhum ficheiro deles está no repositório).
 Verificação local, 9504 horas cada: casos BESTEST 600 (aquecimento 5,385 MWh, arrefecimento 8,041) e 940 (1,318 e 3,510), sem diferença hora a hora face à folha. Não é a verificação da cláusula 7.2 da norma.
-`energia.js`: bloco retangular de uma zona; sem solo (ISO 13370), vegetação nem humidade.
+`energia.js`: bloco retangular de uma zona; sem vegetação nem humidade.
 Versão 2.33.0: proteção solar móvel e ventilação noturna, com regras de controlo que são hipóteses de utilização.
 Versão 2.34.0: `sombras.js`, sombra da própria implantação e da envolvente sobre a radiação direta e o céu visível.
+Versão 2.35.0: `iso13370.js`, laje sobre o terreno ligada à zona horária (nós do pavimento térreo da ISO 52016-1). Fórmulas como na folha do EPB Center; não há caso de referência numérico para o solo (BESTEST não o usa), só ensaios próprios.

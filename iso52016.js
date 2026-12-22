@@ -33,7 +33,8 @@ function resolve(A, B, n) {
 }
 /* zona: {Cint J/K, elements:[{type:'OP'|'W', A, h, k, a, tau, hci, hri, hce, hre, Fsk}], Htb W/K,
  *        dSky K, fintc, fsolc, fHc, fCc, PH W, PC W (negativo)}
- * hora: {te, tsup, Hve W/K, phiInt W, Hset, Cset, sol:[W/m² por elemento], tau?:[transmissão nesta hora, por elemento]} */
+ * hora: {te, tsup, Hve W/K, phiInt W, Hset, Cset, sol:[W/m² por elemento], tau?:[transmissão nesta hora, por elemento],
+ *        text?:[temperatura exterior própria, por elemento]} */
 function criaZona(zona, inicial = 20, dt = 3600) {
   const els = zona.elements.filter(e => e.A > 0), idx = zona.elements.map((e, i) => i).filter(i => zona.elements[i].A > 0);
   const base = [];
@@ -65,9 +66,9 @@ function criaZona(zona, inicial = 20, dt = 3600) {
         if (p > 0) { A[r][r] += e.h[p - 1]; A[r][r - 1] -= e.h[p - 1]; }
         if (p < N - 1) { A[r][r] += e.h[p]; A[r][r + 1] -= e.h[p]; }
       }
-      const fora = base[j], dentro = base[j] + N - 1;
+      const fora = base[j], dentro = base[j] + N - 1, te = q.text?.[idx[j]] ?? q.te; // o solo tem temperatura própria
       A[fora][fora] += e.hce + e.hre;
-      b[fora] += (e.hce + e.hre) * q.te - e.Fsk * e.hre * zona.dSky;
+      b[fora] += (e.hce + e.hre) * te - e.Fsk * e.hre * zona.dSky;
       A[dentro][dentro] += e.hci + hriMedio;
       A[dentro][0] -= e.hci;
       els.forEach((o, k) => { A[dentro][base[k] + o.k.length - 1] -= o.A / Atot * o.hri; });

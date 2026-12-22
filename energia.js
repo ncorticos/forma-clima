@@ -17,8 +17,10 @@ box.innerHTML = '<summary>Energia · aquecimento e arrefecimento (ISO 52016-1, h
   campo('enN', 'Renovação de ar · h⁻¹', .6, 0, 10, .1) + campo('enQ', 'Ganhos internos · W/m²', 4, 0, 40, 1) + '<br>' +
   campo('enGs', 'g com proteção fechada', .1, .02, .9, .02) + campo('enLim', 'Fecha acima de · W/m²', 300, 50, 800, 50) + campo('enNn', 'Ventilação noturna · h⁻¹', 3, 0, 10, .5) +
   '<label><input id="enSombra" type="checkbox" checked style="width:auto"> Sombras da envolvente e do próprio edifício</label>' +
+  '<br><label><input id="enSolo" type="checkbox" checked style="width:auto"> Pavimento térreo sobre o terreno</label>' +
+  campo('enIso', 'Isolamento do pavimento · cm', 4, 0, 30, 1) +
   '<p><button type="button" id="enCalc">Calcular</button></p><div id="enOut" aria-live="polite"></div>' +
-  '<small>Método horário da <a href="https://www.iso.org/standard/65696.html" target="_blank" rel="noopener">ISO 52016-1:2017</a>. As equações reproduzem, hora a hora, a <a href="https://epb.center/document/demo-en-iso-52016-1/" target="_blank" rel="noopener">folha de demonstração do EPB Center</a> nos casos BESTEST 600 e 940; o texto integral da norma não foi revisto e isto não é uma declaração de conformidade. Modelo: uma só zona, a implantação escolhida (recortes em L, U ou pátio; saguões e mansardas não entram), pavimento térreo adiabático (sem ISO 13370), sem vegetação nem humidade. Sombras: horizonte de cada ponto de fachada pela própria implantação e pelos edifícios à volta; a radiação refletida pelo solo não é reduzida. Condutibilidades indicativas. Controlo (hipóteses de utilização): a proteção móvel fecha quando a radiação no vão passa o limiar e a temperatura interior passa o meio da banda de conforto; a ventilação noturna funciona das 22 h às 7 h quando o exterior está pelo menos 2 °C mais fresco e o interior acima da temperatura de aquecimento + 2 °C. A ventilação noturna supõe janelas ou grelhas que permitam esse caudal.</small>';
+  '<small>Método horário da <a href="https://www.iso.org/standard/65696.html" target="_blank" rel="noopener">ISO 52016-1:2017</a>. As equações reproduzem, hora a hora, a <a href="https://epb.center/document/demo-en-iso-52016-1/" target="_blank" rel="noopener">folha de demonstração do EPB Center</a> nos casos BESTEST 600 e 940; o texto integral da norma não foi revisto e isto não é uma declaração de conformidade. Modelo: uma só zona, a implantação escolhida (recortes em L, U ou pátio; saguões e mansardas não entram), sem vegetação nem humidade. Sombras: horizonte de cada ponto de fachada pela própria implantação e pelos edifícios à volta; a radiação refletida pelo solo não é reduzida. Pavimento térreo (ISO 13370): laje sobre o terreno, areia e gravilha (λ = 2), sem isolamento periférico, caves nem pontes térmicas; a temperatura interior usada no solo varia entre as de aquecimento e de arrefecimento. Desligado, o pavimento é adiabático. Condutibilidades indicativas. Controlo (hipóteses de utilização): a proteção móvel fecha quando a radiação no vão passa o limiar e a temperatura interior passa o meio da banda de conforto; a ventilação noturna funciona das 22 h às 7 h quando o exterior está pelo menos 2 °C mais fresco e o interior acima da temperatura de aquecimento + 2 °C. A ventilação noturna supõe janelas ou grelhas que permitam esse caudal.</small>';
 depois.after(box);
 
 function opcoes(sel, grupo, escolhida) {
@@ -62,10 +64,24 @@ function calcula() {
   elements.push({type: 'OP', A: areaPiso, ...base, hci: c.hci.cobertura, Fsk: 1, tau: 0, ...coberta.parts});
   planos.push([0, 0, 4]);
   // Lajes (18 cm de betão) como massa interior sem troca com o exterior.
-  elements.push({type: 'OP', A: area, hri: c.hri, hce: 0, hre: 0, hci: 2.5, Fsk: 0, tau: 0, ...iso.nos('OP', .1, .18 * 2400 * 880, 'I')});
+  // Pavimento térreo: betonilha e laje (R = 0,10; 0,2 m) com XPS por baixo (λ = 0,035).
+  const comSolo = el('enSolo').checked, Rf = .1 + v('enIso') / 100 / .035, ciclo = series.slice(0, 8760);
+  let solo = null, iSolo = -1;
+  if (comSolo) {
+    const soma = Array(12).fill(0), n = Array(12).fill(0);
+    for (const row of ciclo) { soma[row[1] - 1] += row[6]; n[row[1] - 1]++; }
+    const te = soma.map((s, m) => s / n[m]);
+    solo = scope.FormaISO13370.solo({A: areaPiso, P: geo.faces.reduce((s, f) => s + f.comprimento, 0), w: .35, Rf, te,
+      ti: (v('enH') + v('enC')) / 2, tiAmp: (v('enC') - v('enH')) / 2, frio: pinPoint[1] >= 0 ? 1 : 7});
+    iSolo = elements.length;
+    elements.push({type: 'GR', A: areaPiso, hri: c.hri, hce: 1 / solo.Rvi, hre: 0, hci: c.hci.pavimento, Fsk: 0, tau: 0,
+      ...scope.FormaISO13370.nos(Rf, .2 * 2200 * 900, v('enIso') > 0 ? 'I' : 'D', solo)});
+    planos.push(null);
+  }
+  elements.push({type: 'OP', A: comSolo ? area - areaPiso : area, hri: c.hri, hce: 0, hre: 0, hci: 2.5, Fsk: 0, tau: 0, ...iso.nos('OP', .1, .18 * 2400 * 880, 'I')});
   planos.push(null);
   const zona = {Cint: 10000 * area, dSky: c.dSky, fintc: .4, fsolc: .1, fHc: 1, fCc: 1, PH: 1e9, PC: -1e9, Htb: 0, elements};
-  const Hde = n => .336 * n * areaPiso * Z, phiInt = v('enQ') * area, ciclo = series.slice(0, 8760);
+  const Hde = n => .336 * n * areaPiso * Z, phiInt = v('enQ') * area;
   // Radiação por elemento, sem e com sombras: a direta (com a circunsolar) pela fração ao sol,
   // a difusa pela fração de céu visível.
   const livre = [], tapada = [];
@@ -89,12 +105,15 @@ function calcula() {
       const te = ciclo[h][6], sol = radiacao[h];
       const tau = protecao ? elements.map((e, i) => e.type === 'W' && iso.protege(sol[i], topo, q) ? tauProtegido[i] : undefined) : undefined;
       const extra = noturna && iso.noite(ciclo[h][3], topo, ar, te, q.Hset) ? v('enNn') : 0;
-      const o = passo({te, tsup: te, Hve: Hde(v('enN') + extra), phiInt, Hset: q.Hset, Cset: q.Cset, sol, tau});
+      const text = solo ? [] : undefined;
+      if (solo) text[iSolo] = solo.tvi[ciclo[h][1] - 1];
+      const o = passo({text, te, tsup: te, Hve: Hde(v('enN') + extra), phiInt, Hset: q.Hset, Cset: q.Cset, sol, tau});
       topo = o.top; ar = o.ar;
       if (!conta) return;
       if (o.phi > 0) { aq += o.phi; pAq = Math.max(pAq, o.phi); } else { arr -= o.phi; pArr = Math.max(pArr, -o.phi); }
     };
-    for (let h = 8760 - 744; h < 8760; h++) corre(h, false); // dezembro de arranque
+    // Arranque: um mês; com o terreno, um ano inteiro (inércia muito maior).
+    for (let h = solo ? 0 : 8760 - 744; h < 8760; h++) corre(h, false);
     for (let h = 0; h < 8760; h++) corre(h, true);
     return [aq / 1000 / area, arr / 1000 / area, pAq / area, pArr / area];
   }
@@ -103,6 +122,7 @@ function calcula() {
     casos.map(([nome, p, n]) => '<tr><td>' + nome + '</td>' + ano(p, n, radiacao).map(x => '<td>' + num(x) + '</td>').join('') + '</tr>').join('') + (comSombra ? '<tr><td>Referência: sem sombras nem controlos</td>' + ano(false, false, livre).map(x => '<td>' + num(x) + '</td>').join('') + '</tr>' : '') + '</tbody></table></div>' +
     '<small>' + (comSombra ? 'Céu visível: fachadas ' + geo.ceu.slice(0, 4).map((c, k) => geo.faces[k].comprimento ? Math.round(c * 100) + ' %' : null).filter(Boolean).join(' · ') + '; cobertura ' + Math.round(geo.ceu[4] * 100) + ' %. ' +
       (temEnvolvente ? 'Envolvente: os edifícios carregados no mapa.' : '<strong>Envolvente não carregada: só entra a sombra do próprio edifício.</strong> Abra «Contexto» e calcule de novo.') : 'Sem sombras.') + '</small>' +
+    (solo ? '<small>Pavimento: U com o terreno ' + num(solo.U, 2) + ' W/(m²·K); temperatura virtual do solo entre ' + num(Math.min(...solo.tvi)) + ' e ' + num(Math.max(...solo.tvi)) + ' °C.</small>' : '') +
     '<small>Implantação em ' + num(L, 2) + ' × ' + num(W, 2) + ' × ' + num(Z, 1) + ' m · ' + pisos + (pisos === 1 ? ' piso' : ' pisos') + ' · ' + num(area, 0) + ' m² · eixo ' + num(x.angle, 0) + '°. Energia útil, sem rendimento de equipamentos.</small>';
 }
 el('enCalc').onclick = () => { el('enOut').textContent = 'A calcular…'; setTimeout(calcula, 30); };
