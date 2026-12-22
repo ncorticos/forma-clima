@@ -142,8 +142,10 @@
   const cyl=(p,z0,z1,r0,r1,c,seg=28,open=false)=>prims.push({t:'cyl',u:p[0],v:p[1],z0,z1,r0,r1,c,seg,open});
   const gable=(s0,s1,d0,d1,z,rise,wall,roof)=>{ // telhado de duas águas com cumeeira ao longo de s
    const m=(d0+d1)/2,o=.18,e=o/len;
-   poly([P(s0-e,d0-o,z),P(s1+e,d0-o,z),P(s1+e,m,z+rise),P(s0-e,m,z+rise)],roof,'roof');
-   poly([P(s0-e,d1+o,z),P(s0-e,m,z+rise),P(s1+e,m,z+rise),P(s1+e,d1+o,z)],roof,'roof');
+   const low=z-o*rise/(Math.abs(d1-d0)/2||1);
+   poly([P(s0-e,d0-o,low),P(s1+e,d0-o,low),P(s1+e,m,z+rise),P(s0-e,m,z+rise)],roof,'roof');
+   poly([P(s0-e,d1+o,low),P(s0-e,m,z+rise),P(s1+e,m,z+rise),P(s1+e,d1+o,low)],roof,'roof');
+   for(const [a,b] of [[d0-.09,d0],[d1,d1+.09]])box(s0,s1,a,b,low-.09,low+.01,'#f4f0e6');
    for(const s of [s0,s1])poly([P(s,d0,z),P(s,m,z+rise),P(s,d1,z)],wall,'wall');
   };
   const house=(s0,s1,d0,d1,z1,opts={})=>{ // corpo anexo com porta e janela

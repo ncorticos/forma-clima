@@ -120,8 +120,12 @@ export function entorno(layout, model) {
     const plant = (a, b, radius, trunk) => {
       const [x, z] = xz(a, b), color = solo.copa[Math.floor(random() * solo.copa.length)];
       if (trunk) { const t = new THREE.CylinderGeometry(.09, .13, trunk, 6); t.translate(x, trunk / 2, z); add('#6e5a44', t); }
-      const g = new THREE.IcosahedronGeometry(radius, 1); g.scale(1, trunk ? .85 : .62, 1);
-      g.translate(x, trunk ? trunk + radius * .55 : radius * .4, z); add(color, g);
+      const y = trunk ? trunk + radius * .55 : radius * .4, flat = trunk ? .85 : .62;
+      // copa em quatro volumes arredondados, para não parecer um poliedro
+      for (const [dx, dy, dz, k] of [[0, 0, 0, .86], [.48, -.12, .12, .58], [-.4, -.05, -.34, .62], [-.08, .38, .3, .52]]) {
+        const g = new THREE.SphereGeometry(radius * k, 12, 9); g.scale(1, flat, 1);
+        g.translate(x + dx * radius, y + dy * radius * flat, z + dz * radius); add(color, g);
+      }
     };
     if (zona !== 'areia') {
       plant(r1 + 2.3, f0 - 1.3, 1.05, 1.1); plant(r0 - 1.2, f0 - 1.4, .8, .9); plant(r1 + 2.9, cf - .3, .7, .8);
