@@ -1,0 +1,21 @@
+const sce = require('./regras-pt.js'), {materials} = require('./thermal.js'), {valorU} = require('./iso6946.js'), assert = require('assert');
+const z = (n, a) => { const c = sce.clima(n, a); return c.I + ' ' + c.V; };
+assert.strictEqual(Object.keys(sce.NUTS).length, 30);
+assert.strictEqual(sce.CONCELHOS.length, 308);
+assert(sce.CONCELHOS.every(c => sce.NUTS[c[1]]));
+assert.strictEqual(sce.clima('Grande Lisboa', 109).GD, 1071);
+assert.strictEqual(Math.round(sce.clima('Grande Lisboa', 1109).GD), 2771);
+assert.strictEqual(z('Grande Lisboa', 109), 'I1 V2');
+assert.strictEqual(z('Grande Lisboa', 50), 'I1 V3');
+assert.strictEqual(z('Grande Porto', 94), 'I1 V2');
+assert.strictEqual(z('Alentejo Central', 300), 'I1 V3');
+assert.strictEqual(z('Alto Trás-os-Montes', 680), 'I3 V2');
+assert.strictEqual(sce.zona.inverno(1300), 'I1');
+assert.strictEqual(sce.zona.inverno(1800), 'I2');
+assert.strictEqual(sce.zona.verao(22), 'V2');
+assert.strictEqual(sce.umax('habitacao', 'RA dos Açores', 'parede', 'I1'), 1.75);
+assert.strictEqual(sce.umax('servicos', 'Grande Lisboa', 'cobertura', 'I3'), .40);
+// 1 / (0,13 + 0,04 + 0,10/0,04) = 0,3745
+assert(Math.abs(valorU([{thickness: .10, conductivity: .04}], 'parede') - 1 / 2.67) < 1e-12);
+for (const [k, m] of Object.entries(materials)) if (m.group === 'wall') console.log(k, valorU(m.layers, 'parede').toFixed(2));
+console.log('OK teste-normas');

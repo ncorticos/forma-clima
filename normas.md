@@ -39,3 +39,15 @@ A ASHRAE publica normas de origem norte-americana. Só aplicar os perfis escolhi
 ## Critério de publicação profissional
 
 Por indicador guardar norma, edição, adenda, cláusula, método escolhido, entradas, origem, unidades, tolerância, caso de teste, versão do motor e responsável de revisão. Estados propostos — identificado, implementado, ensaiado e verificado. Só declarar seguimento de um método após revisão do texto completo e testes de referência. Nunca deduzir aprovação regulamentar local a partir deste registo.
+
+## Implementação · 22 dezembro 2026 (versão 2.30.0)
+Cálculo internacional e regras nacionais em ficheiros separados, para outros territórios.
+
+| Módulo | Conteúdo | Estado |
+|---|---|---|
+| `iso6946.js` | U de camadas homogéneas (ISO 6946); Rsi 0,13 / 0,10 / 0,17 e Rse 0,04 | implementado; ensaiado com um caso calculado à mão; texto integral da norma não revisto |
+| `regras-pt.js` | Portugal: zonas e altitude (Manual SCE, Eq. 2, tabelas 7–10, anexo II), limites (Portaria 138-I/2021) | implementado; parâmetros conferidos automaticamente contra o PDF |
+| `normas.js` | painel; sem perfil nacional mostra só o cálculo ISO | implementado |
+
+Novo território: ficheiro com `cobre`, `divisoes`, `usos`, `avalia` e `fontes`, registado em `FormaRegras`.
+Por fazer: ISO 52010-1 (radiação) e ISO 52016-1 (energia).
