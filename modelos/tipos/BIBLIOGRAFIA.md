@@ -19,3 +19,21 @@ Os modelos são ilustrações; nenhuma destas fontes substitui um levantamento. 
 - Victor Mestre, *Arquitectura Popular da Madeira* (2002).
 - [Técnica de colmagem no Barroso](https://repositorio.ulisboa.pt/bitstream/10451/25864/2/ULFBA_TES_968.pdf) (FBAUL).
 - [A fotografia no Inquérito](https://estudogeral.sib.uc.pt/handle/10316/16666), Inês Oliveira (Coimbra).
+
+## Quem fotografou e estudou este campo
+Imagens vistas só em miniaturas de pesquisa; direitos dos autores ou herdeiros.
+
+| Nome | O que interessa aos modelos | Onde procurar |
+|---|---|---|
+| Artur Pastor (1922–1999) | casas de granito e colmo, chaminés do Sul, anos 1940–60 | Arquivo Municipal de Lisboa |
+| Orlando Ribeiro (1911–1997), geógrafo | aldeias e casas desde 1937; Beira com varanda de madeira | Fototeca do Centro de Estudos Geográficos, ULisboa |
+| Ernesto Veiga de Oliveira, Fernando Galhano, Benjamim Pereira | construções primitivas, palheiros, moinhos; desenhos e plantas | *Construções Primitivas em Portugal* (1969); Museu Nacional de Etnologia |
+| Domingos Alvão (1872–1946) | casa rural do Minho e Douro | Centro Português de Fotografia (DigitArq) |
+| Mário Novais (1899–1967) e Horácio Novais (1910–1988) | arquitetura e aldeias; chaminés e açoteias | Biblioteca de Arte Gulbenkian; CPF |
+| Teófilo Rego | arquitetura no Porto, anos 1950–70 | arquivo Teófilo Rego, Porto |
+| Jean Dieuzaide (1921–2003) | Portugal nos anos 1950: ruas e casas caiadas | livro *Portugal* (com Yves Bottineau) |
+| Georges Dussaud (n. 1934) | Trás-os-Montes desde 1980, sobretudo interiores e gentes | Centro de Fotografia Georges Dussaud, Bragança |
+| Duarte Belo (n. 1968) | levantamento atual do território e da arquitetura popular | duartebelo.pt |
+| Photographia Vicentes e Perestrellos | Madeira: casa de colmo, Funchal | Museu de Fotografia da Madeira |
+
+Por pesquisar: SIPA, arquivos fotográficos dos Açores, Frederick Flower e Emílio Biel (século XIX).
