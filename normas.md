@@ -50,4 +50,10 @@ Cálculo internacional e regras nacionais em ficheiros separados, para outros te
 | `normas.js` | painel; sem perfil nacional mostra só o cálculo ISO | implementado |
 
 Novo território: ficheiro com `cobre`, `divisoes`, `usos`, `avalia` e `fontes`, registado em `FormaRegras`.
-Por fazer: ISO 52010-1 (radiação) e ISO 52016-1 (energia).
+
+## Radiação · versão 2.31.0
+`iso52010.js`: céu anisotrópico de Perez 1990 (o da ISO 52010-1), nas vistas de radiação exterior e interior. Coeficientes conferidos com pvlib; texto da norma não revisto.
+Lisboa, ano, fachada sem obstáculos, kWh/m² (antes → agora): Sul 1252 → 1362 · Este 963 → 1038 · Norte 460 → 434.
+Ainda com céu isotrópico: temperaturas de superfície, índice de exposição dos arquétipos, estudo por fachada dos ensaios e vista de quarteirão.
+
+Por fazer: ISO 52016-1 (energia).
