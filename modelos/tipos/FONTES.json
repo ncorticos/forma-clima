@@ -1,0 +1,423 @@
+{
+ "data": "2026-12-22",
+ "nota": "Páginas devolvidas pela pesquisa de imagens (imobiliárias, turismo rural e outras). São candidatas, não verificadas uma a uma. Sem imagens copiadas.",
+ "fontes": {
+  "az-corvo": [
+   "https://www.airbnb.pt/rooms/21907500",
+   "https://www.nestoria.pt/ilha-do-corvo/imoveis/vender",
+   "https://www.airbnb.pt/corvo-island-portugal/stays",
+   "https://www.booking.com/hotel/pt/casa-de-basalto.pt-pt.html",
+   "https://www.almadeviajante.com/visitar-ilha-do-corvo-acores/",
+   "https://www.airbnb.pt/rooms/27714752"
+  ],
+  "az-empenafachada": [
+   "https://www.booking.com/hotel/pt/casa-da-lagoa-ponta-delgada-acores.pt-pt.html",
+   "https://imoveis.mitula.pt/casas-sete-cidades",
+   "https://www.nestoria.pt/sete-cidades_ilha-de-sao-miguel/imoveis/vender",
+   "https://www.imovirtual.com/pt/resultados/comprar/moradia/ilha-de-sao-miguel/ponta-delgada/sete-cidades",
+   "https://www.idealista.pt/comprar-casas/ponta-delgada/sete-cidades/",
+   "https://www.airbnb.pt/rooms/686070348118688567"
+  ],
+  "az-flores": [
+   "https://randomtrip.pt/aldeia-da-cuada-villas-do-mar-flores-acores/",
+   "https://acervo.publico.pt/fugas/noticia/e-preciso-uma-aldeia-para-criar-uma-ilha-1733303",
+   "https://www.idealista.pt/news/ferias/casas-de-ferias/2026/10/23/78215-esta-aldeia-quase-desapareceu-hoje-tem-18-casas-de-turismo-rural",
+   "https://www.booking.com/hotel/pt/aldeia-da-cuada-faja-grande.pt-pt.html",
+   "https://turisver.pt/aldeia-da-cuada-na-ilha-das-flores-quando-o-tempo-para-mesmo-quando-o-relogio-continua-a-girar/",
+   "https://byacores.com/experiencias/flores/aldeia-cuada/"
+  ],
+  "az-integrada": [
+   "https://www.idealista.pt/comprar-casas/povoacao/com-para-reformar/",
+   "https://www.olx.pt/imoveis/acores-saomiguel/q-casa-antiga-para-recuperar/",
+   "https://www.idealista.pt/comprar-casas/lagoa-sao-miguel/com-para-reformar/",
+   "https://www.idealista.pt/comprar-casas/sao-miguel-ilha-dos-acores/com-para-reformar/",
+   "https://www.kyero.com/pt/povoacao-im%C3%B3vel-para-vender-0l60596",
+   "https://www.idealista.pt/comprar-casas/nordeste/com-para-reformar/"
+  ],
+  "az-linear": [
+   "https://supercasa.pt/zona/comprar-casas/alentejo/com-casa-rusticas,preco-max-600000",
+   "https://www.kyero.com/pt/graciosa-im%C3%B3vel-para-vender-0l60583",
+   "https://www.olx.pt/imoveis/acores-graciosa/",
+   "https://www.idealista.pt/comprar-casas/santa-cruz-da-graciosa/",
+   "https://www.idealista.pt/news/imobiliario/habitacao/2026/11/27/78291-casas-a-venda-com-forno-de-lenha-para-aconchegar-a-alma",
+   "https://supercasa.pt/zona/comprar-casas/alentejo/com-area-max-600"
+  ],
+  "az-pico": [
+   "https://www.booking.com/hotel/pt/casa-de-basalto.pt-pt.html",
+   "https://www.booking.com/hotel/pt/adegas-do-pico.pt-pt.html",
+   "https://www.booking.com/farm-holidays/region/pt/ilha-do-pico.pt-pt.html",
+   "https://acorsonho.com/turismo-rural/adegasdopico/",
+   "https://www.vrbo.com/pt-pt/arrendamento-ferias/p11034377",
+   "https://casa-de-basalto-hotel.visit-azores.info/pt/"
+  ],
+  "az-terceira": [
+   "https://www.airbnb.pt/rooms/922966208406736377",
+   "https://www.airbnb.pt/doze-ribeiras-portugal/stays",
+   "https://century21.pt/ref/C0423-00751",
+   "https://www.exploreterceiraisland.com/mapa-interativo/local/zona-de-lazer-das-doze-ribeiras/",
+   "https://www.airbnb.pt/lajes-portugal/stays",
+   "https://www.airbnb.pt/rooms/17196746"
+  ],
+  "md-camacha": [
+   "https://www.booking.com/hotel/pt/casa-de-pedra-santa-cruz-madeira.pt-pt.html",
+   "https://www.booking.com/hotel/pt/casa-da-pedra-santana.pt-pt.html",
+   "https://www.madeira-escape.com/pt/destinos/santana-casas-de-colmo/",
+   "https://solagasta.com/caminhada-a-descoberta-das-casas-de-colmo-de-santana-santana/",
+   "https://www.booking.com/hotel/pt/cantinho-rural-santa-cruz-madeira1.pt-pt.html"
+  ],
+  "md-curral": [
+   "https://www.idealista.pt/geo/comprar-casas/centro/com-casas-de-pedra,para-reformar/",
+   "https://www.idealista.pt/geo/comprar-casas/centro/com-casas-de-pedra/",
+   "https://www.idealista.pt/imovel/35235248/",
+   "https://www.idealista.pt/geo/comprar-casas/centro/com-casas-de-pedra,t1/",
+   "https://casa.trovit.pt/casas-antigas-pedra",
+   "https://casa.trovit.pt/curral-freiras"
+  ],
+  "md-doispisos": [
+   "https://www.idealista.pt/comprar-casas/calheta-madeira/com-para-reformar/",
+   "https://www.idealista.pt/comprar-casas/ponta-do-sol/com-para-reformar/",
+   "https://www.idealista.pt/comprar-casas/calheta-madeira/com-preco-max_180000/",
+   "https://www.idealista.pt/comprar-casas/calheta-madeira/com-moradias/",
+   "https://www.idealista.pt/comprar-casas/calheta-madeira/com-moradias,para-reformar/",
+   "https://imoveis.mitula.pt/casas-recuperar-ponta-sol"
+  ],
+  "md-elementar": [
+   "https://www.idealista.pt/comprar-casas/calheta-madeira/com-para-reformar/",
+   "https://www.idealista.pt/comprar-casas/ponta-do-sol/com-para-reformar/",
+   "https://www.idealista.pt/comprar-casas/calheta-madeira/com-preco-max_180000/",
+   "https://www.idealista.pt/comprar-casas/calheta-madeira/com-moradias/",
+   "https://www.idealista.pt/comprar-casas/calheta-madeira/com-moradias,para-reformar/",
+   "https://imoveis.mitula.pt/casas-recuperar-ponta-sol"
+  ],
+  "md-funchal": [
+   "https://imoveis.mitula.pt/funchal-avista-navios",
+   "https://www.booking.com/hotel/pt/avista-navios-holidays-home.pt-pt.html",
+   "https://www.casaseteto.pt/imovel-venda-predio-6223631",
+   "https://www.idealista.pt/geo/comprar-casas/caminho-da-avista-navios-sao-martinho-funchal/"
+  ],
+  "pt-alcobaca": [
+   "https://www.idealista.pt/comprar-casas/alcobaca/com-casa-rusticas,para-reformar/",
+   "https://www.idealista.pt/comprar-casas/alcobaca/com-para-reformar/",
+   "https://www.idealista.pt/comprar-casas/alcobaca/com-casa-rusticas,bom-estado/",
+   "https://www.idealista.pt/comprar-casas/alcobaca/com-moradias/",
+   "https://www.idealista.pt/comprar-casas/alcobaca/com-tamanho-min_60,moradias-terreas/",
+   "https://www.idealista.pt/imovel/34510435/"
+  ],
+  "pt-ale-a1a": [
+   "https://www.idealista.pt/comprar-casas/castro-verde/",
+   "https://www.idealista.pt/comprar-casas/castro-verde/com-moradias/",
+   "https://www.idealista.pt/comprar-casas/castro-verde/com-tamanho-max_500,moradias-terreas/",
+   "https://www.idealista.pt/comprar-casas/castro-verde/com-para-reformar/",
+   "https://www.idealista.pt/comprar-casas/castro-verde/com-tamanho-min_200/",
+   "https://www.idealista.pt/comprar-casas/castro-verde/com-garagem/"
+  ],
+  "pt-ale-b2": [
+   "https://www.idealista.pt/comprar-casas/castro-verde/",
+   "https://www.idealista.pt/comprar-casas/castro-verde/com-moradias/",
+   "https://www.idealista.pt/comprar-casas/castro-verde/com-tamanho-max_500,moradias-terreas/",
+   "https://www.idealista.pt/comprar-casas/castro-verde/com-para-reformar/",
+   "https://www.idealista.pt/comprar-casas/castro-verde/com-tamanho-min_200/",
+   "https://www.idealista.pt/comprar-casas/castro-verde/com-garagem/"
+  ],
+  "pt-ale-c1": [
+   "https://www.idealista.pt/comprar-casas/castro-verde/",
+   "https://www.idealista.pt/comprar-casas/castro-verde/com-moradias/",
+   "https://www.idealista.pt/comprar-casas/castro-verde/com-tamanho-max_500,moradias-terreas/",
+   "https://www.idealista.pt/comprar-casas/castro-verde/com-para-reformar/",
+   "https://www.idealista.pt/comprar-casas/castro-verde/com-tamanho-min_200/",
+   "https://www.idealista.pt/comprar-casas/castro-verde/com-garagem/"
+  ],
+  "pt-ale-d": [
+   "https://casa.sapo.pt/comprar-quintas-e-herdades/palacete/distrito.beja~evora~portalegre/",
+   "https://www.imovirtual.com/pt/anuncio/casa-senhorial-t6-6-com-claustro-no-centro-historico-de-evora-ID1iXz0",
+   "https://casa.trovit.pt/casa-alentejo-senhorial",
+   "https://casa.trovit.pt/casa-senhorial-%C3%A9vora",
+   "https://www.idealista.pt/comprar-casas/beja-distrito/com-casa-rusticas,luxo/",
+   "https://www.green-acres.pt/casa-em-venda/serpa-freguesia"
+  ],
+  "pt-alentejo": [
+   "https://www.airbnb.pt/rooms/15125630",
+   "https://www.booking.com/hotel/pt/ares-do-monte-turismo-rural.pt-pt.html",
+   "https://www.airbnb.pt/rooms/15130869",
+   "https://www.booking.com/city/pt/bicos.pt-br.html",
+   "https://www.booking.com/country-houses/region/pt/baixo-alentejo.pt-pt.html",
+   "https://www.vrbo.com/pt-pt/arrendamento-ferias/p6574421"
+  ],
+  "pt-alfarroba": [
+   "https://www.olx.pt/d/anuncio/armazm-em-pedra-para-recuperar-o-seu-refgio-IDJGy4X.html",
+   "https://www.olx.pt/imoveis/warehouses/faro/q-casa-para-recuperar/",
+   "https://casa.sapo.pt/armazens/por-recuperar/",
+   "https://www.olx.pt/imoveis/q-armazem-antigo/",
+   "https://www.olx.pt/imoveis/warehouses/olaia/q-armazem-antigo/",
+   "https://supercasa.pt/comprar-casas/olhao/com-para-reformar"
+  ],
+  "pt-alg-central": [
+   "https://www.idealista.pt/comprar-casas/castro-marim/com-preco-max_140000/",
+   "https://www.idealista.pt/imovel/35042179/",
+   "https://www.idealista.pt/comprar-casas/loule/com-preco-max_140000/",
+   "https://www.idealista.pt/comprar-casas/loule/com-moradias/",
+   "https://www.idealista.pt/comprar-casas/loule/alte/com-tamanho-max_250,moradias/",
+   "https://www.idealista.pt/imovel/35322830/"
+  ],
+  "pt-alg-monchique": [
+   "https://www.idealista.pt/comprar-casas/monchique/com-para-reformar/",
+   "https://www.idealista.pt/comprar-casas/monchique/monchique/com-para-reformar/",
+   "https://www.idealista.pt/geo/comprar-casas/serra-de-monchique/com-t3,banho-1/",
+   "https://www.idealista.pt/comprar-casas/faro/monchique/monchique/com-casa-rusticas,t3/",
+   "https://www.idealista.pt/comprar-casas/faro/monchique/monchique/com-tamanho-max_900,quinta/",
+   "https://www.idealista.pt/comprar-casas/monchique/com-quinta/"
+  ],
+  "pt-alg-pescadores": [
+   "https://arquitecturaaqui.eu/pt/obras/23579/bairro-de-casas-para-pescadores-fuseta-olhao",
+   "https://jornaldoalgarve.pt/singularidades-arquitetonicas-da-fuzeta/",
+   "https://www.olx.pt/imoveis/casas-moradias-para-arrendar-vender/q-pescadores/",
+   "https://supercasa.pt/comprar-casas/olhao/com-moradias",
+   "https://www.imovirtual.com/pt/resultados/comprar/moradia,t3/faro/olhao/fuseta",
+   "https://www.green-acres.pt/casa-em-venda/fuseta"
+  ],
+  "pt-alg-serra": [
+   "https://www.airbnb.pt/cachopo-portugal/stays",
+   "https://www.airbnb.pt/serra-do-caldeirao-portugal/stays",
+   "https://algarvesecreto.wordpress.com/2017/03/26/cachopo-no-coracao-da-serra-do-caldeirao/",
+   "https://www.booking.com/hotel/pt/casa-ti-barbara.pt-pt.html"
+  ],
+  "pt-alg-taipa": [
+   "https://www.idealista.pt/comprar-casas/castro-marim/com-preco-max_140000/",
+   "https://www.idealista.pt/imovel/35042179/",
+   "https://www.idealista.pt/comprar-casas/loule/com-preco-max_140000/",
+   "https://www.idealista.pt/comprar-casas/loule/com-moradias/",
+   "https://www.idealista.pt/comprar-casas/loule/alte/com-tamanho-max_250,moradias/",
+   "https://www.idealista.pt/imovel/35322830/"
+  ],
+  "pt-alg-trave": [
+   "https://www.airbnb.pt/cachopo-portugal/stays",
+   "https://www.airbnb.pt/serra-do-caldeirao-portugal/stays",
+   "https://algarvesecreto.wordpress.com/2017/03/26/cachopo-no-coracao-da-serra-do-caldeirao/",
+   "https://www.booking.com/hotel/pt/casa-ti-barbara.pt-pt.html"
+  ],
+  "pt-barroso-redonda": [
+   "https://www.airbnb.pt/rooms/26867397",
+   "https://pt.wikipedia.org/wiki/Palheiros_de_Veio",
+   "https://www.airbnb.pt/covas-do-barroso-portugal/stays",
+   "https://www.gerescasas.com/aluguer/casa-rural-montalegre-casa-do-barroso-278177.html",
+   "https://www.booking.com/hotel/pt/casa-do-barroso-casa-mae.pt-pt.html"
+  ],
+  "pt-beira": [
+   "https://www.booking.com/hotel/pt/gardunha-stone-lourical-do-campo.pt-pt.html",
+   "https://www.mybesthotel.eu/turismo-rural/gardunha-stone",
+   "https://www.airbnb.pt/gardunha-portugal/stays",
+   "https://expresso.pt/boa-cama-boa-mesa/casas-campo/2026-01-05-alojamento-rural-junto-a-serra-da-estrela-renova-se-para-resistir-ao-impacto-das-alteracoes-climaticas-600e28a1",
+   "https://www.holidu.pt/f/turismo-rural-piscina-serra-da-estrela-portugal"
+  ],
+  "pt-beira-alta": [
+   "https://imoveis.mitula.pt/casas-paredes-da-beira",
+   "https://casa.trovit.pt/casa-granito-beira-alta",
+   "https://casa.trovit.pt/casa-granito-viseu",
+   "https://www.idealista.pt/comprar-casas/carregal-do-sal/cabanas-de-viriato/",
+   "https://www.idealista.pt/imovel/35464889/",
+   "https://www.idealista.pt/comprar-casas/moimenta-da-beira/com-moradias/"
+  ],
+  "pt-beira-campo": [
+   "https://www.idealista.pt/comprar-casas/idanha-a-nova/zebreira-e-segura/com-moradias/",
+   "https://www.idealista.pt/comprar-casas/castelo-branco/malpica-do-tejo/com-t3/",
+   "https://www.idealista.pt/comprar-casas/castelo-branco/malpica-do-tejo/",
+   "https://www.nestoria.pt/uniao-de-freg-de-segura-e-zebreira/imoveis/vender",
+   "https://www.idealista.pt/comprar-casas/castelo-branco/malpica-do-tejo/com-moradias/",
+   "https://www.idealista.pt/comprar-casas/idanha-a-nova/zebreira-e-segura/"
+  ],
+  "pt-candeeiros": [
+   "https://www.mybesthotel.eu/turismo-rural/casas-de-pedra-campo-de-sonho",
+   "https://www.airbnb.pt/rooms/32406809",
+   "https://www.rostosdaaldeia.pt/santarem/serra-de-santo-antonio/aldeia-muros-casinas-maroucos/",
+   "https://www.vrbo.com/pt-pt/arrendamento-ferias/p11881061",
+   "https://www.odisseias.com/hoteis-e-viagens/experiencia/retiro-da-avo-lidia-mendiga-turismo-rural-nas-serras-de-aire-e-candeeiros/343897"
+  ],
+  "pt-castro": [
+   "https://www.booking.com/cottages/city/pt/castro-laboreiro.en-gb.html",
+   "https://www.almadeviajante.com/visitar-castro-laboreiro/",
+   "https://www.topgeres.pt/propriedades/casa-5-turismo-rural-em-castro-laboreiro/",
+   "https://www.booking.com/holiday-homes/city/pt/castro-laboreiro.pt-pt.html",
+   "https://www.topgeres.pt/propriedades/casa-4-turismo-rural-em-castro-laboreiro/"
+  ],
+  "pt-cercal": [
+   "https://casa.trovit.pt/casa-recuperar-grandola",
+   "https://supercasa.pt/zona/comprar-casas/serra-de-grandola/santiago-do-cacem~grandola/sao-francisco-da-serra~grandola-e-santa-margarida-da-serra",
+   "https://www.green-acres.pt/casa-em-venda/grandola-freguesia",
+   "https://www.olx.pt/imoveis/casas-moradias-para-arrendar-vender/cercaldoalentejo/q-cercal-do-alentejo/",
+   "https://casa.trovit.pt/casa-senhorial-antiga",
+   "https://casa.trovit.pt/quinta-alentejo-picadeiro"
+  ],
+  "pt-esposende": [
+   "https://www.idealista.pt/imovel/34935567/",
+   "https://www.idealista.pt/comprar-casas/esposende/com-casa-rusticas/",
+   "https://www.idealista.pt/comprar-casas/esposende/com-moradias,roupeiros-embutidos/",
+   "https://www.idealista.pt/imovel/35109682/",
+   "https://www.idealista.pt/comprar-casas/esposende/com-casa-rusticas,para-reformar/",
+   "https://www.idealista.pt/comprar-casas/esposende/com-moradias-independentes/"
+  ],
+  "pt-estrela-xisto": [
+   "https://www.booking.com/hotel/pt/em-xisto-casas-de-montanha-casa-t0.pt-pt.html",
+   "https://www.booking.com/city/pt/vasco-esteves-de-cima.pt-pt.html",
+   "https://www.booking.com/hotel/pt/casas-de-xisto.pt-pt.html",
+   "https://www.booking.com/hotel/pt/casa-retiro-de-xisto.pt-pt.html",
+   "https://www.center.pt/PT/detalhes-casa-do-xisto",
+   "https://www.booking.com/farm-holidays/region/pt/aldeias-do-xisto.pt-pt.html"
+  ],
+  "pt-forno-sul": [
+   "https://quintadasbeldroegas.pt/casas-de-campo/casa-do-forno/",
+   "https://alentejoilustrado.pt/jose-pinheiro-ensaio-montes-alentejanos-patrimonio-a-salvaguardar/",
+   "https://newinevora.nit.pt/fora-de-casa/este-novo-refugio-no-alentejo-demorou-14-anos-a-recuperar-comeca-a-receber-hospedes-em-agosto",
+   "https://visao.pt/visaose7e/sair/2018-10-30-refugios-de-outono-9-casas-de-turismo-para-uns-dias-de-sossego-no-campo/",
+   "https://www.mybesthotel.eu/turismo-rural/monte-dos-vicentes-agro-turismo"
+  ],
+  "pt-lajes": [
+   "https://www.idealista.pt/comprar-casas/almeida/com-tamanho-max_450,moradias/",
+   "https://www.idealista.pt/comprar-casas/almeida/nave-de-haver/com-moradias/",
+   "https://www.idealista.pt/comprar-casas/almeida/com-moradias-independentes/",
+   "https://casa.trovit.pt/malhada-sorda",
+   "https://www.idealista.pt/comprar-casas/almeida/com-preco-max_60000/",
+   "https://www.idealista.pt/comprar-casas/almeida/nave-de-haver/com-moradias,eficiencia-energetica-baixa/"
+  ],
+  "pt-lavoura-escada": [
+   "https://www.holidu.pt/f/quintas-braga-portugal",
+   "https://www.tripadvisor.pt/Hotel_Review-g189171-d4689051-Reviews-Quinta_Pedras_de_Baixo-Braga_Braga_District_Northern_Portugal.html",
+   "https://arquitecturaviva.com/works/quinta-do-ribeiro-braga-portugal",
+   "https://ominho.pt/ha-uma-nova-quinta-de-agroturismo-em-ponte-da-barca-com-dedo-arquiteto-souto-moura/",
+   "https://century21.pt/ref/C0256-03486",
+   "https://www.tripadvisor.pt/Hotel_Review-g226942-d8597622-Reviews-Quinta_do_Minhoto-Fafe_Braga_District_Northern_Portugal.html"
+  ],
+  "pt-lavoura-patio": [
+   "https://www.holidu.pt/f/quintas-braga-portugal",
+   "https://www.tripadvisor.pt/Hotel_Review-g189171-d4689051-Reviews-Quinta_Pedras_de_Baixo-Braga_Braga_District_Northern_Portugal.html",
+   "https://arquitecturaviva.com/works/quinta-do-ribeiro-braga-portugal",
+   "https://ominho.pt/ha-uma-nova-quinta-de-agroturismo-em-ponte-da-barca-com-dedo-arquiteto-souto-moura/",
+   "https://century21.pt/ref/C0256-03486",
+   "https://www.tripadvisor.pt/Hotel_Review-g226942-d8597622-Reviews-Quinta_do_Minhoto-Fafe_Braga_District_Northern_Portugal.html"
+  ],
+  "pt-maia-b": [
+   "https://imoveis.mitula.pt/casas-maia-100000-euros",
+   "https://imoveis.mitula.pt/casas-maia-pedras-rubras",
+   "https://casa.sapo.pt/comprar-moradias/maia/com-varanda/",
+   "https://imoveis.mitula.pt/casas-condominio-fechado-maia-gueifaes",
+   "https://remax.pt/pt/imoveis/venda-moradia-t4-maia-aguas-santas/123571273-53",
+   "https://casacerta.pt/imoveis/comprar-moradias/porto/maia"
+  ],
+  "pt-moinho-rodizio": [
+   "https://www.booking.com/hotel/pt/o-moinho-de-vale-da-mo.pt-pt.html",
+   "https://www.odisseias.com/hoteis-e-viagens/experiencia/casa-moinho-da-porta-povoa-de-lanhoso-estadia-em-familia-em-estudio-a-beira-rio/166625",
+   "https://www.booking.com/hotel/pt/moinho-garcia.html",
+   "https://www.booking.com/hotel/pt/moinho-do-cubo.pt-pt.html",
+   "https://www.booking.com/hotel/pt/moinho-com.pt-pt.html",
+   "https://www.booking.com/hotel/pt/as-casinhas-do-moinho.pt-br.html"
+  ],
+  "pt-mondego-alpendre": [
+   "https://www.idealista.pt/comprar-casas/montemor-o-velho/com-moradias/",
+   "https://www.idealista.pt/comprar-casas/montemor-o-velho/com-casa-rusticas,jardim/",
+   "https://www.idealista.pt/comprar-casas/montemor-o-velho/com-t3/",
+   "https://www.idealista.pt/comprar-casas/montemor-o-velho/",
+   "https://www.idealista.pt/comprar-casas/montemor-o-velho/montemor-o-velho-e-gatoes/",
+   "https://www.idealista.pt/comprar-casas/montemor-o-velho/com-tamanho-min_40,casa-rusticas/"
+  ],
+  "pt-monte-patio": [
+   "https://www.idealista.pt/imovel/34130562/",
+   "https://www.idealista.pt/imovel/34635446/",
+   "https://www.idealista.pt/geo/comprar-casas/alentejo/com-montes-alentejanos,arcondicionado/",
+   "https://www.idealista.pt/imovel/34618344/",
+   "https://www.idealista.pt/geo/comprar-casas/alto-alentejo/com-montes-alentejanos/",
+   "https://www.idealista.pt/geo/comprar-casas/litoral-alentejano/com-casa-rusticas/"
+  ],
+  "pt-pinhal": [
+   "https://www.mybesthotel.eu/turismo-rural/casa-em-xisto-na-serra-da-lousa",
+   "https://www.booking.com/accommodation/city/pt/miranda-do-corvo.pt-pt.html",
+   "https://www.vagamundos.pt/turismo-rural-serra-da-lousa/",
+   "https://www.airbnb.pt/miranda-do-corvo-portugal/stays",
+   "https://visao.pt/iniciativas/2017-07-10-onde-dormir-na-zona-das-aldeias-do-xisto/",
+   "https://www.vrbo.com/pt-pt/arrendamento-ferias/p11846188"
+  ],
+  "pt-porto-arredores": [
+   "https://www.idealista.pt/imovel/34826194/",
+   "https://www.idealista.pt/comprar-casas/aldoar-foz-do-douro-nevogilde/foz-velha/",
+   "https://www.casadaportela.pt/pt-PT/Imovel/te-koop/villa/Porto/Porto/Aldoar-Foz-do-Douro-e-Nevogilde/1283168",
+   "https://supercasa.pt/zona/comprar-casas/rua-sra-da-luz/porto/aldoar-foz-do-douro-e-nevogilde/com-moradias,t3",
+   "https://www.nestoria.pt/aldoar-foz-do-douro-e-nevogilde/casas/vender",
+   "https://supercasa.pt/comprar-casas/porto/aldoar-foz-do-douro-e-nevogilde"
+  ],
+  "pt-povoa": [
+   "http://pastelsandbrushes.blogspot.com/2014/06/os-murais-de-azulejos-da-povoa-do-vazim.html",
+   "https://www.tripadvisor.pt/Attraction_Review-g189181-d8556555-Reviews-Muro_de_Azulejos-Povoa_de_Varzim_Porto_District_Northern_Portugal.html",
+   "https://andessemparar.com/2018/12/14/povoa-de-varzim/"
+  ],
+  "pt-povoado": [
+   "https://casa.sapo.pt/comprar-quintas-e-herdades/palacete/distrito.beja~evora~portalegre/",
+   "https://www.imovirtual.com/pt/anuncio/casa-senhorial-t6-6-com-claustro-no-centro-historico-de-evora-ID1iXz0",
+   "https://casa.trovit.pt/casa-alentejo-senhorial",
+   "https://casa.trovit.pt/casa-senhorial-%C3%A9vora",
+   "https://www.idealista.pt/comprar-casas/beja-distrito/com-casa-rusticas,luxo/",
+   "https://www.green-acres.pt/casa-em-venda/serpa-freguesia"
+  ],
+  "pt-raia-c": [
+   "https://www.idealista.pt/comprar-casas/almeida/com-tamanho-max_450,moradias/",
+   "https://www.idealista.pt/comprar-casas/almeida/nave-de-haver/com-moradias/",
+   "https://www.idealista.pt/comprar-casas/almeida/com-moradias-independentes/",
+   "https://casa.trovit.pt/malhada-sorda",
+   "https://www.idealista.pt/comprar-casas/almeida/com-preco-max_60000/",
+   "https://www.idealista.pt/comprar-casas/almeida/nave-de-haver/com-moradias,eficiencia-energetica-baixa/"
+  ],
+  "pt-rib-vila": [
+   "https://www.idealista.pt/comprar-casas/santarem-distrito/com-para-reformar/",
+   "https://www.idealista.pt/comprar-casas/santarem/com-para-reformar/",
+   "https://www.idealista.pt/comprar-casas/santarem/com-casa-rusticas/",
+   "https://www.idealista.pt/comprar-casas/santarem-distrito/com-casa-rusticas/",
+   "https://www.idealista.pt/comprar-casas/santarem-distrito/com-moradias-terreas,arrecadacao/",
+   "https://www.idealista.pt/comprar-casas/santarem/achete-azoia-de-baixo-povoa-de-santarem/com-para-reformar/"
+  ],
+  "pt-sado-taipa": [
+   "https://casa.trovit.pt/casa-taipa",
+   "https://www.idealista.pt/comprar-casas/alcacer-do-sal/com-moradias,jardim/",
+   "https://casa.sapo.pt/comprar-moradias/alcacer-do-sal/torrao/",
+   "https://casa.sapo.pt/comprar-quintas-e-herdades/alcacer-do-sal/",
+   "https://imoveis.mitula.pt/casas-aldeia-alcacer-sal",
+   "https://www.iadportugal.pt/anuncios/gandra-e-taiao_1608/venda/casa-moradia"
+  ],
+  "pt-setubal": [
+   "https://imoveis.mitula.pt/casas-recuperar-palmela",
+   "https://imoveis.mitula.pt/casas-recuperar-pinhal-novo",
+   "https://casa.sapo.pt/quintas-e-herdades/por-recuperar/distrito.setubal/",
+   "https://www.idealista.pt/comprar-casas/palmela/com-para-reformar/",
+   "https://www.idealista.pt/comprar-casas/setubal/setubal/com-para-reformar/",
+   "https://supercasa.pt/comprar-casas/setubal-distrito/com-casa-rusticas"
+  ],
+  "pt-sico": [
+   "https://www.inature.pt/a-visitar/onde-dormir/onde-dormir/",
+   "https://panoramasecircuitos.pt/casas-de-calcario/",
+   "https://sapo.pt/artigo/villa-pedra-natural-houses-a-aldeia-esquecida-que-renasceu-como-refugio-de-charme-na-serra-de-sico-68c43848d2b5f22c4bb60935",
+   "https://www.must.jornaldenegocios.pt/prazeres/lugares/detalhe/villa-pedra-a-aldeia-que-nos-reconcilia-com-o-tempo",
+   "https://www.jornaldeleiria.pt/noticia/calcario-e-mote-para-projecto-turistico-na-aldeia-da-granja",
+   "https://visao.pt/atualidade/sociedade/2026-07-29-serra-de-sico-%E2%80%8Bvida-de-aldeia/"
+  ],
+  "pt-tm-alpendrada": [
+   "https://www.idealista.pt/imovel/34872383/",
+   "https://www.idealista.pt/comprar-casas/montalegre/com-moradias/",
+   "https://www.idealista.pt/comprar-casas/montalegre/",
+   "https://www.idealista.pt/imovel/31024650/",
+   "https://www.idealista.pt/comprar-casas/montalegre/com-para-reformar/",
+   "https://www.idealista.pt/comprar-casas/montalegre/com-t2/"
+  ],
+  "pt-tmontes": [
+   "https://www.idealista.pt/imovel/34872383/",
+   "https://www.idealista.pt/comprar-casas/montalegre/com-moradias/",
+   "https://www.idealista.pt/comprar-casas/montalegre/",
+   "https://www.idealista.pt/imovel/31024650/",
+   "https://www.idealista.pt/comprar-casas/montalegre/com-para-reformar/",
+   "https://www.idealista.pt/comprar-casas/montalegre/com-t2/"
+  ],
+  "pt-tocha": [
+   "https://www.idealista.pt/comprar-casas/cantanhede/tocha/",
+   "https://www.olx.pt/d/anuncio/casa-gandareza-renovada-venda-IDJuZMq.html",
+   "https://www.idealista.pt/comprar-casas/mira/com-preco-max_200000,moradias/",
+   "https://www.idealista.pt/comprar-casas/mira/com-preco-max_180000,t3/",
+   "https://www.idealista.pt/imovel/34904568/",
+   "https://www.idealista.pt/comprar-casas/cantanhede/tocha/com-moradias,roupeiros-embutidos/"
+  ]
+ }
+}
