@@ -16,8 +16,9 @@ box.innerHTML = '<summary>Energia · aquecimento e arrefecimento (ISO 52016-1, h
   campo('enH', 'Aquecer até · °C', 20, 10, 25, .5) + campo('enC', 'Arrefecer acima de · °C', 26, 20, 32, .5) +
   campo('enN', 'Renovação de ar · h⁻¹', .6, 0, 10, .1) + campo('enQ', 'Ganhos internos · W/m²', 4, 0, 40, 1) + '<br>' +
   campo('enGs', 'g com proteção fechada', .1, .02, .9, .02) + campo('enLim', 'Fecha acima de · W/m²', 300, 50, 800, 50) + campo('enNn', 'Ventilação noturna · h⁻¹', 3, 0, 10, .5) +
+  '<label><input id="enSombra" type="checkbox" checked style="width:auto"> Sombras da envolvente e do próprio edifício</label>' +
   '<p><button type="button" id="enCalc">Calcular</button></p><div id="enOut" aria-live="polite"></div>' +
-  '<small>Método horário da <a href="https://www.iso.org/standard/65696.html" target="_blank" rel="noopener">ISO 52016-1:2017</a>. As equações reproduzem, hora a hora, a <a href="https://epb.center/document/demo-en-iso-52016-1/" target="_blank" rel="noopener">folha de demonstração do EPB Center</a> nos casos BESTEST 600 e 940; o texto integral da norma não foi revisto e isto não é uma declaração de conformidade. Modelo: uma só zona, bloco retangular com a mesma implantação (os recortes em L, U ou pátio não entram), pavimento térreo adiabático (sem ISO 13370), sem sombras da envolvente nem do próprio edifício, sem humidade. Condutibilidades indicativas. Controlo (hipóteses de utilização): a proteção móvel fecha quando a radiação no vão passa o limiar e a temperatura interior passa o meio da banda de conforto; a ventilação noturna funciona das 22 h às 7 h quando o exterior está pelo menos 2 °C mais fresco e o interior acima da temperatura de aquecimento + 2 °C. A ventilação noturna supõe janelas ou grelhas que permitam esse caudal.</small>';
+  '<small>Método horário da <a href="https://www.iso.org/standard/65696.html" target="_blank" rel="noopener">ISO 52016-1:2017</a>. As equações reproduzem, hora a hora, a <a href="https://epb.center/document/demo-en-iso-52016-1/" target="_blank" rel="noopener">folha de demonstração do EPB Center</a> nos casos BESTEST 600 e 940; o texto integral da norma não foi revisto e isto não é uma declaração de conformidade. Modelo: uma só zona, a implantação escolhida (recortes em L, U ou pátio; saguões e mansardas não entram), pavimento térreo adiabático (sem ISO 13370), sem vegetação nem humidade. Sombras: horizonte de cada ponto de fachada pela própria implantação e pelos edifícios à volta; a radiação refletida pelo solo não é reduzida. Condutibilidades indicativas. Controlo (hipóteses de utilização): a proteção móvel fecha quando a radiação no vão passa o limiar e a temperatura interior passa o meio da banda de conforto; a ventilação noturna funciona das 22 h às 7 h quando o exterior está pelo menos 2 °C mais fresco e o interior acima da temperatura de aquecimento + 2 °C. A ventilação noturna supõe janelas ou grelhas que permitam esse caudal.</small>';
 depois.after(box);
 
 function opcoes(sel, grupo, escolhida) {
@@ -40,37 +41,48 @@ function calcula() {
   const out = el('enOut'), x = scope.currentForm?.();
   if (!x || typeof series === 'undefined' || !series || series.length < 8760) { out.innerHTML = '<p>Falta a série horária do local: espere pelo clima ou carregue um EPW.</p>'; return; }
   const v = id => parseFloat(el(id).value), materiais = scope.FormaThermal296.materials, c = iso.COEF;
-  const L = x.L, W = x.W, Z = x.Z, pisos = x.floors, areaPiso = L * W, area = areaPiso * pisos;
+  const L = x.L, W = x.W, Z = x.Z, pisos = x.floors, padrao = patterns[x.id];
+  const gira = (x.angle - 90 + (reversed ? 180 : 0)) * Math.PI / 180, comSombra = el('enSombra').checked;
+  // Horizonte dos edifícios à volta (os da app); o ponto entra no referencial da implantação.
+  const temEnvolvente = !!horizon11([0, 0], [1], true);
+  const geo = scope.FormaSombras.analisa({cells: padrao.cells, nx: padrao.nx, ny: padrao.ny, L, W, Z, pisos, a: gira,
+    vizinhos: (u, v, zs) => horizon11(meshPoint(x, u - L / 2, v - W / 2), zs)});
+  const areaPiso = geo.areaPiso, area = areaPiso * pisos;
   const parede = construcao(materiais[el('enParede').value], 'OP'), coberta = construcao(materiais[el('enCobertura').value], 'OP');
   const Rv = Math.max(.01, 1 / v('enU') - .17), wwr = v('enWwr') / 100;
   const base = {hri: c.hri, hce: c.hce, hre: c.hre};
   const elements = [], planos = [];
-  // Fachadas longas: normais a eixo ± 90°; curtas: no eixo e no oposto.
-  for (const [desvio, comprimento] of [[-90, L], [90, L], [0, W], [180, W]]) {
-    const az = (x.angle + desvio) * Math.PI / 180, bruta = comprimento * Z;
+  geo.faces.forEach((face, k) => {
+    const bruta = face.comprimento * Z;
     elements.push({type: 'OP', A: bruta * (1 - wwr), ...base, hci: c.hci.parede, Fsk: .5, tau: 0, ...parede.parts});
-    planos.push([az, Math.PI / 2]);
+    planos.push([face.azimute, Math.PI / 2, k]);
     elements.push({type: 'W', A: bruta * wwr, ...base, hci: c.hci.parede, Fsk: .5, tau: .9 * v('enG'), ...iso.nos('W', Rv)});
-    planos.push([az, Math.PI / 2]);
-  }
+    planos.push([face.azimute, Math.PI / 2, k]);
+  });
   elements.push({type: 'OP', A: areaPiso, ...base, hci: c.hci.cobertura, Fsk: 1, tau: 0, ...coberta.parts});
-  planos.push([0, 0]);
+  planos.push([0, 0, 4]);
   // Lajes (18 cm de betão) como massa interior sem troca com o exterior.
   elements.push({type: 'OP', A: area, hri: c.hri, hce: 0, hre: 0, hci: 2.5, Fsk: 0, tau: 0, ...iso.nos('OP', .1, .18 * 2400 * 880, 'I')});
   planos.push(null);
   const zona = {Cint: 10000 * area, dSky: c.dSky, fintc: .4, fsolc: .1, fHc: 1, fCc: 1, PH: 1e9, PC: -1e9, Htb: 0, elements};
   const Hde = n => .336 * n * areaPiso * Z, phiInt = v('enQ') * area, ciclo = series.slice(0, 8760);
-  const radiacao = ciclo.map(row => {
+  // Radiação por elemento, sem e com sombras: a direta (com a circunsolar) pela fração ao sol,
+  // a difusa pela fração de céu visível.
+  const livre = [], tapada = [];
+  for (const row of ciclo) {
     const [cosZ, e, n] = sun(Date.UTC(row[0], row[1] - 1, row[2]) + (row[3] - .5 - zoneOffset) * 3600000, pinPoint[1], pinPoint[0]);
-    const dia = scope.FormaISO52010.diaDoAno(row[0], row[1], row[2]);
-    return planos.map(p => {
-      if (!p) return 0;
+    const dia = scope.FormaISO52010.diaDoAno(row[0], row[1], row[2]), aoSol = cosZ > 0 ? geo.sol(e, n, cosZ) : null;
+    const partes = planos.map(p => {
+      if (!p) return null;
       const [az, beta] = p, cosInc = Math.sin(beta) * (e * Math.sin(az) + n * Math.cos(az)) + Math.cos(beta) * cosZ;
-      return scope.FormaISO52010.plano(row[14], row[15], row[13], cosZ, dia, cosInc, beta).total;
+      return scope.FormaISO52010.plano(row[14], row[15], row[13], cosZ, dia, cosInc, beta);
     });
-  });
+    livre.push(partes.map(q => q ? q.total : 0));
+    tapada.push(partes.map((q, i) => q ? q.direta * (aoSol ? aoSol[planos[i][2]] : 0) + q.difusa * geo.ceu[planos[i][2]] + q.refletida : 0));
+  }
+  const radiacao = comSombra ? tapada : livre;
   const tauProtegido = elements.map(e => e.type === 'W' ? .9 * v('enGs') : undefined);
-  function ano(protecao, noturna) {
+  function ano(protecao, noturna, radiacao) {
     const passo = iso.criaZona(zona), q = {Hset: v('enH'), Cset: v('enC'), limiar: v('enLim')};
     let topo = 20, ar = 20, aq = 0, arr = 0, pAq = 0, pArr = 0;
     const corre = (h, conta) => {
@@ -87,9 +99,11 @@ function calcula() {
     return [aq / 1000 / area, arr / 1000 / area, pAq / area, pArr / area];
   }
   const casos = [['Sem proteções nem ventilação noturna', false, false], ['Com proteções solares', true, false], ['Com ventilação noturna', false, true], ['Com as duas', true, true]];
-  out.innerHTML = '<div style="overflow-x:auto"><table><thead><tr><th></th><th>Aquecimento kWh/(m²·ano)</th><th>Arrefecimento kWh/(m²·ano)</th><th>Pico aquec. W/m²</th><th>Pico arref. W/m²</th></tr></thead><tbody>' +
-    casos.map(([nome, p, n]) => '<tr><td>' + nome + '</td>' + ano(p, n).map(x => '<td>' + num(x) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
-    '<small>Bloco ' + num(L, 2) + ' × ' + num(W, 2) + ' × ' + num(Z, 1) + ' m · ' + pisos + (pisos === 1 ? ' piso' : ' pisos') + ' · ' + num(area, 0) + ' m² · eixo ' + num(x.angle, 0) + '°. Energia útil, sem rendimento de equipamentos.</small>';
+  out.innerHTML = '<div style="overflow-x:auto"><table><thead><tr><th></th><th>Aquec.<br>kWh/m²·ano</th><th>Arref.<br>kWh/m²·ano</th><th>Pico aquec.<br>W/m²</th><th>Pico arref.<br>W/m²</th></tr></thead><tbody>' +
+    casos.map(([nome, p, n]) => '<tr><td>' + nome + '</td>' + ano(p, n, radiacao).map(x => '<td>' + num(x) + '</td>').join('') + '</tr>').join('') + (comSombra ? '<tr><td>Referência: sem sombras nem controlos</td>' + ano(false, false, livre).map(x => '<td>' + num(x) + '</td>').join('') + '</tr>' : '') + '</tbody></table></div>' +
+    '<small>' + (comSombra ? 'Céu visível: fachadas ' + geo.ceu.slice(0, 4).map((c, k) => geo.faces[k].comprimento ? Math.round(c * 100) + ' %' : null).filter(Boolean).join(' · ') + '; cobertura ' + Math.round(geo.ceu[4] * 100) + ' %. ' +
+      (temEnvolvente ? 'Envolvente: os edifícios carregados no mapa.' : '<strong>Envolvente não carregada: só entra a sombra do próprio edifício.</strong> Abra «Contexto» e calcule de novo.') : 'Sem sombras.') + '</small>' +
+    '<small>Implantação em ' + num(L, 2) + ' × ' + num(W, 2) + ' × ' + num(Z, 1) + ' m · ' + pisos + (pisos === 1 ? ' piso' : ' pisos') + ' · ' + num(area, 0) + ' m² · eixo ' + num(x.angle, 0) + '°. Energia útil, sem rendimento de equipamentos.</small>';
 }
 el('enCalc').onclick = () => { el('enOut').textContent = 'A calcular…'; setTimeout(calcula, 30); };
 })(typeof window !== 'undefined' ? window : globalThis);
