@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
-import { modularModel } from './gaveto-modular-renderer.js?v=2.23.0';
-import { typologyModel } from './typology-renderer.js?v=2.23.0';
-import { pombalinoPaving } from './pombalino-paving.js?v=2.23.0';
+import { modularModel } from './gaveto-modular-renderer.js?v=2.24.0';
+import { typologyModel } from './typology-renderer.js?v=2.24.0';
+import { pombalinoPaving } from './pombalino-paving.js?v=2.24.0';
 
 const states=window.urbanBlockUI||(window.urbanBlockUI=new Map());
 const modelCache=new Map();let exactPromise,renderer,frame=0,request=0;
@@ -15,8 +15,8 @@ function reference(d,values){const initial=UrbanBlocks.initial(d);return Object.
 async function blenderBlock(){
  if(!exactPromise)exactPromise=(async()=>{
   const asset=new URL('./modelos/pombalino-quarteirao.glb',import.meta.url);let bytes;
-  if(typeof DecompressionStream!=='undefined')try{const r=await fetch(asset.href+'.gz?v=2.23.0');if(!r.ok)throw Error('compressed model');bytes=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}catch{}
-  if(!bytes){const r=await fetch(asset.href+'?v=2.23.0');if(!r.ok)throw Error('modelo Blender indisponível');bytes=await r.arrayBuffer();}
+  if(typeof DecompressionStream!=='undefined')try{const r=await fetch(asset.href+'.gz?v=2.24.0');if(!r.ok)throw Error('compressed model');bytes=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}catch{}
+  if(!bytes){const r=await fetch(asset.href+'?v=2.24.0');if(!r.ok)throw Error('modelo Blender indisponível');bytes=await r.arrayBuffer();}
   const {scene}=await new GLTFLoader().parseAsync(bytes,new URL('.',asset).href);
   return scene;
  })().catch(error=>{exactPromise=null;throw error;});
@@ -92,7 +92,7 @@ async function modularBlock(d,values){
  group.add(groundGeometry(arrangement));return group;
 }
 async function sceneFor(d,values){
- const key=JSON.stringify([d.id,values]);
+ const key=JSON.stringify([d.id,values,d.kind==='gaioleiro'?window.gaioLightwellSignature27?.():'']);
  if(!modelCache.has(key))modelCache.set(key,(async()=>{
   const actual=d.kind==='pombalino'&&reference(d,values);
   const model=actual?await blenderBlock():await modularBlock(d,values);
@@ -124,7 +124,7 @@ async function draw(panel){
  if(!panel?.isConnected||!panel.open)return;
  const id=++request,s=state(panel.dataset.urbanBlock),canvas=panel.querySelector('canvas'),status=panel.querySelector('[data-block-status]');
  try{
-  const key=JSON.stringify([s.d.id,s.values]);if(canvas.dataset.geometry!==key)status.textContent='A preparar a maqueta 3D…';
+  const key=JSON.stringify([s.d.id,s.values,s.d.kind==='gaioleiro'?window.gaioLightwellSignature27?.():'']);if(canvas.dataset.geometry!==key)status.textContent='A preparar a maqueta 3D…';
   const view=await sceneFor(s.d,{...s.values});if(id!==request||!panel.isConnected||!panel.open)return;
   const r=getRenderer(),width=Math.max(300,Math.min(1400,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.8)))),height=Math.round(width*0.77),angle=s.yaw*Math.PI/180,elevation=s.pitch*Math.PI/180;
   const camera=new THREE.OrthographicCamera();camera.position.copy(view.center).addScaledVector(new THREE.Vector3(Math.cos(angle)*Math.cos(elevation),Math.sin(elevation),Math.sin(angle)*Math.cos(elevation)),Math.max(view.size.x,view.size.z,view.size.y)*2.5);camera.lookAt(view.center);camera.updateMatrixWorld();

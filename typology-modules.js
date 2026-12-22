@@ -144,9 +144,14 @@
  }
  // Central light well: 3 x 3 m is a reference for the 9 m² kitchen court
  // prescribed in the 1903 RSEU. Small experimental plans retain an open void.
- function gaioleiroCourt(L,W){
-  const width=Math.min(3,L*.48),depth=Math.min(3,W*.48);
-  return {u0:-width/2,v0:-depth/2,u1:width/2,v1:depth/2,width,depth,area:width*depth};
+ function gaioleiroCourt(L,W,settings=null){
+  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)),number=(v,fallback)=>Number.isFinite(v)?v:fallback;
+  const limit=(span)=>Math.min(.6,span*.26),mu=limit(L),mv=limit(W);
+  const maxWidth=L-2*mu,maxDepth=W-2*mv;
+  const width=settings?clamp(number(settings.width,3),Math.min(1,maxWidth),maxWidth):Math.min(3,L*.48);
+  const depth=settings?clamp(number(settings.depth,3),Math.min(1,maxDepth),maxDepth):Math.min(3,W*.48);
+  const u=clamp(number(settings?.u,0),-L/2+mu+width/2,L/2-mu-width/2),v=clamp(number(settings?.v,0),-W/2+mv+depth/2,W/2-mv-depth/2);
+  return {u0:u-width/2,v0:v-depth/2,u1:u+width/2,v1:v+depth/2,width,depth,area:width*depth,u,v,maxWidth,maxDepth,marginU:mu,marginV:mv};
  }
  function courtRects(L,W,c){return [{u0:-L/2,v0:-W/2,u1:L/2,v1:c.v0},{u0:-L/2,v0:c.v1,u1:L/2,v1:W/2},{u0:-L/2,v0:c.v0,u1:c.u0,v1:c.v1},{u0:c.u1,v0:c.v0,u1:L/2,v1:c.v1}];}
  function clipRoof(points,rect){

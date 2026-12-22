@@ -16,4 +16,16 @@ const well=T.gaioleiroCourt(13.4,20.9),rects=T.courtRects(13.4,20.9,well),source
 assert.equal(well.area,9);assert.ok(Math.abs(clipped.reduce((sum,P)=>sum+B.projected(P),0)-(13.4*20.9-9))<1e-6);
 const building={id:0,Z:16,rects:rects.map(r=>flat(r.u0,r.v0,r.u1,r.v1,0)),roof:clipped.map(points=>({points,normal:[0,0,1]}))};
 const grid=B.heightGrid({buildings:[building]},40,1);assert.equal(grid[20*40+20],0);assert.ok(grid[20*40+23]>16);
+// An offset lightwell clips the same roof and floor solid and affects the true field.
+const changed=T.gaioleiroCourt(13.4,20.9,{width:5,depth:4,u:2,v:-3});
+assert.equal(changed.area,20);assert.equal(changed.u,2);assert.equal(changed.v,-3);
+const changedRects=T.courtRects(13.4,20.9,changed),changedRoof=source.flatMap(p=>changedRects.map(r=>T.clipRoof(p.points,r)).filter(P=>P.length));
+assert.ok(Math.abs(changedRects.reduce((sum,r)=>sum+(r.u1-r.u0)*(r.v1-r.v0),0)-(13.4*20.9-20))<1e-8);
+assert.ok(Math.abs(changedRoof.reduce((sum,P)=>sum+B.projected(P),0)-(13.4*20.9-20))<1e-6);
+assert.ok(changedRoof.every(P=>!B.inside([changed.u,changed.v],P)));
+const extreme=T.gaioleiroCourt(4,5,{width:30,depth:30,u:20,v:-20});
+assert.ok(extreme.u0>=-2+.6-1e-8&&extreme.u1<=2-.6+1e-8&&extreme.v0>=-2.5+.6-1e-8&&extreme.v1<=2.5-.6+1e-8);
+for(const r of T.courtRects(4,5,extreme))assert.ok(r.u1>r.u0&&r.v1>r.v0);
+const newBuilding={id:0,Z:16,rects:changedRects.map(r=>flat(r.u0,r.v0,r.u1,r.v1,0)),roof:changedRoof.map(points=>({points,normal:[0,0,1]}))};
+const newGrid=B.heightGrid({buildings:[newBuilding]},40,1);assert.equal(newGrid[17*40+22],0);assert.ok(newGrid[20*40+20]>16);
 console.log('Block environment: geometric mutual shading, sky view, hourly/period irradiation units and open gaioleiro court verified.');
