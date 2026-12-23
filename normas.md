@@ -68,3 +68,5 @@ Versão 2.35.0: `iso13370.js`, laje sobre o terreno ligada à zona horária (nó
 Versão 2.36.0: `pontes.js`, pontes térmicas lineares (Htb = Σ ψ·l) no método horário. ψ por perfil nacional (Portugal: Manual SCE, tabelas 33 e 34, iguais nas versões de 2021 e consolidada de 2023) ou introduzidos pelo utilizador (ISO 10211, ISO 14683). Os valores por defeito da ISO 14683 não estão incluídos: o texto não foi consultado.
 
 Versão 2.37.0: varandas nas pontes térmicas (metros por piso e número de pisos, introduzidos pelo utilizador). A sombra das varandas não entra.
+
+Versão 2.38.0: as varandas passam a fazer sombra ao piso de baixo (pala comprida: direta pela altura solar no plano perpendicular à fachada, difusa pelo céu visível). Geometria própria, não revista contra o anexo da ISO 52016-1.

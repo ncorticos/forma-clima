@@ -17,7 +17,7 @@ box.innerHTML = '<summary>Energia · aquecimento e arrefecimento (ISO 52016-1, h
   campo('enH', 'Aquecer até · °C', 20, 10, 25, .5) + campo('enC', 'Arrefecer acima de · °C', 26, 20, 32, .5) +
   campo('enN', 'Renovação de ar · h⁻¹', .6, 0, 10, .1) + campo('enQ', 'Ganhos internos · W/m²', 4, 0, 40, 1) + '<br>' +
   campo('enGs', 'g com proteção fechada', .1, .02, .9, .02) + campo('enLim', 'Fecha acima de · W/m²', 300, 50, 800, 50) + campo('enNn', 'Ventilação noturna · h⁻¹', 3, 0, 10, .5) +
-  '<label><input id="enSombra" type="checkbox" checked style="width:auto"> Sombras da envolvente e do próprio edifício</label>' +
+  '<label><input id="enSombra" type="checkbox" checked style="width:auto"> Sombras da envolvente, do próprio edifício e das varandas</label>' +
   '<br><label><input id="enSolo" type="checkbox" checked style="width:auto"> Pavimento térreo sobre o terreno</label>' +
   campo('enIso', 'Isolamento do pavimento · cm', 4, 0, 30, 1) +
   '<br><label>Pontes térmicas <select id="enPT"><option value="pt33">Portugal · pela posição do isolamento (Manual SCE, tab. 33)</option><option value="pt34">Portugal · valores por defeito (tab. 34, edifícios existentes)</option><option value="meus">ψ próprios (ISO 10211 ou catálogo ISO 14683)</option><option value="nao">Não contar</option></select></label><br>' +
@@ -25,8 +25,10 @@ box.innerHTML = '<summary>Energia · aquecimento e arrefecimento (ISO 52016-1, h
   campo('enJl', 'Vão típico · largura m', 1.2, .3, 6, .1) + campo('enJa', 'altura m', 1.2, .3, 4, .1) +
   '<label><input id="enEstore" type="checkbox" checked style="width:auto"> Caixa de estores</label><label><input id="enToca" type="checkbox" style="width:auto"> Isolante da parede toca a caixilharia</label>' +
   '<br>' + campo('enVm', 'Varandas · m por piso', 0, 0, 500, .5) + campo('enVp', 'em quantos pisos elevados', 0, 0, 50, 1) +
+  campo('enVd', 'saliência · m', 1, 0, 4, .1) + campo('enVg', 'folga sobre o vão · m', .3, 0, 2, .1) +
+  '<label>na fachada <select id="enVf"><option value="eq">mais virada ao equador</option><option value="todas">todas, por igual</option><option value="0">norte</option><option value="90">nascente</option><option value="180">sul</option><option value="270">poente</option></select></label>' +
   '<p><button type="button" id="enCalc">Calcular</button></p><div id="enOut" aria-live="polite"></div>' +
-  '<small>Método horário da <a href="https://www.iso.org/standard/65696.html" target="_blank" rel="noopener">ISO 52016-1:2017</a>. As equações reproduzem, hora a hora, a <a href="https://epb.center/document/demo-en-iso-52016-1/" target="_blank" rel="noopener">folha de demonstração do EPB Center</a> nos casos BESTEST 600 e 940; o texto integral da norma não foi revisto e isto não é uma declaração de conformidade. Modelo: uma só zona, a implantação escolhida (recortes em L, U ou pátio; saguões e mansardas não entram), sem vegetação nem humidade. Sombras: horizonte de cada ponto de fachada pela própria implantação e pelos edifícios à volta; a radiação refletida pelo solo não é reduzida. Pavimento térreo (ISO 13370): laje sobre o terreno, areia e gravilha (λ = 2), sem isolamento periférico, caves; a temperatura interior usada no solo varia entre as de aquecimento e de arrefecimento. Desligado, o pavimento é adiabático. Pontes térmicas: Htb = Σ ψ·l ligado entre o ar interior e o exterior; comprimentos tirados da implantação, pisos e vãos, em medidas exteriores (os ψ do Manual SCE pressupõem medidas interiores); a laje intermédia e a varanda contam duas metades cada; no troço com varanda, a ligação da laje é a da varanda (laje contínua, sem corte térmico nos valores do Manual SCE); a sombra das varandas, os cantos reentrantes e as paredes interiores não entram. Os ψ portugueses só se aplicam por defeito a locais em Portugal. Condutibilidades indicativas. Controlo (hipóteses de utilização): a proteção móvel fecha quando a radiação no vão passa o limiar e a temperatura interior passa o meio da banda de conforto; a ventilação noturna funciona das 22 h às 7 h quando o exterior está pelo menos 2 °C mais fresco e o interior acima da temperatura de aquecimento + 2 °C. A ventilação noturna supõe janelas ou grelhas que permitam esse caudal.</small>';
+  '<small>Método horário da <a href="https://www.iso.org/standard/65696.html" target="_blank" rel="noopener">ISO 52016-1:2017</a>. As equações reproduzem, hora a hora, a <a href="https://epb.center/document/demo-en-iso-52016-1/" target="_blank" rel="noopener">folha de demonstração do EPB Center</a> nos casos BESTEST 600 e 940; o texto integral da norma não foi revisto e isto não é uma declaração de conformidade. Modelo: uma só zona, a implantação escolhida (recortes em L, U ou pátio; saguões e mansardas não entram), sem vegetação nem humidade. Sombras: horizonte de cada ponto de fachada pela própria implantação e pelos edifícios à volta; a radiação refletida pelo solo não é reduzida. Pavimento térreo (ISO 13370): laje sobre o terreno, areia e gravilha (λ = 2), sem isolamento periférico, caves; a temperatura interior usada no solo varia entre as de aquecimento e de arrefecimento. Desligado, o pavimento é adiabático. Pontes térmicas: Htb = Σ ψ·l ligado entre o ar interior e o exterior; comprimentos tirados da implantação, pisos e vãos, em medidas exteriores (os ψ do Manual SCE pressupõem medidas interiores); a laje intermédia e a varanda contam duas metades cada; no troço com varanda, a ligação da laje é a da varanda (laje contínua, sem corte térmico nos valores do Manual SCE); os cantos reentrantes e as paredes interiores não entram. Varandas na radiação: cada laje faz de pala ao piso de baixo, como pala comprida (sem fugas laterais), na fachada escolhida; reduz a radiação direta pela altura solar e a difusa pelo céu que deixa de se ver. Os ψ portugueses só se aplicam por defeito a locais em Portugal. Condutibilidades indicativas. Controlo (hipóteses de utilização): a proteção móvel fecha quando a radiação no vão passa o limiar e a temperatura interior passa o meio da banda de conforto; a ventilação noturna funciona das 22 h às 7 h quando o exterior está pelo menos 2 °C mais fresco e o interior acima da temperatura de aquecimento + 2 °C. A ventilação noturna supõe janelas ou grelhas que permitam esse caudal.</small>';
 depois.after(box);
 
 function opcoes(sel, grupo, escolhida) {
@@ -116,6 +118,21 @@ function calcula() {
   // Radiação por elemento, sem e com sombras: a direta (com a circunsolar) pela fração ao sol,
   // a difusa pela fração de céu visível.
   const livre = [], tapada = [];
+  // Varandas: cada laje faz de pala ao piso de baixo, só no troço que ocupa. Vãos e parede por igual
+  // quanto ao troço; a altura sombreada é a do vão ou a do piso inteiro.
+  const vm = Math.max(0, v('enVm') || 0), vp = Math.max(0, Math.min(pisos - 1, Math.floor(v('enVp') || 0))), prof = Math.max(0, v('enVd') || 0);
+  const altVao = Math.max(.3, v('enJa') || 1.2), folga = Math.max(0, v('enVg') || 0);
+  const palas = [scope.FormaSombras.pala({prof, folga, alt: altVao}), scope.FormaSombras.pala({prof, folga: 0, alt: Z / pisos})];
+  const fracao = [0, 0, 0, 0];
+  if (vm && vp && prof) {
+    const onde = el('enVf').value, comFace = geo.faces.map((f, k) => k).filter(k => geo.faces[k].comprimento);
+    if (onde === 'todas') { const soma = comFace.reduce((s, k) => s + geo.faces[k].comprimento, 0); for (const k of comFace) fracao[k] = Math.min(1, vm / soma) * vp / pisos; }
+    else {
+      const alvo = (onde === 'eq' ? (pinPoint[1] >= 0 ? 180 : 0) : +onde) * Math.PI / 180;
+      const k = comFace.reduce((a, b) => Math.cos(geo.faces[b].azimute - alvo) > Math.cos(geo.faces[a].azimute - alvo) ? b : a);
+      fracao[k] = Math.min(1, vm / geo.faces[k].comprimento) * vp / pisos;
+    }
+  }
   for (const row of ciclo) {
     const [cosZ, e, n] = sun(Date.UTC(row[0], row[1] - 1, row[2]) + (row[3] - .5 - zoneOffset) * 3600000, pinPoint[1], pinPoint[0]);
     const dia = scope.FormaISO52010.diaDoAno(row[0], row[1], row[2]), aoSol = cosZ > 0 ? geo.sol(e, n, cosZ) : null;
@@ -125,7 +142,17 @@ function calcula() {
       return scope.FormaISO52010.plano(row[14], row[15], row[13], cosZ, dia, cosInc, beta);
     });
     livre.push(partes.map(q => q ? q.total : 0));
-    tapada.push(partes.map((q, i) => q ? q.direta * (aoSol ? aoSol[planos[i][2]] : 0) + q.difusa * geo.ceu[planos[i][2]] + q.refletida : 0));
+    tapada.push(partes.map((q, i) => {
+      if (!q) return 0;
+      const [az, , face] = planos[i], fr = fracao[face] || 0;
+      let direta = q.direta * (aoSol ? aoSol[face] : 0), difusa = q.difusa * geo.ceu[face];
+      if (fr) {
+        const pala = palas[elements[i].type === 'W' ? 0 : 1], frente = e * Math.sin(az) + n * Math.cos(az);
+        if (frente > 0 && cosZ > 0) direta *= 1 - fr * pala.sol(cosZ / frente);
+        difusa *= 1 - fr * (1 - pala.ceu);
+      }
+      return direta + difusa + q.refletida;
+    }));
   }
   const radiacao = comSombra ? tapada : livre;
   const tauProtegido = elements.map(e => e.type === 'W' ? .9 * v('enGs') : undefined);

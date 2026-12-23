@@ -77,7 +77,18 @@ function analisa({cells, nx, ny, L, W, Z, pisos, a, vizinhos = () => null, parte
     }
   };
 }
-const api = {analisa, bin};
+/* Pala horizontal comprida (varanda) sobre um vão: prof m, folga entre o topo do vão e a face
+ * inferior da laje m, alt do vão m. Sem as fugas laterais.
+ * ceu: fração do céu isotrópico que o vão continua a ver (média em altura de sen do ângulo livre).
+ * sol(t): fração do vão à sombra da radiação direta, t = tangente da altura solar no plano
+ * perpendicular à fachada. */
+function pala({prof, folga, alt}) {
+  if (!(prof > 0 && alt > 0)) return {ceu: 1, sol: () => 0};
+  const g = Math.max(0, folga);
+  return {ceu: (Math.hypot(g + alt, prof) - Math.hypot(g, prof)) / alt,
+    sol: t => Math.min(1, Math.max(0, (prof * t - g) / alt))};
+}
+const api = {analisa, bin, pala};
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else scope.FormaSombras = api;
 })(typeof window !== 'undefined' ? window : globalThis);

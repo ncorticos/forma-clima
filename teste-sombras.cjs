@@ -14,4 +14,10 @@ assert(baixo[2] === 0 && alto[2] === 1 && baixo[4] === 1 && o.ceu[2] < .5 && Mat
 // Implantação em L: há sombra própria e o céu fica reduzido numa reentrância.
 const L = s.analisa({cells: [{i: 0, j: 0, edges: [true, false, true, true]}, {i: 1, j: 0, edges: [true, true, false, false]}, {i: 1, j: 1, edges: [false, true, true, true]}], nx: 2, ny: 2, L: 10, W: 10, Z: 9, pisos: 3, a: 0});
 assert(L.ceu[2] < 1 && L.ceu[3] < 1 && Math.abs(L.ceu[0] - 1) < 1e-9 && L.areaPiso === 75);
+{
+  const p = require('./sombras.js').pala({prof: 1, folga: .3, alt: 1.2}), perto = (a, b) => Math.abs(a - b) < 1e-9;
+  require('assert')(perto(p.sol(0), 0) && perto(p.sol(.9), .5) && perto(p.sol(5), 1));
+  require('assert')(perto(p.ceu, (Math.hypot(1.5, 1) - Math.hypot(.3, 1)) / 1.2));
+  require('assert')(require('./sombras.js').pala({prof: 0, folga: 0, alt: 1}).ceu === 1);
+}
 console.log('OK teste-sombras');
