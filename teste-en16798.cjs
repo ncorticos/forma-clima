@@ -10,6 +10,16 @@ perto(q(dp(-.7, 3.7, 1, 0, 20, 1)), -13235.33116157, 1e-5); // o ensaio deles ar
 perto(ar(20) * q(dp(-.2, 5, 1.5, 0, 20, 1)), -13199.752632683054, 1e-9);
 for (const [t, r] of [['agua', .9386483560365819], ['campo', .8325850605880374], ['suburbio', .7223511561212699], ['cidade', .6654212933375474]]) perto(v.rugosidade(t, 2.5), r, 1e-9);
 
+// Folha de demonstração do EPB Center (EN 16798-7, 2021-07-13): duas janelas em duas metades, 21,8 → 26 °C, sem vento.
+for (const [A, cp, h, d, m3] of [[.732, .45, 1.1, .015316414137913625, 140.81168439166188], [.732, .45, 1.9, -.11653575003237648, -388.40939930668696], [.87, -.5, 3.6, -.39672159889425984, -851.74822579510283], [.87, -.5, 4.4, -.52857376306456416, -983.15301609409528]]) {
+  const x = dp(cp, 0, h, 21.8, 26, -.19661313987207454);
+  perto(x, d, 1e-9);
+  perto(3600 * v.CD * A / 2 * Math.sqrt(2 / v.RHO) * Math.sign(x) * Math.sqrt(Math.abs(x)), m3, 1e-9);
+}
+// A mesma folha, janelas de um só lado: caso guardado e primeira hora da série (−9,7 → 21 °C).
+perto(v.umaFrente(1.602, 4.1, 0, 21.8, 26) / ar(21.8), 712.26911736541285, 1e-9);
+perto(v.umaFrente(1.602, 4.1, 0, -9.699999999999989, 21) / ar(-9.699999999999989), 1720.039654844383, 1e-9);
+
 // Só vento, duas aberturas iguais e frente a frente: a pressão reparte-se ao meio.
 const via = (A, cp, u, h = 1.5, hfa = 1.2) => ({A, cp, u, h, hfa});
 const u = 3, metade = .5 * v.RHO * (.25 + .5) * u * u / 2;
@@ -50,7 +60,9 @@ perto(com({abertura: .3})(4, 0, 20, 26), 2 * f(4, 0, 20, 26), 1e-6);       // pr
 assert(f(4, 0, 20, 26) > f(2, 0, 20, 26) && f(2, 0, 16, 26) > f(2, 0, 20, 26));
 assert(com({percurso: 'frente'})(4, 0, 20, 26) < f(4, 0, 20, 26));
 perto(com({percurso: 'frente'})(0, 0, 20, 26), 3 * v.umaFrente(.15 * 40, 1.2, 0, 20, 26));
-assert(com({terreno: 'cidade'})(4, 0, 20, 26) < f(4, 0, 20, 26));
+assert(com({terreno: 'cidade'})(2, 0, 20, 26) < f(2, 0, 20, 26));
+perto(f(9, 0, 20, 26), f(20, 0, 20, 26)); // acima de 3 m/s no local o vento não conta mais
+assert(f(2.9, 0, 20, 26) < f(9, 0, 20, 26));
 assert(com({abrigo: 'abrigado'})(4, 0, 20, 26) < f(4, 0, 20, 26));
 assert(com({percurso: 'escada'})(0, 0, 16, 26) > 1.5 * f(0, 0, 16, 26));        // chaminé entre pisos
 perto(com({faces: [faces[0]]})(0, 0, 16, 26) * 4, f(0, 0, 16, 26), 1e-6);  // sem vento, cada fachada por si

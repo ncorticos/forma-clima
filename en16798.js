@@ -8,6 +8,7 @@
 'use strict';
 const RHO = 1.204, T0 = 293.15, G = 9.81, CD = .67; // quadro 11 (ar a 20 °C) e B.3.2 (descarga da janela)
 const CW = .001, CS = .0035; // quadro 11: vento e temperatura no método simplificado
+const UMAX = 3; // m/s no local a 10 m: acima disto o vento não conta mais nas janelas (defeito do anexo B)
 const CA = .279; // calor específico do ar, Wh/(kg·K)
 // ISO 15927-1, 7.2.2: K_R, z0 (m) e altura mínima (m).
 const TERRENO = {agua: [.17, .01, 2], campo: [.19, .05, 4], suburbio: [.22, .3, 8], cidade: [.24, 1, 16]};
@@ -54,14 +55,13 @@ const umaFrente = (A, hst, u10, te, tz, altitude = 0) => 3600 * densidade(altitu
  * janelas de um lado). Devolve (vento da estação a 10 m, direção em graus, te, tz) → kg/h de ar novo. */
 function edificio({faces, pisos, Z, abertura, alturaVao, terreno, abrigo, percurso, altitude = 0}) {
   const hp = Z / pisos, hfa = Math.min(alturaVao, hp), comVidro = faces.filter(f => f.vidro > 0);
-  if (percurso === 'frente') {
-    const r = rugosidade(terreno, 10);
-    return (u10, direcao, te, tz) => comVidro.reduce((s, f) => s + umaFrente(abertura * f.vidro * pisos, hfa, f.patio ? 0 : r * u10, te, tz, altitude), 0);
-  }
+  const r10 = rugosidade(terreno, 10);
+  if (percurso === 'frente') return (u10, direcao, te, tz) => comVidro.reduce((s, f) => s + umaFrente(abertura * f.vidro * pisos, hfa, f.patio ? 0 : r10 * u10, te, tz, altitude), 0);
   const niveis = Array.from({length: pisos}, (_, m) => ({h: (m + .5) * hp, r: rugosidade(terreno, (m + .5) * hp)}));
   return function (u10, direcao, te, tz) {
-    const vento = direcao * Math.PI / 180;
-    const zonas = niveis.map(({h, r}) => comVidro.map(f => ({A: abertura * f.vidro, h, hfa, u: r * u10, cp: f.patio ? 0 : cp(f.azimute, vento, h, abrigo)})));
+    // A norma põe este limite no método simplificado; aqui faz as vezes de quem fecha com vento forte.
+    const vento = direcao * Math.PI / 180, uc = Math.min(u10, UMAX / r10);
+    const zonas = niveis.map(({h, r}) => comVidro.map(f => ({A: abertura * f.vidro, h, hfa, u: r * uc, cp: f.patio ? 0 : cp(f.azimute, vento, h, abrigo)})));
     return (percurso === 'escada' ? [zonas.flat()] : zonas).reduce((s, vias) => s + caudal(vias, te, tz, altitude).qm, 0);
   };
 }
