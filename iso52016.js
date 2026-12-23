@@ -34,7 +34,8 @@ function resolve(A, B, n) {
 /* zona: {Cint J/K, elements:[{type:'OP'|'W', A, h, k, a, tau, hci, hri, hce, hre, Fsk}], Htb W/K,
  *        dSky K, fintc, fsolc, fHc, fCc, PH W, PC W (negativo)}
  * hora: {te, tsup, Hve W/K, phiInt W, Hset, Cset, sol:[W/m² por elemento], tau?:[transmissão nesta hora, por elemento],
- *        text?:[temperatura exterior própria, por elemento]} */
+ *        text?:[temperatura exterior própria, por elemento], semAquecer?: se a hora exigisse aquecimento,
+ *        devolve null e não avança (para experimentar um caudal de janelas abertas)} */
 function criaZona(zona, inicial = 20, dt = 3600) {
   const els = zona.elements.filter(e => e.A > 0), idx = zona.elements.map((e, i) => i).filter(i => zona.elements[i].A > 0);
   const base = [];
@@ -80,6 +81,7 @@ function criaZona(zona, inicial = 20, dt = 3600) {
     resolve(A, [b, u, du], n);
     const livre = top(b);
     let phi = 0, r = u;
+    if (q.semAquecer && livre < q.Hset) return null;
     if (livre < q.Hset) phi = Math.min(zona.PH, (q.Hset - livre) / top(u));
     else if (livre > q.Cset) { r = du; phi = Math.max(zona.PC, (q.Cset - livre) / top(du)); }
     for (let i = 0; i < n; i++) anterior[i] = b[i] + phi * r[i];
@@ -89,10 +91,7 @@ function criaZona(zona, inicial = 20, dt = 3600) {
 // Controlo por hora, com o estado da hora anterior. Hipóteses de utilização, não da norma.
 // Proteção móvel: fecha com radiação forte no vão e interior já ameno (não corta os ganhos de inverno).
 const protege = (radiacao, topo, q) => radiacao > q.limiar && topo > (q.Hset + q.Cset) / 2;
-// Ventilação noturna: das 22 h às 7 h (hora final do intervalo 23–7), com o exterior pelo menos 2 °C
-// mais fresco e sem arrefecer abaixo de Hset + 2.
-const noite = (hora, topo, ar, te, Hset) => (hora > 22 || hora <= 7) && topo > Hset + 2 && ar > te + 2;
-const api = {COEF, MASSA, nos, criaZona, protege, noite};
+const api = {COEF, MASSA, nos, criaZona, protege};
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else scope.FormaISO52016 = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -15,8 +15,18 @@ function analisa({cells, nx, ny, L, W, Z, pisos, a, vizinhos = () => null, parte
   const alturas = Array.from({length: pisos}, (_, m) => (m + .5) * Z / pisos);
   const faces = [0, 1, 2, 3].map(k => {
     const [nu, nv] = [[0, -1], [1, 0], [0, 1], [-1, 0]][k], e = nu * C - nv * S, n = -(nu * S + nv * C);
-    return {azimute: Math.atan2(e, n), comprimento: 0, pontos: []};
+    return {azimute: Math.atan2(e, n), comprimento: 0, patio: 0, pontos: []};
   });
+  // Vazios que comunicam com o exterior; os outros são pátios.
+  const cheias = new Set(cells.map(c => c.i + ',' + c.j)), fora = new Set(['-1,-1']), fila = [[-1, -1]], lados = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  while (fila.length) {
+    const [i, j] = fila.pop();
+    for (const [p, q] of lados.map(([x, y]) => [i + x, j + y])) {
+      const k = p + ',' + q;
+      if (p < -1 || q < -1 || p > nx || q > ny || cheias.has(k) || fora.has(k)) continue;
+      fora.add(k); fila.push([p, q]);
+    }
+  }
   // Distância até à própria implantação em cada azimute, a partir de um ponto da fachada.
   function proprio(u, v) {
     const perto = new Float64Array(N).fill(Infinity);
@@ -34,6 +44,7 @@ function analisa({cells, nx, ny, L, W, Z, pisos, a, vizinhos = () => null, parte
     if (!exposta) return;
     const comprimento = k % 2 ? dy : dx, face = faces[k];
     face.comprimento += comprimento;
+    if (!fora.has((i + lados[k][0]) + ',' + (j + lados[k][1]))) face.patio += comprimento;
     for (let s = 0; s < partes; s++) {
       const t = (s + .5) / partes, u = (i + [t, 1, 1 - t, 0][k]) * dx, v = (j + [0, t, 1, 1 - t][k]) * dy;
       // 1,5 cm para fora, para o ponto não ficar sobre a própria parede.
@@ -67,7 +78,7 @@ function analisa({cells, nx, ny, L, W, Z, pisos, a, vizinhos = () => null, parte
   const media = (pontos, f) => { let s = 0, p = 0; for (const q of pontos) { s += q.peso * f(q.h); p += q.peso; } return p ? s / p : 1; };
   const planos = [...faces.map(f => ({pontos: f.pontos, ceu: media(f.pontos, h => ceuVertical(h, f.azimute))})), {pontos: telhado, ceu: media(telhado, ceuHorizontal)}];
   return {
-    faces: faces.map(f => ({azimute: f.azimute, comprimento: f.comprimento})),
+    faces: faces.map(f => ({azimute: f.azimute, comprimento: f.comprimento, patio: f.patio})), // patio: parte virada para um vazio fechado
     areaPiso: cells.length * dx * dy,
     ceu: planos.map(p => p.ceu), // 4 fachadas + cobertura
     // Fração de cada plano ao sol, para um Sol em (este, norte, cima).

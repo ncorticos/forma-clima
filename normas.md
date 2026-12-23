@@ -9,6 +9,7 @@
 | [ISO 52000-1:2017](https://www.iso.org/standard/65601.html) | Fronteira de avaliação, usos, energia entregue e exportada |
 | [ISO 52003-1:2017](https://www.iso.org/standard/65662.html) | Indicadores e comparabilidade de resultados |
 | [ISO 52018-1:2017](https://www.iso.org/standard/65701.html) | Indicadores parciais da envolvente e balanço térmico |
+| [ISO 15927-1:2003](https://www.iso.org/standard/29559.html) | Vento no local pela rugosidade do terreno |
 | [ISO 15927-4:2005](https://www.iso.org/standard/41371.html) | Construção e qualidade do ano climático horário. Um EPW não garante este método |
 | [ISO 52010-1:2017](https://www.iso.org/standard/65703.html) | Transformação de dados climáticos e radiação em superfícies inclinadas |
 | [ISO 52016-1:2017](https://www.iso.org/standard/65696.html) | Necessidades, temperatura interior e cargas sensíveis e latentes |
@@ -21,6 +22,12 @@
 | [ISO 9972:2015](https://www.iso.org/standard/55718.html) | Ensaio de permeabilidade ao ar. Requer medição |
 | [ISO 17772-1:2017](https://www.iso.org/standard/60498.html) | Parâmetros de ambiente interior por utilização |
 | [ISO 7730:2025](https://www.iso.org/standard/85803.html) | PMV, PPD e desconforto local dentro do domínio aplicável |
+
+## CEN · onde não se encontrou ISO equivalente
+
+| Referência | Aplicação |
+|---|---|
+| [EN 16798-7:2017](https://epb.center/document/en-16798-7/) | Caudais de ar, ventilação natural incluída. É o módulo M5-5, que fornece o caudal à ISO 52016-1 |
 
 ## Referências técnicas de utilização internacional
 
@@ -70,3 +77,8 @@ Versão 2.36.0: `pontes.js`, pontes térmicas lineares (Htb = Σ ψ·l) no méto
 Versão 2.37.0: varandas nas pontes térmicas (metros por piso e número de pisos, introduzidos pelo utilizador). A sombra das varandas não entra.
 
 Versão 2.38.0: as varandas passam a fazer sombra ao piso de baixo (pala comprida: direta pela altura solar no plano perpendicular à fachada, difusa pelo céu visível). Geometria própria, não revista contra o anexo da ISO 52016-1.
+
+Versão 2.39.0: `en16798.js`, ventilação natural por janelas abertas (EN 16798-7:2017, norma europeia; não se encontrou ISO equivalente). Método das pressões com balanço de massa em cada piso, ou no edifício inteiro com escada aberta; expressão simplificada para fogos com janelas de um só lado. Vento corrigido pela ISO 15927-1; coeficientes de pressão do quadro B.7, com 0 nas fachadas entre 60° e 120° do vento e nas viradas para um pátio fechado (interpretação).
+Conferido com os valores numéricos dos ensaios públicos do Home Energy Model (diferença de pressão, caudal numa janela, rugosidade) e com casos de solução fechada; o texto da norma não foi revisto e a folha de demonstração do EPB Center não foi usada.
+Hipóteses: as janelas abrem com a operativa acima de um limite e o exterior mais fresco (estudo de caso do EPB Center), com o estado da hora anterior; abertura de 15 % do vão; sem portas interiores fechadas, redes, chuva, ruído ou segurança. As fugas da envolvente continuam na renovação de ar de base, um valor fixo.
+A massa volúmica do ar passa a depender da altitude da estação (também na renovação de base): em Lisboa muda os resultados em 0,1 kWh/m²·ano.

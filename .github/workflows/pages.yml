@@ -53,12 +53,13 @@ jobs:
           node teste-ambiente-quarteirao.cjs
           node teste-ventilacao-quarteirao.cjs
           node teste-varandins.cjs
+          for t in iso52010 iso52016 iso13370 sombras pontes en16798 normas; do node teste-$t.cjs; done
           test -f ambiente.js
       - name: Preparar site estático
         run: |
           mkdir public
           cp -R modelos ruido vendor public/
-          cp index.html context.js thermal.js vegetation.js ambiente.js gaveto-viewer.js gaveto-renderer.js gaveto-modular-renderer.js gaveto-parametric.js service-balconies.js gaveto-shade.js pombalino-paving.js entorno.js geodata.js maplibre.js iso6946.js iso52010.js iso52016.js energia.js iso13370.js pontes.js sombras.js regras-pt.js normas.js certeza.js acabamento.js sw.js typology-modules.js typology-features.js typology-renderer.js urban-block-data.js urban-block-viewer.js block-environment-core.js block-environment-worker.js block-environment-viewer.js block-ventilation.js block-ventilation-worker.js forma-clima.svg inter.woff2 *.epw.gz north.json validacao.html patios.html metodo14.md formas.html metodo15.md tmyx.json README.md metodo13.md *-LICENSE.txt normas.md *.csv public/
+          cp index.html context.js thermal.js vegetation.js ambiente.js gaveto-viewer.js gaveto-renderer.js gaveto-modular-renderer.js gaveto-parametric.js service-balconies.js gaveto-shade.js pombalino-paving.js entorno.js geodata.js maplibre.js iso6946.js iso52010.js iso52016.js energia.js iso13370.js pontes.js en16798.js sombras.js regras-pt.js normas.js certeza.js acabamento.js sw.js typology-modules.js typology-features.js typology-renderer.js urban-block-data.js urban-block-viewer.js block-environment-core.js block-environment-worker.js block-environment-viewer.js block-ventilation.js block-ventilation-worker.js forma-clima.svg inter.woff2 *.epw.gz north.json validacao.html patios.html metodo14.md formas.html metodo15.md tmyx.json README.md metodo13.md *-LICENSE.txt normas.md *.csv public/
           python3 - <<'PY'
           import json, pathlib, shutil
           pathlib.Path('public/epw').mkdir()

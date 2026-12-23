@@ -1,5 +1,6 @@
 /* Painel «Energia»: necessidades anuais de um bloco retangular pela ISO 52016-1 (iso52016.js),
- * com radiação da ISO 52010-1 (iso52010.js) e a série horária do local. Internacional. */
+ * com radiação da ISO 52010-1 (iso52010.js), ventilação natural da EN 16798-7 (en16798.js) e a série
+ * horária do local. Internacional. */
 (function (scope) {
 'use strict';
 const el = id => document.getElementById(id);
@@ -11,13 +12,20 @@ const box = document.createElement('details');
 box.id = 'energia';
 const campo = (id, rotulo, valor, min, max, passo) => '<label>' + rotulo + ' <input id="' + id + '" type="number" value="' + valor + '" min="' + min + '" max="' + max + '" step="' + passo + '"></label>';
 box.innerHTML = '<summary>Energia · aquecimento e arrefecimento (ISO 52016-1, horário)</summary>' +
-  '<style>#energia label{display:inline-block;margin:6px 12px 6px 0}#energia input,#energia select{color:#151c10;background:#fff}#energia input{width:5em}#energia table{border-collapse:collapse;font-size:13px;margin:8px 0}#energia td,#energia th{border-bottom:1px solid #d5dfdc;padding:5px 12px 5px 0;text-align:left}#energia small{display:block;line-height:1.5}</style>' +
+  '<style>#energia label{display:inline-block;margin:6px 12px 6px 0;max-width:calc(100% - 12px)}#energia input,#energia select{color:#151c10;background:#fff}#energia select{max-width:100%}#energia input{width:5em}#energia table{border-collapse:collapse;font-size:13px;margin:8px 0}#energia td,#energia th{border-bottom:1px solid #d5dfdc;padding:5px 12px 5px 0;text-align:left}#energia small{display:block;line-height:1.5;color:inherit;opacity:.85}#energia small a,#energia small b{color:inherit}#energia details summary{margin:10px 0;cursor:pointer}</style>' +
   '<label>Fachadas <select id="enParede"></select></label><label>Cobertura <select id="enCobertura"></select></label><br>' +
   campo('enWwr', 'Vidro · % da fachada', 20, 0, 90, 5) + campo('enU', 'Uw dos vãos', 2.8, .5, 6, .1) + campo('enG', 'g do vidro', .65, .1, .9, .05) +
   campo('enH', 'Aquecer até · °C', 20, 10, 25, .5) + campo('enC', 'Arrefecer acima de · °C', 26, 20, 32, .5) +
   campo('enN', 'Renovação de ar · h⁻¹', .6, 0, 10, .1) + campo('enQ', 'Ganhos internos · W/m²', 4, 0, 40, 1) + '<br>' +
-  campo('enGs', 'g com proteção fechada', .1, .02, .9, .02) + campo('enLim', 'Fecha acima de · W/m²', 300, 50, 800, 50) + campo('enNn', 'Ventilação noturna · h⁻¹', 3, 0, 10, .5) +
+  campo('enGs', 'g com proteção fechada', .1, .02, .9, .02) + campo('enLim', 'Fecha acima de · W/m²', 300, 50, 800, 50) +
   '<label><input id="enSombra" type="checkbox" checked style="width:auto"> Sombras da envolvente, do próprio edifício e das varandas</label>' +
+  '<br><label>Ventilação natural <select id="enVn"><option value="calc">calculada, pelo vento e pela temperatura (EN 16798-7)</option><option value="fixa">caudal fixo</option></select></label>' +
+  '<span id="enVfixo" hidden>' + campo('enNn', 'Caudal · h⁻¹', 3, 0, 30, .5) + '</span>' +
+  '<label>Janelas abrem <select id="enHor"><option value="dia">a qualquer hora</option><option value="noite">só das 22 h às 7 h</option></select></label>' + campo('enAc', 'com o interior acima de · °C', 24, 18, 32, .5) +
+  '<span id="enVcalc">' + campo('enAb', 'Abertura · % do vão', 15, 0, 100, 5) +
+  '<label>Percurso do ar <select id="enPer"><option value="cruzada">cruzado, de fachada a fachada em cada piso</option><option value="frente">fogos com janelas de um só lado</option><option value="escada">cruzado e entre pisos, por escada aberta</option></select></label>' +
+  '<label>Terreno <select id="enTer"><option value="cidade">cidade</option><option value="suburbio">subúrbio ou floresta</option><option value="campo">campo</option><option value="agua">costa ou planície lisa</option></select></label>' +
+  '<label>Abrigo do vento <select id="enAbr"><option value="abrigado">edifícios próximos de altura semelhante</option><option value="normal">alguns obstáculos</option><option value="exposto">nenhum</option></select></label></span>' +
   '<br><label><input id="enSolo" type="checkbox" checked style="width:auto"> Pavimento térreo sobre o terreno</label>' +
   campo('enIso', 'Isolamento do pavimento · cm', 4, 0, 30, 1) +
   '<br><label>Pontes térmicas <select id="enPT"><option value="pt33">Portugal · pela posição do isolamento (Manual SCE, tab. 33)</option><option value="pt34">Portugal · valores por defeito (tab. 34, edifícios existentes)</option><option value="meus">ψ próprios (ISO 10211 ou catálogo ISO 14683)</option><option value="nao">Não contar</option></select></label><br>' +
@@ -28,7 +36,15 @@ box.innerHTML = '<summary>Energia · aquecimento e arrefecimento (ISO 52016-1, h
   campo('enVd', 'saliência · m', 1, 0, 4, .1) + campo('enVg', 'folga sobre o vão · m', .3, 0, 2, .1) +
   '<label>na fachada <select id="enVf"><option value="eq">mais virada ao equador</option><option value="todas">todas, por igual</option><option value="0">norte</option><option value="90">nascente</option><option value="180">sul</option><option value="270">poente</option></select></label>' +
   '<p><button type="button" id="enCalc">Calcular</button></p><div id="enOut" aria-live="polite"></div>' +
-  '<small>Método horário da <a href="https://www.iso.org/standard/65696.html" target="_blank" rel="noopener">ISO 52016-1:2017</a>. As equações reproduzem, hora a hora, a <a href="https://epb.center/document/demo-en-iso-52016-1/" target="_blank" rel="noopener">folha de demonstração do EPB Center</a> nos casos BESTEST 600 e 940; o texto integral da norma não foi revisto e isto não é uma declaração de conformidade. Modelo: uma só zona, a implantação escolhida (recortes em L, U ou pátio; saguões e mansardas não entram), sem vegetação nem humidade. Sombras: horizonte de cada ponto de fachada pela própria implantação e pelos edifícios à volta; a radiação refletida pelo solo não é reduzida. Pavimento térreo (ISO 13370): laje sobre o terreno, areia e gravilha (λ = 2), sem isolamento periférico, caves; a temperatura interior usada no solo varia entre as de aquecimento e de arrefecimento. Desligado, o pavimento é adiabático. Pontes térmicas: Htb = Σ ψ·l ligado entre o ar interior e o exterior; comprimentos tirados da implantação, pisos e vãos, em medidas exteriores (os ψ do Manual SCE pressupõem medidas interiores); a laje intermédia e a varanda contam duas metades cada; no troço com varanda, a ligação da laje é a da varanda (laje contínua, sem corte térmico nos valores do Manual SCE); os cantos reentrantes e as paredes interiores não entram. Varandas na radiação: cada laje faz de pala ao piso de baixo, como pala comprida (sem fugas laterais), na fachada escolhida; reduz a radiação direta pela altura solar e a difusa pelo céu que deixa de se ver. Os ψ portugueses só se aplicam por defeito a locais em Portugal. Condutibilidades indicativas. Controlo (hipóteses de utilização): a proteção móvel fecha quando a radiação no vão passa o limiar e a temperatura interior passa o meio da banda de conforto; a ventilação noturna funciona das 22 h às 7 h quando o exterior está pelo menos 2 °C mais fresco e o interior acima da temperatura de aquecimento + 2 °C. A ventilação noturna supõe janelas ou grelhas que permitam esse caudal.</small>';
+  '<small>Método horário da <a href="https://www.iso.org/standard/65696.html" target="_blank" rel="noopener">ISO 52016-1:2017</a>. As equações reproduzem, hora a hora, a <a href="https://epb.center/document/demo-en-iso-52016-1/" target="_blank" rel="noopener">folha de demonstração do EPB Center</a> nos casos BESTEST 600 e 940; o texto integral da norma não foi revisto e isto não é uma declaração de conformidade.</small>' +
+  '<details><summary>Método, limites e hipóteses</summary>' +
+  '<small><b>Modelo.</b> Uma só zona, a implantação escolhida (recortes em L, U ou pátio; saguões e mansardas não entram), sem vegetação nem humidade. Condutibilidades indicativas.</small>' +
+  '<small><b>Sombras.</b> Horizonte de cada ponto de fachada pela própria implantação e pelos edifícios à volta; a radiação refletida pelo solo não é reduzida.</small>' +
+  '<small><b>Pavimento térreo (ISO 13370).</b> Laje sobre o terreno, areia e gravilha (λ = 2), sem isolamento periférico nem caves; a temperatura interior usada no solo varia entre as de aquecimento e de arrefecimento. Desligado, o pavimento é adiabático.</small>' +
+  '<small><b>Pontes térmicas.</b> Htb = Σ ψ·l ligado entre o ar interior e o exterior; comprimentos tirados da implantação, pisos e vãos, em medidas exteriores (os ψ do Manual SCE pressupõem medidas interiores); a laje intermédia e a varanda contam duas metades cada; no troço com varanda, a ligação da laje é a da varanda (laje contínua, sem corte térmico nos valores do Manual SCE); os cantos reentrantes e as paredes interiores não entram. Os ψ portugueses só se aplicam por defeito a locais em Portugal.</small>' +
+  '<small><b>Varandas na radiação.</b> Cada laje faz de pala ao piso de baixo, como pala comprida (sem fugas laterais), na fachada escolhida; reduz a radiação direta pela altura solar e a difusa pelo céu que deixa de se ver.</small>' +
+  '<small><b>Controlo (hipóteses de utilização).</b> A proteção móvel fecha quando a radiação no vão passa o limiar e a temperatura interior passa o meio da banda de conforto; as janelas abrem quando a temperatura operativa da hora anterior passa o limite escolhido e o exterior está mais fresco do que ela e do que o ar interior (regra do <a href="https://epb.center/case-study/case-study-on-en-16798-7-natural-ventilation/" target="_blank" rel="noopener">estudo de caso do EPB Center</a>, com o ar interior a mais), e abrem menos, ou fecham, se o caudal todo obrigasse a aquecer.</small>' +
+  '<small><b>Ventilação natural.</b> Método das pressões da <a href="https://epb.center/document/en-16798-7/" target="_blank" rel="noopener">EN 16798-7</a>, a norma europeia que fornece o caudal à ISO 52016-1 (não se encontrou uma ISO equivalente; o texto integral não foi revisto). Em cada hora, o vento e a diferença de temperatura fazem entrar e sair a mesma massa de ar pelas janelas de cada piso; o vento da estação é corrigido pelo terreno (ISO 15927-1) e os coeficientes de pressão são os valores por defeito da norma, por altura e abrigo. Nos fogos com janelas de um só lado usa-se a expressão simplificada da mesma norma, em que quase só conta a temperatura. Terreno e abrigo começam pela densidade observada à volta. Referência de abertura: 15 % numa janela basculante, 50 % numa de correr. O caudal soma-se à renovação de ar de base; não conta portas interiores fechadas, chaminés, redes, chuva, ruído nem segurança, e nas janelas para um pátio fechado só conta a temperatura.</small>' + '</details>';
 depois.after(box);
 
 function opcoes(sel, grupo, escolhida) {
@@ -61,7 +77,16 @@ function preenche() {
 el('enPT').onchange = () => { escolhido = true; preenche(); };
 for (const id of ['enParede', 'enCobertura', 'enToca']) el(id).onchange = preenche;
 for (const k in PSI) el('enPsi_' + k).oninput = () => { escolhido = true; el('enPT').value = 'meus'; };
-box.addEventListener('toggle', () => { if (box.open) preenche(); });
+// Terreno pela densidade observada (desconhecida: cidade, a que dá menos vento) e abrigo pelo terreno.
+let terrenoMeu = false, abrigoMeu = false;
+function exposicao() {
+  if (!terrenoMeu) el('enTer').value = el('density')?.selectedIndex === 1 ? 'suburbio' : 'cidade';
+  if (!abrigoMeu) el('enAbr').value = {cidade: 'abrigado', suburbio: 'normal'}[el('enTer').value] || 'exposto';
+}
+el('enTer').onchange = () => { terrenoMeu = true; exposicao(); };
+el('enAbr').onchange = () => { abrigoMeu = true; };
+el('enVn').onchange = () => { el('enVcalc').hidden = !(el('enVfixo').hidden = el('enVn').value === 'calc'); };
+box.addEventListener('toggle', () => { if (box.open) { preenche(); exposicao(); } });
 
 function calcula() {
   const out = el('enOut'), x = scope.currentForm?.();
@@ -114,7 +139,8 @@ function calcula() {
   const ptl = scope.FormaPontes.htb(psi, compr);
   const UA = (P * Z - vaos) / (parede.R + .17) + vaos * v('enU') + areaPiso / (coberta.R + .14) + (solo ? areaPiso * solo.U : 0);
   const zona = {Cint: 10000 * area, dSky: c.dSky, fintc: .4, fsolc: .1, fHc: 1, fCc: 1, PH: 1e9, PC: -1e9, Htb: ptl.total, elements};
-  const Hde = n => .336 * n * areaPiso * Z, phiInt = v('enQ') * area;
+  const EN = scope.FormaEN16798, altitude = Math.min(6000, Math.max(-430, stationZ || 0));
+  const Hde = n => .336 * EN.densidade(altitude) / EN.RHO * n * areaPiso * Z, phiInt = v('enQ') * area;
   // Radiação por elemento, sem e com sombras: a direta (com a circunsolar) pela fração ao sol,
   // a difusa pela fração de céu visível.
   const livre = [], tapada = [];
@@ -156,18 +182,34 @@ function calcula() {
   }
   const radiacao = comSombra ? tapada : livre;
   const tauProtegido = elements.map(e => e.type === 'W' ? .9 * v('enGs') : undefined);
-  function ano(protecao, noturna, radiacao, z = zona) {
-    const passo = iso.criaZona(z), q = {Hset: v('enH'), Cset: v('enC'), limiar: v('enLim')};
+  // Janelas: as viradas para um pátio fechado entram à parte (sem pressão do vento).
+  exposicao();
+  const calculada = el('enVn').value === 'calc', soNoite = el('enHor').value === 'noite', limite = v('enAc'), terreno = el('enTer').value, percurso = el('enPer').value;
+  const janelas = EN.edificio({pisos, Z, abertura: (v('enAb') || 0) / 100, alturaVao: altVao, terreno, abrigo: el('enAbr').value, percurso, altitude,
+    faces: geo.faces.flatMap(f => [false, true].map(patio => ({azimute: f.azimute, patio, vidro: (patio ? f.patio : f.comprimento - f.patio) * Z / pisos * wwr})))});
+  const vento = ciclo.map(r => r[20] >= 0 && r[20] <= 360 && r[21] >= 0 && r[21] < 99 ? [r[21], r[20]] : null);
+  const Hbase = Hde(v('enN')), Hfixo = Hde(v('enNn') || 0), H1 = Hde(1), q = {Hset: v('enH'), Cset: v('enC'), limiar: v('enLim')};
+  let caudais;
+  function ano(protecao, natural, radiacao, z = zona) {
+    const passo = iso.criaZona(z);
+    caudais = [];
     let topo = 20, ar = 20, aq = 0, arr = 0, pAq = 0, pArr = 0;
     const corre = (h, conta) => {
       const te = ciclo[h][6], sol = radiacao[h];
       const tau = protecao ? elements.map((e, i) => e.type === 'W' && iso.protege(sol[i], topo, q) ? tauProtegido[i] : undefined) : undefined;
-      const extra = noturna && iso.noite(ciclo[h][3], topo, ar, te, q.Hset) ? v('enNn') : 0;
       const text = solo ? [] : undefined;
       if (solo) text[iSolo] = solo.tvi[ciclo[h][1] - 1];
-      const o = passo({text, te, tsup: te, Hve: Hde(v('enN') + extra), phiInt, Hset: q.Hset, Cset: q.Cset, sol, tau});
+      const hora = {text, te, tsup: te, Hve: Hbase, phiInt, Hset: q.Hset, Cset: q.Cset, sol, tau};
+      let o = null, extra = 0;
+      if (natural && EN.abre(soNoite, ciclo[h][3], topo, ar, te, limite)) {
+        const cheio = calculada ? EN.CA * janelas(...(vento[h] || [0, 0]), te, ar) : Hfixo;
+        // Abre menos, ou fecha, se o caudal todo obrigasse a aquecer nesta hora.
+        for (const f of cheio > 0 ? [1, .5, .25] : []) if (o = passo({...hora, Hve: Hbase + f * cheio, semAquecer: true})) { extra = f * cheio; break; }
+      }
+      o ||= passo(hora);
       topo = o.top; ar = o.ar;
       if (!conta) return;
+      if (extra) caudais.push(extra / H1);
       if (o.phi > 0) { aq += o.phi; pAq = Math.max(pAq, o.phi); } else { arr -= o.phi; pArr = Math.max(pArr, -o.phi); }
     };
     // Arranque: um mês; com o terreno, um ano inteiro (inércia muito maior).
@@ -175,10 +217,17 @@ function calcula() {
     for (let h = 0; h < 8760; h++) corre(h, true);
     return [aq / 1000 / area, arr / 1000 / area, pAq / area, pArr / area];
   }
-  const casos = [['Sem proteções nem ventilação noturna', false, false], ['Com proteções solares', true, false], ['Com ventilação noturna', false, true], ['Com as duas', true, true]];
+  const casos = [['Sem proteções nem ventilação natural', false, false], ['Com proteções solares', true, false], ['Com ventilação natural', false, true], ['Com as duas', true, true]];
+  const linhas = casos.map(([nome, p, n]) => '<tr><td>' + nome + '</td>' + ano(p, n, radiacao).map(x => '<td>' + num(x) + '</td>').join('') + '</tr>').join('');
+  // Caudal com janelas abertas, no caso «Com as duas» (o último calculado).
+  caudais.sort((a, b) => a - b);
+  const abertas = caudais.length, quantil = p => caudais[Math.min(abertas - 1, Math.floor(p * abertas))], semVento = vento.filter(x => !x).length;
+  const notaAr = abertas ? 'Janelas abertas ' + num(abertas, 0) + ' h por ano (com as duas), em média com ' + num(caudais.reduce((s, x) => s + x, 0) / abertas) + ' renovações por hora' +
+    (calculada ? ', entre ' + num(quantil(.1)) + ' e ' + num(quantil(.9)) + ' em 80 % dessas horas. Vento no local: ' + Math.round(100 * EN.rugosidade(terreno, percurso === 'frente' ? 10 : Z / 2)) + ' % do medido na estação, a ' + (percurso === 'frente' ? '10 m do solo.' : 'meia altura do edifício.') : '.') : 'Com estas condições as janelas nunca abrem.';
   out.innerHTML = '<div style="overflow-x:auto"><table><thead><tr><th></th><th>Aquec.<br>kWh/m²·ano</th><th>Arref.<br>kWh/m²·ano</th><th>Pico aquec.<br>W/m²</th><th>Pico arref.<br>W/m²</th></tr></thead><tbody>' +
-    casos.map(([nome, p, n]) => '<tr><td>' + nome + '</td>' + ano(p, n, radiacao).map(x => '<td>' + num(x) + '</td>').join('') + '</tr>').join('') + (comSombra ? '<tr><td>Referência: sem sombras nem controlos</td>' + ano(false, false, livre).map(x => '<td>' + num(x) + '</td>').join('') + '</tr>' : '') +
+    linhas + (comSombra ? '<tr><td>Referência: sem sombras nem controlos</td>' + ano(false, false, livre).map(x => '<td>' + num(x) + '</td>').join('') + '</tr>' : '') +
     (ptl.total ? '<tr><td>Referência: sem pontes térmicas nem controlos</td>' + ano(false, false, radiacao, {...zona, Htb: 0}).map(x => '<td>' + num(x) + '</td>').join('') + '</tr>' : '') + '</tbody></table></div>' +
+    '<small>' + notaAr + (calculada && semVento ? ' <strong>Faltam dados de vento em ' + semVento + ' horas:</strong> nessas só contou a temperatura.' : '') + '</small>' +
     '<small>' + (comSombra ? 'Céu visível: fachadas ' + geo.ceu.slice(0, 4).map((c, k) => geo.faces[k].comprimento ? Math.round(c * 100) + ' %' : null).filter(Boolean).join(' · ') + '; cobertura ' + Math.round(geo.ceu[4] * 100) + ' %. ' +
       (temEnvolvente ? 'Envolvente: os edifícios carregados no mapa.' : '<strong>Envolvente não carregada: só entra a sombra do próprio edifício.</strong> Abra «Contexto» e calcule de novo.') : 'Sem sombras.') + '</small>' +
     (solo ? '<small>Pavimento: U com o terreno ' + num(solo.U, 2) + ' W/(m²·K); temperatura virtual do solo entre ' + num(Math.min(...solo.tvi)) + ' e ' + num(Math.max(...solo.tvi)) + ' °C.</small>' : '') +

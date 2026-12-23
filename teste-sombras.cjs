@@ -14,6 +14,12 @@ assert(baixo[2] === 0 && alto[2] === 1 && baixo[4] === 1 && o.ceu[2] < .5 && Mat
 // Implantação em L: há sombra própria e o céu fica reduzido numa reentrância.
 const L = s.analisa({cells: [{i: 0, j: 0, edges: [true, false, true, true]}, {i: 1, j: 0, edges: [true, true, false, false]}, {i: 1, j: 1, edges: [false, true, true, true]}], nx: 2, ny: 2, L: 10, W: 10, Z: 9, pisos: 3, a: 0});
 assert(L.ceu[2] < 1 && L.ceu[3] < 1 && Math.abs(L.ceu[0] - 1) < 1e-9 && L.areaPiso === 75);
+// Fachadas viradas para um vazio fechado (anel 3 × 3) contam-se à parte; numa planta em L não há.
+const anel = [];
+for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (i !== 1 || j !== 1) anel.push({i, j, edges: [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([x, y]) => i + x < 0 || i + x > 2 || j + y < 0 || j + y > 2 || (i + x === 1 && j + y === 1))});
+const P = s.analisa({cells: anel, nx: 3, ny: 3, L: 12, W: 9, Z: 6, pisos: 2, a: 0});
+assert.deepStrictEqual(P.faces.map(f => [f.comprimento, f.patio]), [[16, 4], [12, 3], [16, 4], [12, 3]]);
+assert(L.faces.every(f => f.patio === 0) && g.faces.every(f => f.patio === 0));
 {
   const p = require('./sombras.js').pala({prof: 1, folga: .3, alt: 1.2}), perto = (a, b) => Math.abs(a - b) < 1e-9;
   require('assert')(perto(p.sol(0), 0) && perto(p.sol(.9), .5) && perto(p.sol(5), 1));
