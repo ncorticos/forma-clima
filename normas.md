@@ -84,3 +84,12 @@ Conferido também com a folha de demonstração do EPB Center (Demo_EN_16798-7, 
 Acima de 3 m/s no local o vento não conta mais (valor por defeito da norma no método simplificado, usado também no das pressões, no lugar de quem fecha as janelas com vento forte).
 Hipóteses: as janelas abrem com a operativa acima de um limite e o exterior mais fresco (estudo de caso do EPB Center), com o estado da hora anterior; abertura de 15 % do vão; sem portas interiores fechadas, redes, chuva, ruído ou segurança. As fugas da envolvente continuam na renovação de ar de base, um valor fixo.
 A massa volúmica do ar passa a depender da altitude da estação (também na renovação de base): em Lisboa muda os resultados em 0,1 kWh/m²·ano.
+
+## Gráficos do clima · versão 2.40.0
+`resposta.js`, em «Ver resposta ao clima»: clima da estação cruzado com a planta e as fachadas. Séries, posição do sol, humidade e zonas de Givoni (forma de Manzano-Agugliaro et al., 2015) calculadas pelo Climate Advisor 1.7.0 (EUPL-1.2).
+- Classes de temperatura: frio abaixo de 18 °C, ameno até 26 °C, calor a partir de 26 °C; sombra a partir de 20 °C (zona 8). São as do Climate Advisor, não limites normativos de conforto.
+- Sol por orientação: ISO 52010-1 em paredes verticais sem obstáculos, albedo 0,2, nos três meses seguidos mais frios e mais quentes.
+- Palas: profundidade entre 0,1 e 1 vezes a altura do vão que maximiza a parte do sol direto cortada a 20 °C ou mais somada à que entra abaixo de 18 °C; pala comprida, sem folga. Dispensa-se com menos de 60 h por ano acima de 200 W/m². Critério próprio, para estudo prévio.
+- Luz: fator de luz do dia para 300 lx = 300 a dividir pela iluminância difusa horizontal; o valor de referência usa a mediana das 4380 horas com mais luz, como na EN 17037 (método lido em trabalhos que a citam; texto da norma não revisto). Os valores saem da série da estação e podem diferir dos do quadro da norma. Sem iluminância na série, 120 lm/W sobre a radiação difusa.
+- Vento: 12 setores de 30°, porque as direções vêm em dezenas de grau e 8 ou 16 setores favorecem alguns rumos. Vento da estação a 10 m, sem correção ao local.
+- Cada hora pede uma só medida, pela ordem do Climate Advisor; «medidas passivas» junta ganhos solares e internos, ventilação, inércia e evaporação. Refere-se ao ar exterior, não ao interior do edifício.

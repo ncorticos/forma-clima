@@ -28,6 +28,8 @@ O ficheiro ensaio-racios.csv contém um teste reprodutível por local com 600 m�
 
 As cartas psicrométrica, solar e de vento usam o Climate Advisor 1.7.0 de Carlos C. Duarte. Módulo independente em iframe, EUPL-1.2, com ponte de dados EPW, tradução portuguesa selecionada e ajuste à página. A ligação Código-fonte adaptado fornece o HTML legível do módulo. A licença está em Climate-Advisor-LICENSE.txt. Nos ficheiros horários compactos, as colunas em falta são assinaladas como indisponíveis e a pressão é estimada pela altitude. As zonas bioclimáticas podem sobrepor-se. A distribuição das necessidades prioritárias classifica cada hora uma só vez.
 
+O botão «Ver resposta ao clima» abre seis gráficos (`resposta.js`, desenho próprio) com os dados horários e as zonas calculados pelo mesmo módulo, num iframe escondido, e com a planta e as fachadas do edifício escolhido: o ano hora a hora, a radiação por orientação, a carta solar com a pala de cada fachada, a luz do céu, a rosa dos ventos e a carta psicrométrica. Descrevem o clima e a geometria; não simulam o edifício. Os critérios estão em normas.md. Se o módulo não responder, a janela mostra os desenhos e as médias mensais. Teste: `node teste-resposta.cjs`.
+
 As fichas vernaculares reinterpretam dados do [Architecture Advisor PT](https://ncorticos.github.io/architecture-advisor-2-pt/) e do [Architecture Advisor PL](https://ncorticos.github.io/architecture-advisor-2-pl/). Os desenhos são esquemáticos e os parâmetros dos arquétipos não representam necessariamente medições. A ação de comparação usa rácio e número de pisos à área do projeto com cobertura plana.
 
 ## Sombra, radiação e vento
