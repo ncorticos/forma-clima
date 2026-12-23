@@ -25,6 +25,9 @@ for k in ('pt-bloco-porto50','pt-bloco-coimbra50'): medidas[k]=(H,sec20)
 mdh='Cadernos de Habitação 007 (Mapa da Habitação, FAUP): '
 medidas['pt-torre-porto60']=(D,mdh+'14 pisos, 426 m² por torre, quatro fogos por piso, vãos 22 % na fachada sul; a planta é reduzida a um retângulo')
 medidas['pt-bloco-porto60']=(D,mdh+'bloco B com 44,8 × 10,45 m, 11,6 m de altura, quatro pisos; inclinação da cobertura é hipótese')
+osm='implantação medida no OpenStreetMap (vista em 2026-12-23); vãos e pé-direito são hipótese'
+for k,extra in [('pt-bloco-pilotis','faixa de cerca de 75 × 11 m, confirmada na vista aérea'),('pt-bloco-alto','blocos da Av. dos EUA com cerca de 23 × 15 m'),('pt-anos50-rendimento','mediana de 51 prédios da Av. de Roma: 22 × 14,5 m, 7 pisos'),('pt-anos40-rendimento','prédios do Areeiro: cerca de 14 m de profundidade, 6 pisos'),('pt-torre-anos60','torres de Olivais Norte: cerca de 340 m², 8 pisos'),('pt-bloco-porto50','o próprio bloco: cerca de 37 × 16 m; o número de pisos é hipótese'),('pt-bloco-coimbra50','blocos do Norton de Matos: cerca de 19 × 13 m')]:
+    medidas[k]=(H,extra+'; '+osm)
 forma={
  'pt-torre-porto60':(D,'tijolo vermelho, lajes e coroamento de betão à vista: CDH 007; o desenho é interpretativo'),
  'pt-bloco-porto60':(D,'alçados e planta tipo: CDH 007; o desenho é interpretativo'),
