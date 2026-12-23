@@ -53,3 +53,4 @@ Medidas em planta, pé-direito, vãos e coberturas são arbitrados: não foi lid
 - Bairro Norton de Matos (blocos de três a cinco pisos): só o resumo de pesquisa de https://estudogeral.sib.uc.pt/bitstream/10316/35448/1/Reabilitar%20%c3%a9%20renovar%20a%20vida_habitar%20no%20Bairro%20Norton%20de%20Matos%20em%20Coimbra.pdf ; o documento não abriu. Hipótese.
 - Implantações e pisos dos tipos do século XX: © contribuidores do [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), consultado em 2026-12-23.
 - Vistas aéreas (Google Maps) e fotografias de anúncios imobiliários, blogues e arquivos foram só observadas; nenhuma imagem foi copiada.
+- Alvalade, renda económica: implantações do OpenStreetMap; fotografias de anúncios e vista aérea só observadas. Datas e limite de cerca de quatro pisos: resumo de pesquisa de https://cadernosarquivo.cm-lisboa.pt/index.php/am/article/download/230/191/246 (o artigo não foi lido).

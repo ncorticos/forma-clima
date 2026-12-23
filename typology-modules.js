@@ -56,6 +56,7 @@
   s.balcony=/balcao|varanda/.test(desc);
   if(/^pt-anos40/.test(key)){Object.assign(s,{wall:'#e6c58f',side:'#d6b47f',trim:'#f4eee0',base:'#b4ac9c',roof:'#b06a4a',detail:'urban',chimney:'rectangular'});return s;}
   if(/^pt-(torre|bloco)-porto/.test(key)){Object.assign(s,{wall:'#9c5443',side:'#87473a',trim:'#d6d2c8',base:'#a8a49a',roof:'#a9614a',glass:'#5f7886',detail:'plain',balcony:false,chimney:null});return s;}
+  if(key==='pt-alvalade-renda'){Object.assign(s,{wall:'#e8cf93',side:'#d8bd80',trim:'#f7f3e8',base:'#b4ac9c',roof:'#b25c42',detail:'urban',balcony:false,chimney:'rectangular'});return s;}
   if(key==='pt-bloco-coimbra50'){Object.assign(s,{wall:'#e8dcc0',side:'#d6c9ab',trim:'#fbfaf6',base:'#a8a49a',roof:'#b06347',detail:'plain',balcony:false,chimney:null});return s;}
   if(/^pt-(anos50|bloco-|torre-|banda-)/.test(key)){Object.assign(s,{wall:/torre/.test(key)?'#d9d3c4':/banda/.test(key)?'#e2c9a6':'#eeeae0',side:/torre/.test(key)?'#cbc4b4':/banda/.test(key)?'#cfb692':'#dcd7ca',trim:'#fbfaf6',base:'#a8a49a',glass:'#5f7886',detail:'plain',balcony:false,chimney:null});if(/banda/.test(key))s.roof='#a9614a';return s;}
   if(key==='pt-emigrante'){Object.assign(s,{wall:'#f3eedd',side:'#e4ddc8',trim:'#8d4a3a',base:'#8fa9b8',roof:'#b65a3c',glass:'#607684',detail:'plain',texture:'tile',chimney:'rectangular'});return s;}
