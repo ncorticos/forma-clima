@@ -116,13 +116,17 @@
   'pt-porto-ilha':[ochre,['neighbours',{many:3}],['alley']],
   'pt-vila-operaria':[{wall:'#e3bd6a',side:'#cfa958',trim:'#f4efe2',base:'#9b8f7b'},['gallery'],['street']],
   'pt-casa-corrente':[granite,['neighbours'],['balcony',{floor:1}],['yard',{side:'back'}],['medieval']],
-  'pt-anos40-rendimento':[{},['plinthStone'],['neighbours']],
+  'pt-anos40-rendimento':[{},['plinthStone'],['shops'],['neighbours']],
   'pt-anos50-rendimento':[{},['shops'],['balconies',{from:1,depth:.8}],['flat',{color:'#cfccc2',parapet:true}],['neighbours',{flat:true}]],
   'pt-bloco-pilotis':[{},['pilotis'],['balconies',{from:0,depth:1,grilles:4}],['fins'],['flat',{color:'#b9bcbd'}]],
   'pt-bloco-alto':[{},['pilotis',{h:3.2}],['balconies',{from:0,depth:1.2,bays:2}],['lattice'],['flat',{color:'#c9c6bc',parapet:true}],['liftroom']],
   'pt-torre-anos60':[{},['balconies',{from:1,depth:.9,bays:2,both:true}],['flat',{color:'#c9c6bc',parapet:true}],['liftroom']],
   'pt-banda-anos70':[{},['balconies',{from:1,depth:.9,bays:3,both:true,closed:true}]],
-  'pt-emigrante':[{},['stair',{end:1}],['veranda',{s0:.08,s1:.72,roof:true,posts:true,color:'#8d4a3a'}],['garage'],['yard',{side:'front'}]],
+  'pt-torre-porto60':[{},['bands',{crown:true}],['balconies',{from:1,depth:.9,bays:3,both:true,skip:1}],['flat',{color:'#c9c6bc'}],['liftroom']],
+  'pt-bloco-porto60':[{},['bands',{}],['balconies',{from:1,depth:.6,bays:4,skip:-1}]],
+  'pt-bloco-porto50':[{},['pilotis',{h:2.6}],['bands',{}],['balconies',{from:0,depth:.9,bays:4}],['flat',{color:'#c9c6bc',parapet:true}]],
+  'pt-bloco-coimbra50':[{},['balconies',{from:1,depth:.7,bays:3}]],
+  'pt-emigrante':[{},['stair',{end:1}],['veranda',{s0:.03,s1:.82,roof:true,posts:true,color:'#8d4a3a'}],['garage'],['yard',{side:'front'}]],
   'pt-casa-economica':[ochre,['neighbours',{single:true}],['porch',{small:true}],['yard',{side:'front',deep:.5}],['yard',{side:'back'}],['garden']],
   'md-funchal':[ochre,['tower']],
   'pt-lavoura-varanda':[granite,['veranda',{s0:.1,s1:.8,roof:true,posts:true,color:'#8a3b30'}],['pergola'],['yard',{side:'front'}],['portal']],
@@ -256,14 +260,17 @@
     const o=.2,apex=P((s0+1.02)/2,(-d+.08)/2,z+d*.35),q=[P(s0-o/len,-d-o,z),P(1.02+o/len,-d-o,z),P(1.02+o/len,.08+o,z),P(s0-o/len,.08+o,z)];
     for(let i=0;i<4;i++)poly([q[i],q[(i+1)%4],apex],style.roof,'roof');},
    pilotis({h:sh=2.8}={}){out.lift=sh;const k=Math.max(2,Math.round(len/5));for(let i=0;i<=k;i++)for(const d of [-.7,-dep+.7])cyl(P(.03+.94*i/k,d,0),0,sh,.17,.17,'#a8a49a',10);box(0,1,-dep,0,sh-.25,sh,'#c4c0b6');box(.46,.54,-dep*.7,-dep*.3,0,sh,'#8d8a80','wall');},
-   balconies({from=1,depth=1,bays=1,both,grilles,closed}){ // varandas corridas ou por vão
-    for(let m=from;m<n;m++){const z=out.lift+m*h+.06;for(const back of both?[0,1]:[0])for(let j=0;j<bays;j++){
+   balconies({from=1,depth=1,bays=1,both,grilles,closed,skip}){ // varandas corridas ou por vão
+    for(let m=from;m<n;m++){const z=out.lift+m*h+.06;for(const back of both?[0,1]:[0])for(let j=0;j<bays;j++){if(skip===j||(skip===-1&&j%2===0))continue;
      const a=bays===1?0:(j+.18)/bays,b=bays===1?1:(j+.82)/bays,d0=back?-dep-depth:0,d1=back?-dep:depth,e=back?d0+.05:d1-.05;
      box(a,b,d0,d1,z-.14,z,'#f2f0ea');
      if(closed&&(m*3+j+back)%4===0){box(a,b,d0,d1,z,z+h*.78,'#7f929c','glass');continue;}
      box(a,b,e-.025,e+.025,z,z+.55,'#e3e0d6');line(P(a,e,z+.98),P(b,e,z+.98),.03,C.iron);
      if(grilles)for(let g=1;g<grilles;g++){const s=g/grilles;box(s-.55/len,s+.55/len,depth-.08,depth,z,z+h-.2,'#b7b3a8');}
     }}},
+   bands({crown}){ // lajes de betão à vista nas quatro fachadas
+    const ring=(z0,z1,o)=>{box(-o/len,1+o/len,0,o,z0,z1,'#d6d2c8');box(-o/len,1+o/len,-dep-o,-dep,z0,z1,'#d6d2c8');box(-o/len,0,-dep,0,z0,z1,'#d6d2c8');box(1,1+o/len,-dep,0,z0,z1,'#d6d2c8');};
+    for(let m=1;m<n;m++)ring(out.lift+m*h-.1,out.lift+m*h+.08,.06);if(crown)ring(out.lift+Z-.9,out.lift+Z+.1,.3);},
    fins(){const k=Math.max(4,Math.round(len/3));for(let i=0;i<=k;i++){const s=i/k;box(s-.06/len,s+.06/len,0,1,out.lift,out.lift+n*h,'#d5d1c5');}},
    lattice(){box(.5-1.3/len,.5+1.3/len,0,.18,out.lift,out.lift+Z,'#3f6fa8');for(let z=out.lift+.5;z<out.lift+Z;z+=.45)line(P(.5-1.3/len,.2,z),P(.5+1.3/len,.2,z),.03,'#cfdbe8');},
    liftroom(){const w=Math.min(4,len*.3)/len;box(.5-w/2,.5+w/2,-dep*.65,-dep*.35,out.lift+Z+.14,out.lift+Z+2.4,style.side,'wall');},

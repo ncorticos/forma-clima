@@ -21,7 +21,14 @@ medidas={
 urb='Vieira (2018), CML e teses citadas na legenda'
 sec20='hipótese de trabalho: medidas e vãos arbitrados, sem planta cotada lida'
 for k in ('pt-anos40-rendimento','pt-anos50-rendimento','pt-bloco-pilotis','pt-bloco-alto','pt-torre-anos60','pt-banda-anos70','pt-emigrante'): medidas[k]=(H,sec20)
+for k in ('pt-bloco-porto50','pt-bloco-coimbra50'): medidas[k]=(H,sec20)
+mdh='Cadernos de Habitação 007 (Mapa da Habitação, FAUP): '
+medidas['pt-torre-porto60']=(D,mdh+'14 pisos, 426 m² por torre, quatro fogos por piso, vãos 22 % na fachada sul; a planta é reduzida a um retângulo')
+medidas['pt-bloco-porto60']=(D,mdh+'bloco B com 44,8 × 10,45 m, 11,6 m de altura, quatro pisos; inclinação da cobertura é hipótese')
 forma={
+ 'pt-torre-porto60':(D,'tijolo vermelho, lajes e coroamento de betão à vista: CDH 007; o desenho é interpretativo'),
+ 'pt-bloco-porto60':(D,'alçados e planta tipo: CDH 007; o desenho é interpretativo'),
+ 'pt-bloco-porto50':(D,'tijolo, varandas e pilares do piso térreo: Open House Porto; o desenho é interpretativo'),
  'pt-bloco-pilotis':(D,'pilotis, varandas corridas, grelhas e quebra-luzes a poente: Docomomo Ibérico; o desenho é interpretativo'),
  'pt-bloco-alto':(D,'nove pisos sobre pilotis, dois fogos por piso e grelha azul na caixa de escadas: Docomomo Ibérico; o desenho é interpretativo'),
  'pt-pombalino':(D,'telha, trapeiras e chaminés: CML; o alçado é um arquétipo interpretativo'),

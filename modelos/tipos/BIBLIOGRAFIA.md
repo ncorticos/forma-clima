@@ -48,3 +48,6 @@ Medidas em planta, pé-direito, vãos e coberturas são arbitrados: não foi lid
 - Torres de quatro fogos por piso nos Olivais: https://nunoteotoniopereira.pt/os-olivais-norte-no-centenario-de-ntp/
 - Casa de emigrante (volume grande, telhados, varandas, escadas): https://cria.org.pt/download-file/1038/juerjlpT5zDMZ8nzh8YS e https://capeiaarraiana.pt/2010/09/28/patrimonio-popular-a-habitacao-tradicional/
 - Prédio dos anos 40 (Areeiro) e banda dos anos 70: sem fonte lida; inteiramente hipótese.
+- Torres e blocos da Pasteleira, com planta, alçados e quadro de medidas: https://mappingpublichousing.up.pt/images/pdfs/2019_CdH007_TorresVermelhas_EdicaoDigital.pdf
+- Bloco de Costa Cabral (tijolo, varandas, pilares): https://2025.openhouseporto.com/en/places/59-bloco-costa-cabral-2025/ ; pisos e medidas são hipótese.
+- Bairro Norton de Matos (blocos de três a cinco pisos): só o resumo de pesquisa de https://estudogeral.sib.uc.pt/bitstream/10316/35448/1/Reabilitar%20%c3%a9%20renovar%20a%20vida_habitar%20no%20Bairro%20Norton%20de%20Matos%20em%20Coimbra.pdf ; o documento não abriu. Hipótese.
