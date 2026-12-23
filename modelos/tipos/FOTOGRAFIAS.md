@@ -9,6 +9,8 @@ pt-sico, pt-castro, pt-alentejo, pt-ale-a1a, pt-ale-b2, pt-ale-c1, pt-ale-d, pt-
 md-curral, pt-estrela-xisto, pt-tocha, pt-choca, pt-gaioleiro, pt-gaioleiro-gaveto, pt-povoa, md-redonda, pt-monte-patio, pt-sado-taipa, az-corvo, md-elementar, md-doispisos, md-camacha, pt-tm-alpendrada, pt-lavoura-patio, pt-lavoura-escada, pt-alg-trave, pt-barroso-redonda, pt-beira, pt-esposende, pt-raia-c
 
 ## Sem fotografia que sirva (7)
+
+Tipos do século XX juntos em 2026-12-23, ainda sem comparação com fotografias: pt-anos40-rendimento, pt-anos50-rendimento, pt-torre-anos60, pt-banda-anos70, pt-emigrante.
 Assentam nos desenhos do catálogo.
 
 az-empenafachada, pt-alcobaca, pt-alfarroba, pt-alg-pescadores, pt-maia-b, pt-moinho-rodizio, pt-porto-arredores

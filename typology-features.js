@@ -116,6 +116,13 @@
   'pt-porto-ilha':[ochre,['neighbours',{many:3}],['alley']],
   'pt-vila-operaria':[{wall:'#e3bd6a',side:'#cfa958',trim:'#f4efe2',base:'#9b8f7b'},['gallery'],['street']],
   'pt-casa-corrente':[granite,['neighbours'],['balcony',{floor:1}],['yard',{side:'back'}],['medieval']],
+  'pt-anos40-rendimento':[{},['plinthStone'],['neighbours']],
+  'pt-anos50-rendimento':[{},['shops'],['balconies',{from:1,depth:.8}],['flat',{color:'#cfccc2',parapet:true}],['neighbours',{flat:true}]],
+  'pt-bloco-pilotis':[{},['pilotis'],['balconies',{from:0,depth:1,grilles:4}],['fins'],['flat',{color:'#b9bcbd'}]],
+  'pt-bloco-alto':[{},['pilotis',{h:3.2}],['balconies',{from:0,depth:1.2,bays:2}],['lattice'],['flat',{color:'#c9c6bc',parapet:true}],['liftroom']],
+  'pt-torre-anos60':[{},['balconies',{from:1,depth:.9,bays:2,both:true}],['flat',{color:'#c9c6bc',parapet:true}],['liftroom']],
+  'pt-banda-anos70':[{},['balconies',{from:1,depth:.9,bays:3,both:true,closed:true}]],
+  'pt-emigrante':[{},['stair',{end:1}],['veranda',{s0:.08,s1:.72,roof:true,posts:true,color:'#8d4a3a'}],['garage'],['yard',{side:'front'}]],
   'pt-casa-economica':[ochre,['neighbours',{single:true}],['porch',{small:true}],['yard',{side:'front',deep:.5}],['yard',{side:'back'}],['garden']],
   'md-funchal':[ochre,['tower']],
   'pt-lavoura-varanda':[granite,['veranda',{s0:.1,s1:.8,roof:true,posts:true,color:'#8a3b30'}],['pergola'],['yard',{side:'front'}],['portal']],
@@ -231,7 +238,7 @@
      if(flat)box(a,b,-dep,0,Z,Z+.15,'#c9c8c2');else gable(a+.004,b-.004,-dep,0,Z,dep*.18,'#d9d8d2','#c4bdb4');
      box(a+.3,a+.3+.8/len,0,.03,0,Math.min(2,h*.85),'#8f8a80','door');}},
    lookout(){const z=Z,w=Math.min(1.8,len*.4)/len;box(.55,.55+w,-dep*.6,-dep*.6+1.8,z,z+1.9,style.wall,'wall');box(.55-.08/len,.55+w+.08/len,-dep*.6-.08,-dep*.6+1.88,z+1.9,z+2.02,style.trim);box(.55+w*.3,.55+w*.65,-dep*.6+1.8,-dep*.6+1.84,z,z+1.5,C.blue,'door');},
-   flat({color,parapet}){out.flat=true;box(-.1/len,1+.1/len,-dep-.1,.1,Z,Z+.14,color);if(parapet)for(const [a,b,c,d] of [[0,1,-.14,0],[0,1,-dep,-dep+.14],[0,.14/len,-dep,0],[1-.14/len,1,-dep,0]])box(a,b,c,d,Z+.14,Z+.6,style.wall);},
+   flat({color,parapet}){out.flat=true;const Zt=out.lift+Z;box(-.1/len,1+.1/len,-dep-.1,.1,Zt,Zt+.14,color);if(parapet)for(const [a,b,c,d] of [[0,1,-.14,0],[0,1,-dep,-dep+.14],[0,.14/len,-dep,0],[1-.14/len,1,-dep,0]])box(a,b,c,d,Zt+.14,Zt+.6,style.wall);},
    buttress({n:count=4}){for(let i=0;i<count;i++){const s=.04+.92*i/(count-1),w=.22/len,z=Z*.78;hexa([P(s-w,0,0),P(s+w,0,0),P(s+w,.75,0),P(s-w,.75,0),P(s-w,0,z),P(s+w,0,z),P(s+w,.12,z),P(s-w,.12,z)],C.white);}},
    doors({n:count}){for(let i=0;i<count;i++){const s=(i+.5)/count;box(s-.4/len,s+.4/len,0,.03,0,Math.min(1.5,Z*.75),C.woodD,'door');}},
    boards(){const k=Math.round(len/.45);for(let i=0;i<=k;i++){const s=i/k;for(const d of [0,-dep])line(P(s,d,0),P(s,d,Z),.035,C.woodD);}},
@@ -248,6 +255,21 @@
     for(const [a,b,c,e] of [[s0+.25*(1-s0),1.02-.25*(1-s0),.08,.11],[1.02,1.02+.03/len,-d*.75,-d*.25]])box(a,b,c,e,z-1.4,z-.4,'#5a7482','glass');
     const o=.2,apex=P((s0+1.02)/2,(-d+.08)/2,z+d*.35),q=[P(s0-o/len,-d-o,z),P(1.02+o/len,-d-o,z),P(1.02+o/len,.08+o,z),P(s0-o/len,.08+o,z)];
     for(let i=0;i<4;i++)poly([q[i],q[(i+1)%4],apex],style.roof,'roof');},
+   pilotis({h:sh=2.8}={}){out.lift=sh;const k=Math.max(2,Math.round(len/5));for(let i=0;i<=k;i++)for(const d of [-.7,-dep+.7])cyl(P(.03+.94*i/k,d,0),0,sh,.17,.17,'#a8a49a',10);box(0,1,-dep,0,sh-.25,sh,'#c4c0b6');box(.46,.54,-dep*.7,-dep*.3,0,sh,'#8d8a80','wall');},
+   balconies({from=1,depth=1,bays=1,both,grilles,closed}){ // varandas corridas ou por vão
+    for(let m=from;m<n;m++){const z=out.lift+m*h+.06;for(const back of both?[0,1]:[0])for(let j=0;j<bays;j++){
+     const a=bays===1?0:(j+.18)/bays,b=bays===1?1:(j+.82)/bays,d0=back?-dep-depth:0,d1=back?-dep:depth,e=back?d0+.05:d1-.05;
+     box(a,b,d0,d1,z-.14,z,'#f2f0ea');
+     if(closed&&(m*3+j+back)%4===0){box(a,b,d0,d1,z,z+h*.78,'#7f929c','glass');continue;}
+     box(a,b,e-.025,e+.025,z,z+.55,'#e3e0d6');line(P(a,e,z+.98),P(b,e,z+.98),.03,C.iron);
+     if(grilles)for(let g=1;g<grilles;g++){const s=g/grilles;box(s-.55/len,s+.55/len,depth-.08,depth,z,z+h-.2,'#b7b3a8');}
+    }}},
+   fins(){const k=Math.max(4,Math.round(len/3));for(let i=0;i<=k;i++){const s=i/k;box(s-.06/len,s+.06/len,0,1,out.lift,out.lift+n*h,'#d5d1c5');}},
+   lattice(){box(.5-1.3/len,.5+1.3/len,0,.18,out.lift,out.lift+Z,'#3f6fa8');for(let z=out.lift+.5;z<out.lift+Z;z+=.45)line(P(.5-1.3/len,.2,z),P(.5+1.3/len,.2,z),.03,'#cfdbe8');},
+   liftroom(){const w=Math.min(4,len*.3)/len;box(.5-w/2,.5+w/2,-dep*.65,-dep*.35,out.lift+Z+.14,out.lift+Z+2.4,style.side,'wall');},
+   shops(){const k=Math.max(2,Math.round(len/4));for(let i=0;i<k;i++){const s0=(i+.08)/k,s1=(i+.92)/k;box(s0,s1,.02,.09,.12,Math.min(2.6,h*.82),'#41555f','glass');}box(0,1,0,.9,h*.9,h*.9+.12,'#cfccc2');},
+   plinthStone(){const t=Math.min(3.2,h);box(-.005,1.005,0,.06,0,.9,'#a59d8c');line(P(0,.08,t),P(1,.08,t),.1,'#d8d2c2');line(P(0,.1,Z-.12),P(1,.1,Z-.12),.16,'#f1ebdc');},
+   garage(){const w=Math.min(3,len*.3)/len;box(.1,.1+w,.01,.07,0,Math.min(2.2,h*.85),'#7a5138','door');for(let z=.35;z<Math.min(2.2,h*.85);z+=.35)line(P(.1,.09,z),P(.1+w,.09,z),.015,'#5d3b28');},
    gallery(){if(n<2)return;const z=h,d=1;box(0,1,0,d,z-.14,z,style.base);rail(0,1,d,z,C.iron);
     const k=Math.max(2,Math.round(len/7));for(let i=0;i<k;i++){const s=(i+.2)/k,steps=12,run=3/len;for(let j=0;j<steps;j++)box(s+run*j/steps,s+run*(j+1)/steps,d,d+.9,z*(j+1)/steps-.06,z*(j+1)/steps,C.iron);line(P(s,d+.9,.95),P(s+run,d+.9,z+.95),.035,C.iron);}
     const m=Math.max(3,Math.round(len/3));for(let i=0;i<=m;i++)line(P(i/m,d-.05,0),P(i/m,d-.05,z),.045,C.iron);},

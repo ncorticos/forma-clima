@@ -54,6 +54,9 @@
   if(/palheiro|madeira do litoral|costa nova/.test(desc)){s.wall='#e6d9c1';s.side='#c2b59b';s.trim='#f3eee1';s.detail=/costa nova/.test(desc)?'striped':'wood';if(s.detail==='striped'){s.wall='#6e91a5';s.side='#648193';s.base='#537485';}s.roof='#bc7857';}
   if(/acoteia|platibanda/.test(desc))s.detail='parapet';
   s.balcony=/balcao|varanda/.test(desc);
+  if(/^pt-anos40/.test(key)){Object.assign(s,{wall:'#e6c58f',side:'#d6b47f',trim:'#f4eee0',base:'#b4ac9c',roof:'#b06a4a',detail:'urban',chimney:'rectangular'});return s;}
+  if(/^pt-(anos50|bloco-|torre-|banda-)/.test(key)){Object.assign(s,{wall:/torre/.test(key)?'#d9d3c4':/banda/.test(key)?'#e2c9a6':'#eeeae0',side:/torre/.test(key)?'#cbc4b4':/banda/.test(key)?'#cfb692':'#dcd7ca',trim:'#fbfaf6',base:'#a8a49a',glass:'#5f7886',detail:'plain',balcony:false,chimney:null});if(/banda/.test(key))s.roof='#a9614a';return s;}
+  if(key==='pt-emigrante'){Object.assign(s,{wall:'#f3eedd',side:'#e4ddc8',trim:'#8d4a3a',base:'#8fa9b8',roof:'#b65a3c',glass:'#607684',detail:'plain',texture:'tile',chimney:'rectangular'});return s;}
   if(/^pt-porto-esguia/.test(key)){Object.assign(s,{wall:'#9ebbb4',side:'#d8cfbb',party:'#d8d1c4',trim:'#abab9e',base:'#92958c',roof:'#a75f3e',glass:'#52696b',frame:'#e6e9df',detail:'porto',texture:'tile',balcony:true,chimney:'porto'});return s;}
   if(/gaioleiro/.test(desc)){Object.assign(s,{wall:'#e4c990',side:'#ddc69a',trim:'#f0e2c7',base:'#b6a48b',roof:'#b76c4c',mansardColor:'#5c6268',glass:'#526874',detail:'gaioleiro',texture:'tile',balcony:true,chimney:'brick'});return s;}
   // Documented urban finishes, independent of the dimensions of each module.

@@ -19,7 +19,11 @@ medidas={
  'pt-porto-esguia-gaveto':(H,'valores escolhidos dentro dos intervalos de Teixeira (2013) e Silva (2022)'),
 }
 urb='Vieira (2018), CML e teses citadas na legenda'
+sec20='hipótese de trabalho: medidas e vãos arbitrados, sem planta cotada lida'
+for k in ('pt-anos40-rendimento','pt-anos50-rendimento','pt-bloco-pilotis','pt-bloco-alto','pt-torre-anos60','pt-banda-anos70','pt-emigrante'): medidas[k]=(H,sec20)
 forma={
+ 'pt-bloco-pilotis':(D,'pilotis, varandas corridas, grelhas e quebra-luzes a poente: Docomomo Ibérico; o desenho é interpretativo'),
+ 'pt-bloco-alto':(D,'nove pisos sobre pilotis, dois fogos por piso e grelha azul na caixa de escadas: Docomomo Ibérico; o desenho é interpretativo'),
  'pt-pombalino':(D,'telha, trapeiras e chaminés: CML; o alçado é um arquétipo interpretativo'),
  'pt-pombalino-gaveto':(D,'telha, trapeiras e chaminés: CML; o alçado é um arquétipo interpretativo'),
  'pt-gaioleiro':(D,'mansarda, saguão e varanda de serviço: '+urb),

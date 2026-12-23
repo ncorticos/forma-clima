@@ -37,3 +37,14 @@ Imagens vistas só em miniaturas de pesquisa; direitos dos autores ou herdeiros.
 | Photographia Vicentes e Perestrellos | Madeira: casa de colmo, Funchal | Museu de Fotografia da Madeira |
 
 Por pesquisar: SIPA, arquivos fotográficos dos Açores, Frederick Flower e Emílio Biel (século XIX).
+
+## Tipos do século XX (2026-12-23), hipóteses de trabalho
+
+Medidas em planta, pé-direito, vãos e coberturas são arbitrados: não foi lida nenhuma planta cotada. As fontes abaixo sustentam só a descrição.
+
+- Bairro das Estacas (pilotis, varandas com grelhas, quebra-luzes, cobertura): https://docomomoiberico.com/en/buildings/bairro-das-estacas/ e https://pt.wikipedia.org/wiki/Bairro_das_Estacas
+- Av. dos Estados Unidos da América 10–44 (9 pisos, pilotis, dois fogos por piso, grelha azul): https://docomomoiberico.com/pt-pt/edificios/conjunto-de-la-avenida-de-los-ee-uu/
+- Prédios de rendimento dos anos 50 (Av. de Roma, Alvalade): https://cadernosarquivo.cm-lisboa.pt/index.php/am/article/download/211/172/227
+- Torres de quatro fogos por piso nos Olivais: https://nunoteotoniopereira.pt/os-olivais-norte-no-centenario-de-ntp/
+- Casa de emigrante (volume grande, telhados, varandas, escadas): https://cria.org.pt/download-file/1038/juerjlpT5zDMZ8nzh8YS e https://capeiaarraiana.pt/2010/09/28/patrimonio-popular-a-habitacao-tradicional/
+- Prédio dos anos 40 (Areeiro) e banda dos anos 70: sem fonte lida; inteiramente hipótese.
