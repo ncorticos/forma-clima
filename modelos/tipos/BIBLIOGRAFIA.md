@@ -54,3 +54,4 @@ Medidas em planta, pé-direito, vãos e coberturas são arbitrados: não foi lid
 - Implantações e pisos dos tipos do século XX: © contribuidores do [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), consultado em 2026-12-23.
 - Vistas aéreas (Google Maps) e fotografias de anúncios imobiliários, blogues e arquivos foram só observadas; nenhuma imagem foi copiada.
 - Alvalade, renda económica: implantações do OpenStreetMap; fotografias de anúncios e vista aérea só observadas. Datas e limite de cerca de quatro pisos: resumo de pesquisa de https://cadernosarquivo.cm-lisboa.pt/index.php/am/article/download/230/191/246 (o artigo não foi lido).
+- Arquitectura Popular em Portugal (Sindicato Nacional dos Arquitectos; reedição da Ordem dos Arquitectos), zona do Minho: p. 37–38 (implantação e orientação), p. 53 (casa-sequeiro de Sobreira), casa do Ribeiro, casa do Soajo (junto à p. 70). Só consultado em fotografia; nenhuma imagem do livro está no repositório.

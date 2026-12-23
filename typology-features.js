@@ -127,6 +127,7 @@
   'pt-bloco-porto50':[{},['pilotis',{h:2.6}],['bands',{}],['balconies',{from:0,depth:.9,bays:4}],['flat',{color:'#c9c6bc',parapet:true}]],
   'pt-bloco-coimbra50':[{},['balconies',{from:1,depth:.7,bays:3}]],
   'pt-alvalade-renda':[{},['plinthStone'],['balconies',{from:1,depth:.6,bays:5,skip:-1}],['neighbours']],
+  'pt-soajo':[granite,['veranda',{s0:.05,s1:.95,roof:true,posts:true,color:'#b9b4a8'}],['stair',{end:1}]],
   'pt-emigrante':[{},['stair',{end:1}],['veranda',{s0:.03,s1:.82,roof:true,posts:true,color:'#8d4a3a'}],['garage'],['yard',{side:'front'}]],
   'pt-casa-economica':[ochre,['neighbours',{single:true}],['porch',{small:true}],['yard',{side:'front',deep:.5}],['yard',{side:'back'}],['garden']],
   'md-funchal':[ochre,['tower']],
