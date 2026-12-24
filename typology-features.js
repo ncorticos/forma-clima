@@ -37,7 +37,7 @@
   'az-atafona':[basalt],
   'pt-minho':[granite,['stair',{end:0}],['veranda',{s0:.2,s1:.7,roof:true,color:'#8a3b30'}],['yard',{side:'front'}],['portal'],['pergola']],
   'pt-castro':[{...granite,...thatch},['stair',{end:-1,porch:true}]],
-  'pt-tmontes':[{...granite,...slate},['stair',{end:1}],['veranda',{s0:0,s1:1,roof:true}]],
+  'pt-tmontes':[{...granite,roof:C.tile,texture:'tile'},['stair',{end:1}],['veranda',{s0:0,s1:1,roof:true}]],
   'pt-beira':[granite,['stair',{end:-1}],['veranda',{s0:0,s1:.45,roof:true}]],
   'pt-gandara':[{...white,wall:'#dcb565',side:'#c49f55'},['wings',{n:2,len:1.1}],['yard',{side:'back',deep:1.1}]],
   'pt-murtosa':[ochre,['recess']],
@@ -178,10 +178,13 @@
   };
   const rail=(s0,s1,d,z,c=C.woodD)=>{line(P(s0,d,z+.95),P(s1,d,z+.95),.04,c);const k=Math.max(2,Math.round((s1-s0)*len/.22));for(let i=0;i<=k;i++){const s=s0+(s1-s0)*i/k;line(P(s,d,z),P(s,d,z+.95),.018,c);}};
   const upper=n>1?h:Math.min(1.6,Z*.55),vdepth=Math.min(1.35,dep*.3);
+  // Escada e varanda ao mesmo nível: a varanda nunca fica por cima dos degraus; começa onde a escada chega.
+  const flight=(end,rise)=>{const steps=Math.max(5,Math.round(rise/.2)),sw=Math.min(len*.5,steps*.28)/len,dir=end>0?-1:1,s0=end>0?.98:end<0?.02:.62;return {steps,sw,dir,s0,top:s0+dir*sw,land:1.1/len};};
+  const hasVeranda=list.some(f=>f[0]==='veranda'&&f[1]?.floor!==0);
   const feature={
    stair({end=-1,porch}){ // escada exterior de pedra encostada à fachada, com patamar
-    const rise=upper,steps=Math.max(5,Math.round(rise/.2)),run=Math.min(len*.5,steps*.28),sw=run/len,wd=Math.min(1.05,dep*.25);
-    const dir=end>0?-1:1,s0=end>0?.98:end<0?.02:.62,land=1.1/len,color=style.wall===C.white?C.stone:style.base;
+    if(hasVeranda)end=end||1; // com varanda, a escada vem de um topo
+    const rise=upper,{steps,sw,dir,s0,land}=flight(end,rise),wd=Math.min(1.05,dep*.25),color=style.wall===C.white?C.stone:style.base;
     for(let i=0;i<steps;i++){const a=s0+dir*sw*i/steps,b=s0+dir*sw*(i+1)/steps;box(Math.min(a,b),Math.max(a,b),0,wd,0,rise*(i+1)/steps,color);}
     const a=s0+dir*sw,b=a+dir*land;box(Math.min(a,b),Math.max(a,b),0,wd,0,rise,color);
     box(Math.min(a,b)+.05/len,Math.max(a,b)-.05/len,0,.05,rise,rise+Math.min(2,h*.8),C.woodD,'door');
@@ -190,6 +193,9 @@
    },
    veranda({s0=0,s1=1,roof,posts,glazed,color,floor}){
     const z=floor===0?out.lift:upper+out.lift,c=color||C.wood;
+    const st=floor!==0&&list.find(f=>f[0]==='stair');
+    if(st){const {dir,top,land}=flight((st[1]?.end??-1)||1,upper);
+     if(dir<0){s1=Math.min(s1,top);s0=Math.max(0,Math.min(s0,top-land));}else{s0=Math.max(s0,top);s1=Math.min(1,Math.max(s1,top+land));}}
     box(s0,s1,0,vdepth,z-.12,z,c);rail(s0,s1,vdepth-.04,z,color?C.stoneD:C.woodD);
     const k=Math.max(2,Math.round((s1-s0)*len/2.2));
     for(let i=0;i<=k;i++){const s=s0+(s1-s0)*i/k;
