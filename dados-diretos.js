@@ -193,7 +193,7 @@ async function ruido(p,diz,host,api){
  const r=typeof Ambiente!=='undefined'?await Ambiente.ruidoOficial(p.lon,p.lat):null
  if(r&&r.lden)return diz(p.nome+' · ruído de tráfego\n\nDia-entardecer-noite (Lden): '+r.lden+'–'+(r.lden+5)+' dB(A)\nNoite (Ln): '+r.ln+'–'+(r.ln+5)+' dB(A)\nLimites em zona mista: 65 e 55 dB(A) (DL 9/2007).\n\nFonte: Mapa de Ruído de Lisboa 2020, CML.')
  diz(p.nome+'\nSó há mapa oficial de ruído dentro de Lisboa nesta app. A estimativa da app calcula-se no separador Ruído, para o local do estudo.')
- api.option(host,'Calcular no separador Ruído',()=>{api.aqui(p)||api.ir(p);setTimeout(()=>document.querySelector('[data-env="noise"]')?.click(),300)})
+ api.option(host,'Calcular no separador Ruído',()=>{api.aqui(p)||api.ir(p);window.drawer19?.(false);setTimeout(()=>document.querySelector('[data-env="noise"]')?.click(),300)})
 }
 async function verde(p,diz){
  const v=await window.FormaContext287.verde(p.lat,p.lon),pc=x=>num(100*x)+' %'
