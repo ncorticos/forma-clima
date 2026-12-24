@@ -199,6 +199,7 @@ function paintNoise(){
  })
  const [name,max,maxN]=LIMITS[state.zone],limit=metric==='lden'?max:maxN
  const out=panel.querySelector('[data-result]')
+ const aviso=panel.querySelector('[data-aviso]');if(aviso)aviso.hidden=!!official
  panel.querySelector('[data-status]').textContent=official?'Mapa de Ruído de Lisboa 2020 · Câmara Municipal de Lisboa (classes de 5 dB; não inclui o edifício do projeto)':(state.source==='cml'&&!cache.official?'Fora do mapa oficial de Lisboa: ':'')+'Estimativa da app · '+r.data.roads.length+' troços de via do OpenStreetMap · receção a 4 m'
  if(official){
   const points=r.facade.map(f=>({...f,low:near(official,f.u,f.v)})).filter(f=>f.low)
@@ -223,6 +224,7 @@ async function showNoise(force){
   '<label>Indicador <select data-metric><option value="lden">Lden (dia-entardecer-noite)</option><option value="ln">Ln (noite, 23–07 h)</option></select></label>'+
   '<label>Mapa <select data-source><option value="cml">Oficial CML 2020 (só Lisboa)</option><option value="app">Estimativa da app</option></select></label>'+
   '<label>Referência <select data-zone>'+Object.entries(LIMITS).map(([k,v])=>'<option value="'+k+'">'+v[0]+' · '+v[1]+'/'+v[2]+'</option>').join('')+'</select></label></div>'+
+  '<div data-aviso hidden style="border:2px solid #c9531f;border-radius:8px;padding:10px 12px;margin:8px 0"><strong>Estimativa da app: não são dados oficiais.</strong><br>Calculada só com o trânsito rodoviário (volumes típicos por tipo de via, não são contagens) e a velocidade. Comboios e aviões não entram no cálculo.<div data-fontes style="white-space:pre-line;margin-top:6px"></div></div>'+
   '<p data-status>A carregar ruas e edifícios…</p><canvas role="img" aria-label="Planta de níveis de ruído a 4 m de altura"></canvas>'+
   '<div class="amb-legend">'+BANDS.map(b=>'<span><i style="background:'+b[1]+'"></i>'+b[2]+'</span>').join('')+' dB(A)</div><div data-result></div>'+
   '<details><summary>Tráfego usado (veículos por período) — substituir por contagens</summary><table><tr><th>Via</th><th>07–20</th><th>20–23</th><th>23–07</th><th>Fonte</th></tr>'+
@@ -242,6 +244,13 @@ async function showNoise(force){
   try{const [a,b]=await Promise.all([officialSampler('lden'),officialSampler('ln')]);if(a&&b)official={lden:a,ln:b}}catch(e){console.warn('Mapa oficial:',e)}
   if(mine!==token)return
   cache.official=official
+  if(!official){const f=panel.querySelector('[data-fontes]');f.textContent='A procurar comboios e pistas próximas…';fontesProximas(...pinPoint).then(x=>{if(mine===token)f.textContent='Fontes próximas (OpenStreetMap), fora do cálculo:\n'+textoFontes(x)})}
+  else fontesProximas(...pinPoint).then(x=>{const f=panel.querySelector('[data-fontes]');if(mine===token&&f)f.textContent='Fontes próximas (OpenStreetMap), fora do cálculo:\n'+textoFontes(x)})
+  if(!official)ruidoAPA(...pinPoint).then(l=>{
+   if(mine!==token||!l.length)return
+   const d=document.createElement('p');d.innerHTML='<strong>Mapas oficiais (APA) neste ponto:</strong> '+l.map(x=>esc(x.nome)+': Lden '+esc(x.lden||'sem dado')+' · Ln '+esc(x.ln||'sem dado')+' dB(A)').join('; ')+'. O mapa desenhado abaixo é uma estimativa da app, não é oficial.'
+   status.before(d)
+  }).catch(e=>console.warn('APA:',e))
   if(!official)panel.querySelector('[data-source] option[value="cml"]').disabled=true,panel.querySelector('[data-source]').value='app'
   if(force||cache.noiseSig!==sig){
    cache.noise=null
@@ -357,11 +366,86 @@ let seen=''
 setInterval(()=>{if(!current||!pinPoint){seen='';return}const k=key();if(seen&&k!==seen)open(current);seen=k},1500)
 const start=location.hash==='#noise'?'noise':location.hash==='#air'?'air':''
 if(start)setTimeout(()=>open(start),1200)
+/* Mapas de ruído oficiais fora do mapa da CML: serviço da APA (SNIAmb), consultado no ponto. Nada é estimado aqui. */
+const APA='https://sniambgeoogc.apambiente.pt/getogc/rest/services/Visualizador/'
+const APA_MAPAS=[['Aglomeração, todas as fontes (4.º ciclo)','END_visualizador_mer',201,202],['Grande rodovia','END_visualizador_mer',20,21],
+ ['Grande ferrovia','END_visualizador_mer',51,52],['Aeroporto','END_visualizador_mer',30,31],['Mapa municipal de ruído','MapasMunicipaisRuido',0,1]]
+const classeAPA=c=>{const s=String(c);let m
+ if(m=s.match(/GreaterThan(\d\d)/))return {min:+m[1],texto:'≥ '+m[1]}
+ if(m=s.match(/LowerThan(\d\d)/))return {min:0,texto:'< '+m[1]}
+ if(m=s.match(/(\d\d)(\d\d)$/))return {min:+m[1],texto:m[1]+'–'+m[2]}
+ return null}
+async function camadaAPA(servico,n,lon,lat){
+ // no ponto; se cair num edifício (sem dados), até 15 m à volta, ficando a classe mais alta
+ for(const d of [0,15]){
+  const j=await getJSON(APA+servico+'/MapServer/'+n+'/query?f=json&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=false&outFields=category&geometry='+lon.toFixed(5)+','+lat.toFixed(5)+(d?'&distance='+d+'&units=esriSRUnit_Meter':''))
+  if(j.error)throw Error(j.error.message)
+  const c=j.features.map(f=>classeAPA(f.attributes.category)).filter(Boolean).sort((a,b)=>b.min-a.min)
+  if(c.length)return c[0].texto
+ }
+ return null
+}
+async function ruidoAPA(lon,lat){
+ const l=await Promise.all(APA_MAPAS.map(async([nome,s,a,b])=>{const [lden,ln]=await Promise.all([camadaAPA(s,a,lon,lat),camadaAPA(s,b,lon,lat)]);return {nome,lden,ln}}))
+ return l.filter(x=>x.lden||x.ln)
+}
+/* Sem mapa: só o que está registado no OpenStreetMap à volta do ponto (vias, velocidade, linhas e obras), sem decibéis. */
+const VIAS={motorway:'autoestrada',trunk:'via rápida',primary:'via principal',secondary:'via secundária',tertiary:'via terciária',unclassified:'via local',residential:'rua residencial',living_street:'zona de coexistência'}
+async function envolvente(lon,lat,raio=150){
+ const dy=raio/111320,dx=dy/Math.cos(lat*Math.PI/180)
+ const d=await getJSON('https://api.openstreetmap.org/api/0.6/map.json?bbox='+[lon-dx,lat-dy,lon+dx,lat+dy].map(v=>v.toFixed(5)))
+ const nos=new Map(d.elements.filter(e=>e.type==='node').map(e=>[e.id,[(e.lon-lon)*111320*Math.cos(lat*Math.PI/180),(e.lat-lat)*111320]]))
+ const dist=p=>Math.min(...p.map((b,i)=>{const a=p[i-1]||b,u=b[0]-a[0],v=b[1]-a[1],t=Math.max(0,Math.min(1,-(a[0]*u+a[1]*v)/(u*u+v*v||1)));return Math.hypot(a[0]+t*u,a[1]+t*v)}))
+ const vias={},linhas=[],obras=[]
+ for(const w of d.elements){
+  if(w.type!=='way'||!w.tags)continue
+  const t=w.tags,p=w.nodes.map(n=>nos.get(n)).filter(Boolean);if(!p.length)continue
+  const m=Math.round(dist(p));if(m>raio)continue
+  const tipo=VIAS[String(t.highway).replace('_link','')]
+  if(tipo&&t.tunnel!=='yes'){const nome=t.name||tipo,v=parseFloat(t.maxspeed)||null
+   if(!vias[nome]||m<vias[nome].m)vias[nome]={nome,tipo,m,v:v||vias[nome]?.v||null,faixas:t.lanes||null}}
+  else if(/^(rail|tram|light_rail)$/.test(t.railway)&&t.tunnel!=='yes')linhas.push({tipo:t.railway==='rail'?'caminho de ferro':'elétrico ou metro de superfície',m})
+  if(t.highway==='construction'||t.landuse==='construction'||t.building==='construction')obras.push(m)
+ }
+ return {raio,vias:Object.values(vias).sort((a,b)=>a.m-b.m),linha:linhas.sort((a,b)=>a.m-b.m)[0]||null,obras:obras.sort((a,b)=>a-b)}
+}
+/* Fontes de ruído próximas, do OpenStreetMap: linha de comboio até 1 km e pista de aviação até 15 km.
+   Da pista diz-se se o ponto está no prolongamento do eixo, onde se faz a aproximação e a descolagem. */
+async function fontesProximas(lon,lat){
+ const c=lat.toFixed(5)+','+lon.toFixed(5)
+ const q='[out:json][timeout:25];(way["railway"~"^(rail|light_rail)$"](around:1000,'+c+');way["aeroway"="runway"](around:15000,'+c+'););out tags geom;'
+ let d=null
+ for(const url of ['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
+  try{d=await getJSON(url,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});break}catch(e){console.warn('Fontes próximas:',e)}
+ }
+ if(!d)return null
+ const loc=g=>[(g.lon-lon)*111320*Math.cos(lat*Math.PI/180),(g.lat-lat)*111320]
+ const seg=(a,b)=>{const u=b[0]-a[0],v=b[1]-a[1],t=Math.max(0,Math.min(1,-(a[0]*u+a[1]*v)/(u*u+v*v||1)));return Math.hypot(a[0]+t*u,a[1]+t*v)}
+ let comboio=null,pista=null
+ const pistas={} // uma pista pode vir partida em vários troços: juntam-se pela designação
+ for(const w of d.elements){
+  const p=(w.geometry||[]).map(loc);if(p.length<2)continue
+  const m=Math.min(...p.slice(1).map((b,i)=>seg(p[i],b)))
+  if(w.tags.railway){if(w.tags.tunnel!=='yes'&&!w.tags.service&&(!comboio||m<comboio.m))comboio={m:Math.round(m),tipo:w.tags.railway==='rail'?'linha de comboio':'metro ligeiro'}}
+  else{const g=pistas[w.tags.ref||w.id]||={m:Infinity,pontos:[]};g.m=Math.min(g.m,m);g.pontos.push(...p)}
+ }
+ for(const g of Object.values(pistas)){
+  let a=g.pontos[0],b=a,n=0
+  for(const x of g.pontos)for(const y of g.pontos){const l=Math.hypot(x[0]-y[0],x[1]-y[1]);if(l>n){n=l;a=x;b=y}}
+  if(n<400||(pista&&g.m>=pista.m))continue // abaixo de 400 m são pistas de aeromodelismo ou de ultraleves
+  const ux=(b[0]-a[0])/n,uy=(b[1]-a[1])/n,ao=-(a[0]*ux+a[1]*uy),lado=Math.abs(a[0]*uy-a[1]*ux),fora=ao<0?-ao:ao>n?ao-n:0
+  pista={m:g.m,comprimento:Math.round(n),eixo:fora>0&&lado<300+.15*fora}
+ }
+ return {comboio,pista}
+}
+const textoFontes=f=>!f?'Comboios e aviões: não consegui consultar.':
+ 'Comboio: '+(f.comboio?f.comboio.tipo+' a '+f.comboio.m+' m':'nenhuma linha a menos de 1 km')+
+ '\nAviões: '+(f.pista?'pista de '+f.pista.comprimento+' m a '+(f.pista.m/1000).toFixed(1).replace('.',',')+' km'+(f.pista.eixo?', com o sítio no prolongamento do eixo (zona de aproximação e descolagem)':', com o sítio fora do prolongamento do eixo'):'nenhuma pista de 400 m ou mais a menos de 15 km')
 // classe oficial (limite inferior, dB) num ponto de Lisboa; null fora do mapa
 async function ruidoOficial(lon,lat){
  const out={}
  for(const m of ['lden','ln']){const at=await officialSampler(m,[lon,lat]);if(!at)return null;out[m]=near(at,0,0)}
  return out
 }
-return {linePower,lden,receive,statistics,traffic,tm06,ruidoOficial,get cache(){return cache}}
+return {linePower,lden,receive,statistics,traffic,tm06,ruidoOficial,ruidoAPA,envolvente,fontesProximas,textoFontes,get cache(){return cache}}
 })()

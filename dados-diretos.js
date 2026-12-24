@@ -189,11 +189,20 @@ function ler(texto){
  return {tema,sitio,mes}
 }
 
-async function ruido(p,diz,host,api){
- const r=typeof Ambiente!=='undefined'?await Ambiente.ruidoOficial(p.lon,p.lat):null
- if(r&&r.lden)return diz(p.nome+' · ruído de tráfego\n\nDia-entardecer-noite (Lden): '+r.lden+'–'+(r.lden+5)+' dB(A)\nNoite (Ln): '+r.ln+'–'+(r.ln+5)+' dB(A)\nLimites em zona mista: 65 e 55 dB(A) (DL 9/2007).\n\nFonte: Mapa de Ruído de Lisboa 2020, CML.')
- diz(p.nome+'\nSó há mapa oficial de ruído dentro de Lisboa nesta app. A estimativa da app calcula-se no separador Ruído, para o local do estudo.')
- api.option(host,'Calcular no separador Ruído',()=>{api.aqui(p)||api.ir(p);window.drawer19?.(false);setTimeout(()=>document.querySelector('[data-env="noise"]')?.click(),300)})
+async function ruido(p,diz){
+ if(typeof Ambiente==='undefined')throw Error('sem módulo')
+ // 1) mapas oficiais: o da CML em Lisboa, os da APA no resto do país
+ const cml=await Ambiente.ruidoOficial(p.lon,p.lat)
+ if(cml&&cml.lden)return diz(p.nome+' · ruído de tráfego\n\nDia-entardecer-noite (Lden): '+cml.lden+'–'+(cml.lden+5)+' dB(A)\nNoite (Ln): '+cml.ln+'–'+(cml.ln+5)+' dB(A)\nLimites em zona mista: 65 e 55 dB(A) (DL 9/2007).\n\nFonte: Mapa de Ruído de Lisboa 2020, CML.')
+ const apa=await Ambiente.ruidoAPA(p.lon,p.lat).catch(()=>null)
+ if(apa?.length)return diz(p.nome+' · mapas de ruído oficiais\n\n'+apa.map(x=>x.nome+'\n  Lden: '+(x.lden||'sem dado')+' dB(A) · Ln: '+(x.ln||'sem dado')+' dB(A)').join('\n')+'\nLimites em zona mista: 65 e 55 dB(A) (DL 9/2007).\n\nFonte: APA, SNIAmb.')
+ // 2) sem mapa: factos, sem decibéis
+ const [e,f]=await Promise.all([Ambiente.envolvente(p.lon,p.lat),Ambiente.fontesProximas(p.lon,p.lat)])
+ const vias=e.vias.slice(0,6).map(v=>'  '+v.nome+(v.nome===v.tipo?'':' ('+v.tipo+')')+' · '+v.m+' m · '+(v.v?'limite '+v.v+' km/h':'sem limite registado')+(v.faixas?' · '+v.faixas+' faixa(s)':''))
+ diz(p.nome+'\nCaracterização a partir de dados abertos: não é um mapa nem um dado oficial de ruído.\n'+(apa?'Os mapas consultados (CML e APA) não têm valor para este ponto: não dou decibéis.':'O serviço da APA não respondeu, por isso não sei se há mapa oficial aqui. Não dou decibéis.')+
+  '\n\nO que está registado num raio de '+e.raio+' m:\n'+(vias.length?'Vias com trânsito:\n'+vias.join('\n'):'Nenhuma via com trânsito automóvel.')+
+  '\n'+Ambiente.textoFontes(f)+(e.linha&&e.linha.tipo!=='caminho de ferro'?'\nElétrico ou metro de superfície a '+e.linha.m+' m':'')+'\nObras: '+(e.obras.length?'zona em construção a '+e.obras[0]+' m':'nenhuma registada')+
+  '\n\nNão há contagens de trânsito abertas para estas ruas, e as obras temporárias podem não estar registadas. Fonte: OpenStreetMap.')
 }
 async function verde(p,diz){
  const v=await window.FormaContext287.verde(p.lat,p.lon),pc=x=>num(100*x)+' %'
@@ -233,7 +242,7 @@ async function responder(q,p,api){
  const host=api.box(node,'models')
  try{
   if(q.tema==='psi')await psicro(p,q,diz,node,host,api)
-  else await ({ruido,verde,serv:servicos})[q.tema](p,diz,host,api)
+  else await ({ruido,verde,serv:servicos})[q.tema](p,diz)
   if(q.tema!=='psi')[['serv','Serviços'],['verde','Vegetação e água'],['ruido','Ruído']].filter(x=>x[0]!==q.tema).forEach(([k,n])=>api.option(host,n,()=>responder({...q,tema:k},p,api)))
  }catch(e){diz('Não foi possível obter os dados agora (o serviço não respondeu). Tente daqui a um minuto.');console.warn('Dados do sítio:',e)}
 }
