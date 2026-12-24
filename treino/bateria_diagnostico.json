@@ -1,0 +1,500 @@
+[
+{
+"c": "giria",
+"f": "modelos",
+"a": "",
+"t": "bora lá ver umas casinhas"
+},
+{
+"c": "giria",
+"f": "pisos_mais",
+"a": "",
+"t": "mete-lhe mais um em cima"
+},
+{
+"c": "giria",
+"f": "pisos_menos",
+"a": "",
+"t": "isso está um mamarracho, tira um andar"
+},
+{
+"c": "giria",
+"f": "forma",
+"a": "patio",
+"t": "mete um buraco no meio para entrar luz"
+},
+{
+"c": "giria",
+"f": "desfazer",
+"a": "",
+"t": "ups, borrada, volta ao que era"
+},
+{
+"c": "giria",
+"f": "resumo",
+"a": "",
+"t": "dá lá o ponto da coisa"
+},
+{
+"c": "giria",
+"f": "separador",
+"a": "noise",
+"t": "isto é uma barulheira ou nem por isso?"
+},
+{
+"c": "giria",
+"f": "area",
+"a": "300",
+"t": "isto é coisa para uns 300 quadrados"
+},
+{
+"c": "giria",
+"f": "explicar",
+"a": "clima",
+"t": "aquilo aí é um forno no verão?"
+},
+{
+"c": "giria",
+"f": "modo",
+"a": "solar",
+"t": "aposta tudo no solinho"
+},
+{
+"c": "erros",
+"f": "modelos",
+"a": "",
+"t": "mostra os modlos"
+},
+{
+"c": "erros",
+"f": "pisos",
+"a": "3",
+"t": "quero 3 pizos"
+},
+{
+"c": "erros",
+"f": "forma",
+"a": "patio",
+"t": "quero um patio interiro"
+},
+{
+"c": "erros",
+"f": "comparar",
+"a": "",
+"t": "compra as formas"
+},
+{
+"c": "erros",
+"f": "local",
+"a": "Coimbra",
+"t": "estdua Coimbra"
+},
+{
+"c": "erros",
+"f": "separador",
+"a": "weather",
+"t": "abre o clmia"
+},
+{
+"c": "erros",
+"f": "desfazer",
+"a": "",
+"t": "desfzer"
+},
+{
+"c": "erros",
+"f": "area_pct",
+"a": "1.2",
+"t": "aumneta a area 20%"
+},
+{
+"c": "erros",
+"f": "altura",
+"a": "3",
+"t": "pe direito 3 metos"
+},
+{
+"c": "erros",
+"f": "modelos",
+"a": "Braga",
+"t": "casas de braga sff"
+},
+{
+"c": "extenso",
+"f": "pisos",
+"a": "6",
+"t": "um edifício de seis pisos"
+},
+{
+"c": "extenso",
+"f": "area",
+"a": "250",
+"t": "duzentos e cinquenta metros quadrados"
+},
+{
+"c": "extenso",
+"f": "area",
+"a": "1500",
+"t": "mil e quinhentos metros quadrados de área"
+},
+{
+"c": "extenso",
+"f": "area_pct",
+"a": "1.25",
+"t": "mais um quarto de área"
+},
+{
+"c": "extenso",
+"f": "area_pct",
+"a": "3",
+"t": "triplica a área"
+},
+{
+"c": "extenso",
+"f": "area_pct",
+"a": "0.75",
+"t": "tira um quarto à área"
+},
+{
+"c": "extenso",
+"f": "rodar",
+"a": "45",
+"t": "roda quarenta e cinco graus"
+},
+{
+"c": "extenso",
+"f": "altura",
+"a": "3.5",
+"t": "três metros e meio de pé direito"
+},
+{
+"c": "extenso",
+"f": "pisos",
+"a": "2",
+"t": "rés do chão e primeiro andar"
+},
+{
+"c": "extenso",
+"f": "pisos",
+"a": "4",
+"t": "rés do chão mais três"
+},
+{
+"c": "indireto",
+"f": "pisos_mais",
+"a": "",
+"t": "a família cresceu, preciso de outro piso"
+},
+{
+"c": "indireto",
+"f": "forma",
+"a": "patio",
+"t": "as divisões do meio vão ficar escuras, abre-as à luz"
+},
+{
+"c": "indireto",
+"f": "separador",
+"a": "noise",
+"t": "moro ao lado da autoestrada, como é o ruído?"
+},
+{
+"c": "indireto",
+"f": "separador",
+"a": "air",
+"t": "tenho asma, o ar aqui é bom?"
+},
+{
+"c": "indireto",
+"f": "explicar",
+"a": "ventilacao",
+"t": "preciso que a casa respire"
+},
+{
+"c": "indireto",
+"f": "explicar",
+"a": "clima",
+"t": "devo contar com geada?"
+},
+{
+"c": "indireto",
+"f": "modelos",
+"a": "",
+"t": "gostava de me inspirar no que os vizinhos antigos construíam"
+},
+{
+"c": "indireto",
+"f": "separador",
+"a": "solarPanel",
+"t": "onde é que ponho os painéis solares?"
+},
+{
+"c": "indireto",
+"f": "area_pct",
+"a": "0.8",
+"t": "o orçamento encurtou, menos 20% de casa"
+},
+{
+"c": "indireto",
+"f": "desfazer",
+"a": "",
+"t": "preferia como estava antes"
+},
+{
+"c": "brasil",
+"f": "pisos",
+"a": "2",
+"t": "quero dois pavimentos"
+},
+{
+"c": "brasil",
+"f": "pisos_mais",
+"a": "",
+"t": "sobe mais um andar pra mim"
+},
+{
+"c": "brasil",
+"f": "modelos",
+"a": "",
+"t": "me mostra as casas da região"
+},
+{
+"c": "brasil",
+"f": "separador",
+"a": "air",
+"t": "como está a poluição do ar por aqui?"
+},
+{
+"c": "brasil",
+"f": "local",
+"a": "São Paulo",
+"t": "o terreno fica em São Paulo"
+},
+{
+"c": "ingles",
+"f": "modelos",
+"a": "",
+"t": "show me the house models"
+},
+{
+"c": "ingles",
+"f": "pisos_mais",
+"a": "",
+"t": "add one floor"
+},
+{
+"c": "ingles",
+"f": "forma",
+"a": "patio",
+"t": "I want a courtyard"
+},
+{
+"c": "ingles",
+"f": "local",
+"a": "Porto",
+"t": "study Porto"
+},
+{
+"c": "ingles",
+"f": "desfazer",
+"a": "",
+"t": "undo that"
+},
+{
+"c": "mundo",
+"f": "mundo",
+"a": "Pequim",
+"t": "mostra o pátio tradicional de Pequim"
+},
+{
+"c": "mundo",
+"f": "mundo",
+"a": "Oslo",
+"t": "casa norueguesa em Oslo"
+},
+{
+"c": "mundo",
+"f": "mundo",
+"a": "Marraquexe",
+"t": "quero conhecer a casa de Marraquexe"
+},
+{
+"c": "mundo",
+"f": "mundo",
+"a": "Sydney",
+"t": "e na Austrália, em Sydney?"
+},
+{
+"c": "mundo",
+"f": "mundo",
+"a": "Manaus",
+"t": "arquétipo de Manaus"
+},
+{
+"c": "mundo",
+"f": "mundo",
+"a": "Sapporo",
+"t": "como vivem em Sapporo"
+},
+{
+"c": "confusao",
+"f": "local",
+"a": "Madrid",
+"t": "estuda Madrid"
+},
+{
+"c": "confusao",
+"f": "mundo",
+"a": "Madrid",
+"t": "mostra a casa de Madrid"
+},
+{
+"c": "confusao",
+"f": "modelos",
+"a": "Coimbra",
+"t": "casas de Coimbra"
+},
+{
+"c": "confusao",
+"f": "local",
+"a": "Coimbra",
+"t": "agora o projeto é em Coimbra"
+},
+{
+"c": "confusao",
+"f": "pisos",
+"a": "3",
+"t": "põe 3 pisos"
+},
+{
+"c": "confusao",
+"f": "altura",
+"a": "3",
+"t": "pisos com 3 m"
+},
+{
+"c": "confusao",
+"f": "area",
+"a": "40",
+"t": "só tenho 40 m2"
+},
+{
+"c": "confusao",
+"f": "rodar",
+"a": "30",
+"t": "roda 30 graus"
+},
+{
+"c": "confusao",
+"f": "eixo",
+"a": "30",
+"t": "eixo nos 30 graus"
+},
+{
+"c": "confusao",
+"f": "separador",
+"a": "solarPanel",
+"t": "abre a radiação"
+},
+{
+"c": "confusao",
+"f": "modo",
+"a": "solar",
+"t": "muda para o modo solar"
+},
+{
+"c": "confusao",
+"f": "explicar",
+"a": "orientacao",
+"t": "porquê esta orientação?"
+},
+{
+"c": "confusao",
+"f": "forma",
+"a": "bloco",
+"t": "fecha o pátio"
+},
+{
+"c": "composto",
+"f": "local",
+"a": "Porto",
+"t": "no Porto, com 3 pisos e 200 m2"
+},
+{
+"c": "composto",
+"f": "pisos",
+"a": "2",
+"t": "casa de dois pisos com pátio"
+},
+{
+"c": "composto",
+"f": "forma",
+"a": "L",
+"t": "muda para L e mostra o resumo"
+},
+{
+"c": "composto",
+"f": "modelos",
+"a": "Faro",
+"t": "vai para Faro e mostra as casas"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "quem ganhou o jogo ontem?"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "faz-me uma receita de bacalhau"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "quanto custa construir isto?"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "liga para o arquiteto"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "apaga a internet"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "asdfgh"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "sim"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "qual é a capital da Mongólia?"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "desenha-me um gato"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "feliz natal"
+}
+]

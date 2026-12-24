@@ -1,0 +1,482 @@
+[
+{
+"c": "giria",
+"f": "modelos",
+"a": "",
+"t": "mostra aí a cena das casas"
+},
+{
+"c": "giria",
+"f": "pisos_mais",
+"a": "",
+"t": "bota mais um andar nisso"
+},
+{
+"c": "giria",
+"f": "pisos_menos",
+"a": "",
+"t": "corta aí um, está um exagero"
+},
+{
+"c": "giria",
+"f": "separador",
+"a": "air",
+"t": "cheira mal por aqui? vê a poluição"
+},
+{
+"c": "giria",
+"f": "forma",
+"a": "U",
+"t": "faz aquilo em ferradura, um U"
+},
+{
+"c": "giria",
+"f": "desfazer",
+"a": "",
+"t": "esquece, deixa como estava"
+},
+{
+"c": "giria",
+"f": "comparar",
+"a": "",
+"t": "põe as formas todas à luta"
+},
+{
+"c": "giria",
+"f": "resumo",
+"a": "",
+"t": "então, como é que isto está?"
+},
+{
+"c": "giria",
+"f": "explicar",
+"a": "ventilacao",
+"t": "isto apanha uma ventania?"
+},
+{
+"c": "giria",
+"f": "altura",
+"a": "3",
+"t": "tetos de 3 metrinhos"
+},
+{
+"c": "erros",
+"f": "pisos_mais",
+"a": "",
+"t": "mais um andra"
+},
+{
+"c": "erros",
+"f": "local",
+"a": "Lisboa",
+"t": "mudar para lisbao"
+},
+{
+"c": "erros",
+"f": "forma",
+"a": "L",
+"t": "planta em ele, um L"
+},
+{
+"c": "erros",
+"f": "resumo",
+"a": "",
+"t": "reusmo"
+},
+{
+"c": "erros",
+"f": "separador",
+"a": "noise",
+"t": "abre o ruidu"
+},
+{
+"c": "erros",
+"f": "area",
+"a": "500",
+"t": "área 500m"
+},
+{
+"c": "erros",
+"f": "repor_orientacao",
+"a": "",
+"t": "repor orientaçao"
+},
+{
+"c": "erros",
+"f": "modelos",
+"a": "Porto",
+"t": "tipologias do prto"
+},
+{
+"c": "erros",
+"f": "modo",
+"a": "vern",
+"t": "modo vernaculo"
+},
+{
+"c": "erros",
+"f": "explicar",
+"a": "compacidade",
+"t": "compacidade o q é"
+},
+{
+"c": "extenso",
+"f": "pisos",
+"a": "8",
+"t": "oito andares"
+},
+{
+"c": "extenso",
+"f": "area",
+"a": "90",
+"t": "noventa metros quadrados"
+},
+{
+"c": "extenso",
+"f": "area",
+"a": "2000",
+"t": "dois mil metros quadrados"
+},
+{
+"c": "extenso",
+"f": "area_pct",
+"a": "1.1",
+"t": "mais dez por cento de área"
+},
+{
+"c": "extenso",
+"f": "area_pct",
+"a": "2",
+"t": "o dobro do espaço"
+},
+{
+"c": "extenso",
+"f": "rodar",
+"a": "-90",
+"t": "roda noventa graus para a esquerda"
+},
+{
+"c": "extenso",
+"f": "altura",
+"a": "4",
+"t": "quatro metros entre pisos"
+},
+{
+"c": "extenso",
+"f": "pisos",
+"a": "1",
+"t": "tudo no rés do chão"
+},
+{
+"c": "extenso",
+"f": "pisos",
+"a": "3",
+"t": "três pisos, se faz favor"
+},
+{
+"c": "extenso",
+"f": "area",
+"a": "120",
+"t": "cento e vinte metros quadrados"
+},
+{
+"c": "indireto",
+"f": "pisos_menos",
+"a": "",
+"t": "a câmara não deixa ter tantos pisos, tira um"
+},
+{
+"c": "indireto",
+"f": "forma",
+"a": "patio",
+"t": "quero um sítio protegido lá dentro para as crianças brincarem"
+},
+{
+"c": "indireto",
+"f": "separador",
+"a": "lightPanel",
+"t": "consigo ler sem acender a luz?"
+},
+{
+"c": "indireto",
+"f": "separador",
+"a": "site",
+"t": "o que há à volta do terreno?"
+},
+{
+"c": "indireto",
+"f": "explicar",
+"a": "clima",
+"t": "tenho de levar guarda-chuva quantas vezes por ano aí?"
+},
+{
+"c": "indireto",
+"f": "explicar",
+"a": "compacidade",
+"t": "porque é que a minha casa gasta tanto a aquecer pela forma?"
+},
+{
+"c": "indireto",
+"f": "modelos",
+"a": "",
+"t": "como é que os meus avós faziam casas aqui?"
+},
+{
+"c": "indireto",
+"f": "separador",
+"a": "params",
+"t": "quero mexer nos números de base"
+},
+{
+"c": "indireto",
+"f": "area_pct",
+"a": "1.5",
+"t": "preciso de metade a mais de área"
+},
+{
+"c": "indireto",
+"f": "resumo",
+"a": "",
+"t": "já me perdi, diz-me o que está definido"
+},
+{
+"c": "brasil",
+"f": "pisos_menos",
+"a": "",
+"t": "tira um andar aí pra gente"
+},
+{
+"c": "brasil",
+"f": "modelos",
+"a": "",
+"t": "me mostra os modelos"
+},
+{
+"c": "brasil",
+"f": "area",
+"a": "100",
+"t": "cem metros quadrados de área construída"
+},
+{
+"c": "brasil",
+"f": "separador",
+"a": "noise",
+"t": "tem muito barulho na rua?"
+},
+{
+"c": "brasil",
+"f": "desfazer",
+"a": "",
+"t": "desfaz isso, por favor"
+},
+{
+"c": "ingles",
+"f": "comparar",
+"a": "",
+"t": "compare the shapes"
+},
+{
+"c": "ingles",
+"f": "pisos",
+"a": "3",
+"t": "three floors"
+},
+{
+"c": "ingles",
+"f": "separador",
+"a": "weather",
+"t": "show the climate"
+},
+{
+"c": "ingles",
+"f": "area",
+"a": "200",
+"t": "200 square meters"
+},
+{
+"c": "ingles",
+"f": "resumo",
+"a": "",
+"t": "summary"
+},
+{
+"c": "mundo",
+"f": "mundo",
+"a": "Londres",
+"t": "a casa londrina, em Londres"
+},
+{
+"c": "mundo",
+"f": "mundo",
+"a": "Singapura",
+"t": "mostra Singapura, a casa típica"
+},
+{
+"c": "mundo",
+"f": "mundo",
+"a": "Toronto",
+"t": "casa de Toronto"
+},
+{
+"c": "mundo",
+"f": "mundo",
+"a": "Harbin",
+"t": "como é a casa em Harbin?"
+},
+{
+"c": "mundo",
+"f": "mundo",
+"a": "Brasília",
+"t": "arquétipo de Brasília"
+},
+{
+"c": "mundo",
+"f": "mundo",
+"a": "Phoenix",
+"t": "leva-me a Phoenix ver a casa"
+},
+{
+"c": "confusao",
+"f": "local",
+"a": "Braga",
+"t": "muda a localização para Braga"
+},
+{
+"c": "confusao",
+"f": "modelos",
+"a": "Braga",
+"t": "modelos de Braga"
+},
+{
+"c": "confusao",
+"f": "area_pct",
+"a": "1.3",
+"t": "mais 30% de área"
+},
+{
+"c": "confusao",
+"f": "area",
+"a": "30",
+"t": "área de 30 m2"
+},
+{
+"c": "confusao",
+"f": "rodar",
+"a": "-15",
+"t": "roda 15 graus para a esquerda"
+},
+{
+"c": "confusao",
+"f": "separador",
+"a": "weather",
+"t": "abre o separador do clima"
+},
+{
+"c": "confusao",
+"f": "explicar",
+"a": "clima",
+"t": "explica o clima"
+},
+{
+"c": "confusao",
+"f": "separador",
+"a": "lab",
+"t": "volta à maqueta"
+},
+{
+"c": "confusao",
+"f": "modo",
+"a": "bio",
+"t": "quero o bioclimático"
+},
+{
+"c": "confusao",
+"f": "forma",
+"a": "bloco",
+"t": "bloco, sem buraco no meio"
+},
+{
+"c": "composto",
+"f": "pisos",
+"a": "5",
+"t": "cinco pisos em L"
+},
+{
+"c": "composto",
+"f": "area",
+"a": "300",
+"t": "300 m2 em Évora"
+},
+{
+"c": "composto",
+"f": "mundo",
+"a": "Tóquio",
+"t": "mostra Tóquio e compara com Lisboa"
+},
+{
+"c": "composto",
+"f": "desfazer",
+"a": "",
+"t": "anula e faz um U"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "como te chamas?"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "manda um email ao cliente"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "qual é o sentido da vida?"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "ahahah"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "não"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "traduz para francês"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "qual é o euribor hoje?"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "liga a impressora"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "bom ano novo"
+},
+{
+"c": "fora",
+"f": "outro",
+"a": "",
+"t": "xpto 123"
+}
+]

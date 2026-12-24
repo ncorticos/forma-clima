@@ -38,6 +38,18 @@ Qwen2.5-0.5B-Instruct + LoRA em MLX neste Mac (1200 passos, ~7 min). `gerar.py` 
 | Regras da app | 80 antes da última correção (escritas para estas frases) | 14 antes da última correção |
 | Modelo treinado (MLX, sem quantizar) | 78 | 24 |
 
-As frases de teste foram escritas por quem fez o gerador: medir também com frases do autor da app.
-Treinar: `mlx_lm.lora -c lora.yaml` em `~/.cache/forma-clima-treino/`; medir: `python avaliar.py base adapters`.
-Falta: juntar os adaptadores, converter para ONNX q8, medir outra vez, alojar o modelo e ligar as funções na app.
+
+### 2.ª volta e modelo convertido (ONNX q8, 499 MB)
+
+| Conjunto | 1.ª volta | 2.ª volta | convertido (q8) |
+|---|---|---|---|
+| teste (84) | 78 | 79 | 81 |
+| teste_novo (27) | 24 | 25 | 25 |
+| bateria_diagnostico (83) | 58 | 75 | 75 |
+| bateria_exame (80, falhas nunca lidas) | 57 | 66 | 65 |
+
+Total convertido: 246 em 274 (90 %). Todas as frases foram escritas pelo assistente: falta medir com frases do autor.
+Falha mais: gralhas em algumas palavras, pedidos com duas ações (só pode escolher uma), algumas cidades do mundo, iurta/riad.
+
+Passos: `python3 gerar.py`; `mlx_lm.lora -c lora.yaml`; `mlx_lm.fuse`; `optimum-cli export onnx --model fundido --task text-generation-with-past onnx`; `python quant.py`; `python avaliar_onnx.py web …`.
+Falta: alojar o modelo e ligar as funções na app.
