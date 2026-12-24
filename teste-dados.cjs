@@ -24,6 +24,16 @@ assert.strictEqual(m('qual é a área por piso?',ARQ),null)
 for(const t of ['quero ver arquétipos','modelos em Braga','arquétipo de Londres','quantos pisos tem?','explica a orientação atual','o que é o fator de forma?','mostra-me os modelos','faz um bloco compacto'])assert.strictEqual(m(t,ARQ),null,t)
 const desvio=require('fs').readdirSync('treino').filter(f=>/^(teste|bateria).*\.json$/.test(f)).flatMap(f=>require('./treino/'+f)).filter(c=>m(c.t,ARQ))
 console.log('frases de teste desviadas para os modelos:',desvio.map(c=>c.t))
+/* contexto e psicrométrico */
+const c=window.lerSitio
+assert.strictEqual(c('quantas horas de conforto há em janeiro?').tema,'psi')
+assert.strictEqual(c('quantas horas de conforto há em janeiro?').mes,0)
+assert.strictEqual(c('qual é o ruído na Avenida da Liberdade, em Lisboa?').tema,'ruido')
+assert.strictEqual(c('que serviços há à volta?').sitio,'')
+assert.strictEqual(c('há espaços verdes perto da Praça do Giraldo?').sitio,'praça do giraldo')
+assert.strictEqual(c('como é o diagrama psicrométrico em Braga?').sitio,'braga')
+for(const x of ['mostra o diagrama psicrométrico','abre o contexto','explica o diagrama psicrométrico','contexto','ruído','faz um pátio verde'])assert.strictEqual(c(x),null,x)
+console.log('frases de teste desviadas para o sítio:',require('fs').readdirSync('treino').filter(f=>/^(teste|bateria).*\.json$/.test(f)).flatMap(f=>require('./treino/'+f)).filter(x=>c(x.t)).map(x=>x.t))
 /* respostas com dados inventados, sem rede: as contas e as caixas */
 const dias=[...Array(1827)].map((_,i)=>new Date(Date.UTC(2020,0,1+i)).toISOString().slice(0,10))
 global.fetch=async u=>({ok:true,json:async()=>u.includes('nominatim')?[{display_name:'Porto, Portugal',lat:41.15,lon:-8.61},{display_name:'Porto, Portugal',lat:41.9,lon:-8.1}]

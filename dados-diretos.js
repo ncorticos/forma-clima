@@ -32,9 +32,9 @@ function ler(texto){
 }
 
 async function lugares(q){
- const r=await json('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=pt&q='+encodeURIComponent(q))
+ const r=await json('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=pt&addressdetails=1&q='+encodeURIComponent(q))
  const vistos=[]
- for(const x of r){const p={nome:x.display_name.split(',').slice(0,3).join(',').trim(),lat:+x.lat,lon:+x.lon};if(!vistos.some(v=>v.nome===p.nome||Math.hypot(v.lat-p.lat,v.lon-p.lon)<.2))vistos.push(p)}
+ for(const x of r){const p={nome:x.display_name.split(',').slice(0,3).join(',').trim(),lat:+x.lat,lon:+x.lon,cc:(x.address?.country_code||'').toUpperCase()};if(!vistos.some(v=>v.nome===p.nome||Math.hypot(v.lat-p.lat,v.lon-p.lon)<.2))vistos.push(p)}
  return vistos
 }
 
@@ -93,6 +93,7 @@ window.dadoDireto=(texto,api)=>{
  return true
 }
 window.lerDado=ler
+window.lugaresDe=lugares
 })();
 
 /* Perguntas sobre um modelo: o valor do arquétipo, o do estudo atual e o que se pede hoje a um edifício.
@@ -162,4 +163,92 @@ window.dadoModelo=(texto,api)=>{
  return true
 }
 window.lerModelo=ler
-})()
+})();
+
+/* Perguntas sobre o que está à volta (serviços, vegetação, ruído) e sobre o diagrama psicrométrico. */
+(()=>{
+const sem=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+const num=(v,d=0)=>Number(v).toLocaleString('pt-PT',{maximumFractionDigits:d})
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro']
+const TEMAS=[['psi',/psicrom|horas?( do ano)? (sao |de )?conforto|conforto termico|(medidas|estrategias) passivas|cada hora/],
+ ['ruido',/\bruido\b|barulh|decibeis/],
+ ['verde',/vegetacao|(espacos?|zonas?|areas?) verdes?|\bverde\b|arvores|\bparques?\b|jardins?|(ha|perto d\w) (agua|rio)\b/],
+ ['serv',/servicos|equipamentos|\bescolas?\b|farmacias?|hospita|centro de saude|comercio|\blojas?\b|supermercad|restaurantes?|\bcafes?\b|transportes?|paragens?|\bmetro (perto|mais proximo)|a (minha )?volta|nas redondezas|\bcontexto\b/]]
+const NAO_SITIO=/^(o |a |os |as )?(ano|local|sitio|zona|projeto|lote|terreno|edificio|casa|modelo|fachada|estudo|volta|redondezas|raio|meu|minha|este|esta|neste|nesta|verao|inverno|primavera|outono)\b/
+function ler(texto){
+ const t=texto.toLowerCase().replace(/[?!.]+\s*$/,'').trim(),s=sem(t)
+ if(/^(abre|mostra|mostra-me|ver|quero ver|vai para|muda|explica|o que e|como funciona|poe|mete|faz)\b|separador/.test(s))return null
+ const tema=TEMAS.find(([,re])=>re.test(s))?.[0];if(!tema)return null
+ const mes=tema==='psi'?MESES.findIndex(m=>new RegExp('\\b'+sem(m)+'\\b').test(s)):-1
+ let resto=mes<0?t:t.replace(new RegExp('\\b(?:(?:em|no|na|de|durante)\\s+)?'+MESES[mes]+'(?![a-zà-ú])'),' ')
+ const m=resto.match(/(?:^|\s)(?:em|no|na|nos|nas|junto (?:a|ao|à)|(?:perto|volta) (?:de|do|da))\s+(?!volta)(.+)$/)
+ let sitio=m?m[1].split(/,|\s+(?:no|na|em)\s+/).map(x=>x.trim()).filter(Boolean).join(', '):''
+ if(NAO_SITIO.test(sem(sitio)))sitio=''
+ const pergunta=/^(qual|quais|quanto|quanta|quantos|quantas|diz-me|da-me|indica|o que|que|ha|existe|existem|tem|como (e|esta|sao)|onde)\b/.test(s)||/\?\s*$/.test(texto)
+ if(!pergunta&&!sitio&&mes<0)return null
+ return {tema,sitio,mes}
+}
+
+async function ruido(p,diz,host,api){
+ const r=typeof Ambiente!=='undefined'?await Ambiente.ruidoOficial(p.lon,p.lat):null
+ if(r&&r.lden)return diz(p.nome+' · ruído de tráfego\n\nDia-entardecer-noite (Lden): '+r.lden+'–'+(r.lden+5)+' dB(A)\nNoite (Ln): '+r.ln+'–'+(r.ln+5)+' dB(A)\nLimites em zona mista: 65 e 55 dB(A) (DL 9/2007).\n\nFonte: Mapa de Ruído de Lisboa 2020, CML.')
+ diz(p.nome+'\nSó há mapa oficial de ruído dentro de Lisboa nesta app. A estimativa da app calcula-se no separador Ruído, para o local do estudo.')
+ api.option(host,'Calcular no separador Ruído',()=>{api.aqui(p)||api.ir(p);setTimeout(()=>document.querySelector('[data-env="noise"]')?.click(),300)})
+}
+async function verde(p,diz){
+ const v=await window.FormaContext287.verde(p.lat,p.lon),pc=x=>num(100*x)+' %'
+ diz(p.nome+' · num raio de '+window.FormaContext287.raio+' m\n\nParques, jardins e relvados: '+pc(v.parque)+'\nMata e matos: '+pc(v.bosque)+'\nCampos agrícolas: '+pc(v.cultivo)+'\nÁgua: '+pc(v.agua)+'\n\nFonte: OpenStreetMap, só as áreas desenhadas (árvores de rua isoladas não contam).')
+}
+async function servicos(p,diz){
+ const l=await window.FormaContext287.servicos(p.lat,p.lon)
+ diz(p.nome+' · num raio de '+window.FormaContext287.raio+' m\n\n'+l.map(c=>c.nome+': '+(c.total?c.total+' (mais perto a '+c.perto+' m'+(c.qual?', '+c.qual:'')+')':'nenhum registado')).join('\n')+'\n\nDistâncias em linha reta. Fonte: OpenStreetMap.')
+}
+async function psicro(p,q,diz,node,host,api){
+ if(!api.aqui(p)){
+  diz(p.nome+'\nO psicrométrico calcula-se com o clima horário do local do estudo (agora: '+api.local().nome+').')
+  api.option(host,'Mudar o estudo para '+p.nome.split(',')[0],async()=>{api.ir(p);for(let i=0;i<120&&!api.climaPronto();i++)await new Promise(r=>setTimeout(r,500));responder(q,p,api)})
+  return
+ }
+ for(let i=0;i<40&&!api.climaPronto();i++)await new Promise(r=>setTimeout(r,500))
+ if(!api.climaPronto())return diz('O clima deste local ainda não carregou. Volte a perguntar daqui a pouco.')
+ let d=await api.dados()
+ if(q.mes>=0){
+  const idx=[];for(let i=0;i<d.n;i++)if(d.mes[i]===q.mes+1)idx.push(i)
+  const corte={};for(const [k,v] of Object.entries(d))corte[k]=k!=='chaves'&&v?.length===d.n?idx.map(i=>v[i]):v
+  d={...corte,n:idx.length}
+ }
+ const g=window.RespostaClima.graficos(d)('balanco');if(!g)return diz('Este clima não traz humidade horária: não há psicrométrico.')
+ const periodo=q.mes>=0?MESES[q.mes]:'ano inteiro'
+ const frase=x=>q.mes<0?x:x.replace(/do ano/g,'do mês').replace(/por ano/g,'no mês')
+ diz(p.nome.split(',')[0]+' · '+periodo+'\n\n'+frase(g.leitura)+'\n\n'+g.lado.linhas.map(l=>l[0].nome+': '+l[1]).join('\n')+'\n\nAr exterior, sem simular o edifício. Fonte do clima: a mesma do separador Clima; zonas do Climate Advisor.')
+ const cena=document.createElement('div');cena.style.cssText='display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:8px;border-radius:8px;background:#f4f6ed';node.insertBefore(cena,host)
+ window.RespostaClima.monta(cena,{...g,lado:null,titulo:'Carta psicrométrica · '+periodo,sub:'o quadrado cresce com o número de horas',desenha:g.desenha.bind({titulo:g.titulo,leitura:frase(g.leitura)})},()=>320)
+ const f=cena.querySelector('figure');f.style.cssText='margin:0;padding:0;width:100%;max-width:none;background:none;border:0'
+ f.querySelector('figcaption b').style.setProperty('color','#171c14','important');f.querySelector('figcaption').style.setProperty('color','#4d5647','important')
+ ;[-1,0,3,6,9].filter(m=>m!==q.mes).forEach(m=>api.option(host,m<0?'Ano inteiro':MESES[m][0].toUpperCase()+MESES[m].slice(1),()=>responder({...q,mes:m},p,api)))
+}
+
+async function responder(q,p,api){
+ const node=api.message('Projeto','A consultar os dados…'),alvo=node.childNodes[node.childNodes.length-1],diz=t=>{alvo.textContent=t}
+ const host=api.box(node,'models')
+ try{
+  if(q.tema==='psi')await psicro(p,q,diz,node,host,api)
+  else await ({ruido,verde,serv:servicos})[q.tema](p,diz,host,api)
+  if(q.tema!=='psi')[['serv','Serviços'],['verde','Vegetação e água'],['ruido','Ruído']].filter(x=>x[0]!==q.tema).forEach(([k,n])=>api.option(host,n,()=>responder({...q,tema:k},p,api)))
+ }catch(e){diz('Não foi possível obter os dados agora (o serviço não respondeu). Tente daqui a um minuto.');console.warn('Dados do sítio:',e)}
+}
+
+window.dadoSitio=(texto,api)=>{
+ const q=ler(texto);if(!q)return false
+ const aqui={...api.local()}
+ if(!q.sitio||sem(q.sitio)===sem(aqui.nome)){responder(q,aqui,api);return true}
+ window.lugaresDe(q.sitio).then(l=>{
+  if(!l.length){api.message('Projeto','Não encontrei «'+q.sitio+'».');return}
+  if(l.length===1)return responder(q,l[0],api)
+  const node=api.message('Projeto','Qual destes sítios?'),host=api.box(node,'models')
+  l.forEach(p=>api.option(host,p.nome,()=>responder(q,p,api)))
+ }).catch(()=>api.message('Projeto','Não foi possível procurar o sítio agora. Tente daqui a um minuto.'))
+ return true
+}
+window.lerSitio=ler
+})();

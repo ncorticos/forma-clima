@@ -462,5 +462,21 @@ function buildMicroclimate(host, options) {
   return {update:draw};
 }
 
-window.FormaContext287={mount:buildMicroclimate};
+/* O que há a 500 m de um ponto, sem abrir o separador: para as perguntas diretas na conversa. */
+const mcPronto = r => r.pending ? new Promise((ok, falha) => (r.wait = r.wait || []).push(() => r.failed ? falha(Error('OpenStreetMap')) : ok(r))) : Promise.resolve(r);
+async function servicos(lat, lon) {
+  const r = await mcPronto(mcAmen(lat, lon));
+  return Object.keys(MC_CAT).map(k => { const d = r.pois.filter(p => p.k === k).map(p => ({d:Math.hypot(p.x, p.y), n:p.n})).filter(p => p.d <= MC_R).sort((a, b) => a.d - b.d);
+    return { nome:MC_CAT[k].n[1], total:d.length, perto:d[0] ? Math.round(d[0].d) : null, qual:d[0] ? d[0].n : '' }; });
+}
+async function verde(lat, lon) {
+  const [lc, wg] = await Promise.all([mcPronto(mcLandCover(lat, lon)), placeWaterGreen(lat, lon)]);
+  const forma = L => L.filter(f => !f.line).map(f => ({ P:f.pts || f.P, bb:mcBB(f.pts || f.P) }));
+  const camadas = [['agua', forma(wg.water || [])], ['bosque', forma(wg.green || [])], ['parque', forma(lc.list.filter(f => f.k === 'green'))], ['cultivo', forma(lc.list.filter(f => f.k === 'farm'))]];
+  const out = { agua:0, bosque:0, parque:0, cultivo:0 }; let n = 0;
+  for (let x = -MC_R; x <= MC_R; x += 10) for (let y = -MC_R; y <= MC_R; y += 10) { if (x * x + y * y > MC_R * MC_R) continue; n++;
+    const c = camadas.find(([, L]) => L.some(f => x >= f.bb[0] && x <= f.bb[2] && y >= f.bb[1] && y <= f.bb[3] && inPoly(x, y, f.P))); if (c) out[c[0]]++; }
+  Object.keys(out).forEach(k => out[k] /= n); return out;
+}
+window.FormaContext287={mount:buildMicroclimate,servicos,verde,raio:MC_R};
 })();

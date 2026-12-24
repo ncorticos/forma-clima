@@ -157,8 +157,8 @@ function raster(metric){
  })().catch(e=>{delete rasters[metric];throw e})
 }
 // devolve uma função (u,v) → limite inferior da classe oficial (0 = sem dados), ou null fora de Lisboa
-async function officialSampler(metric){
- const [x,y]=tm06(...pinPoint)
+async function officialSampler(metric,point=pinPoint){
+ const [x,y]=tm06(...point)
  if(Math.abs(x+89300)>6200||Math.abs(y+102100)>5800)return null
  const {meta,g}=await raster(metric),half=250
  const c0=Math.floor((x-half-meta.x0)/meta.res),r0=Math.floor((meta.y1-y-half)/meta.res),n=Math.ceil(2*half/meta.res)
@@ -357,5 +357,11 @@ let seen=''
 setInterval(()=>{if(!current||!pinPoint){seen='';return}const k=key();if(seen&&k!==seen)open(current);seen=k},1500)
 const start=location.hash==='#noise'?'noise':location.hash==='#air'?'air':''
 if(start)setTimeout(()=>open(start),1200)
-return {linePower,lden,receive,statistics,traffic,tm06,get cache(){return cache}}
+// classe oficial (limite inferior, dB) num ponto de Lisboa; null fora do mapa
+async function ruidoOficial(lon,lat){
+ const out={}
+ for(const m of ['lden','ln']){const at=await officialSampler(m,[lon,lat]);if(!at)return null;out[m]=near(at,0,0)}
+ return out
+}
+return {linePower,lden,receive,statistics,traffic,tm06,ruidoOficial,get cache(){return cache}}
 })()
