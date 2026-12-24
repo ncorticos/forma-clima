@@ -80,7 +80,7 @@ vistos=set();linhas=[]
 for label,fr in sorted(G.items()):
     for t in sorted(fr):
         n=norm(t)
-        if n in fora or n in vistos: continue
+        if n in vistos or any(x in n for x in fora): continue  # nem a frase de teste dentro de um exemplo
         vistos.add(n)
         if random.random()<.15: t=t.rstrip('?')
         if random.random()<.1: t=unicodedata.normalize('NFD',t).encode('ascii','ignore').decode()  # sem acentos, como se escreve depressa

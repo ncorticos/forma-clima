@@ -30,7 +30,14 @@ Ainda fora da conversa e do teste (a juntar antes do treino): sombras e hora sol
 
 As regras não generalizam: fora das frases para que foram escritas, a conversa acerta cerca de metade. É o que o treino tem de resolver.
 
-## Treino
-`gerar.py` cria `dados/train.jsonl` e `dados/valid.jsonl` (não vão para o repositório; as frases de teste são retiradas).
-Falta: descarregar o Qwen2.5-0.5B-Instruct, treinar (LoRA, MLX), converter para ONNX q8, medir com `teste_novo.json` e só adotar se ganhar.
-Os exemplos cobrem as 19 funções desta tabela (mais «outro»); as funções ainda fora da conversa ficam para uma segunda volta.
+## Treino (24-12-2026)
+Qwen2.5-0.5B-Instruct + LoRA em MLX neste Mac (1200 passos, ~7 min). `gerar.py` retira qualquer exemplo que contenha uma frase de teste.
+
+| | `teste.json` (84) | `teste_novo.json` (27) |
+|---|---|---|
+| Regras da app | 80 antes da última correção (escritas para estas frases) | 14 antes da última correção |
+| Modelo treinado (MLX, sem quantizar) | 78 | 24 |
+
+As frases de teste foram escritas por quem fez o gerador: medir também com frases do autor da app.
+Treinar: `mlx_lm.lora -c lora.yaml` em `~/.cache/forma-clima-treino/`; medir: `python avaliar.py base adapters`.
+Falta: juntar os adaptadores, converter para ONNX q8, medir outra vez, alojar o modelo e ligar as funções na app.
