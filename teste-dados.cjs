@@ -13,6 +13,17 @@ for(const t of ['quero ver a radiação','abre a poluição','mais um piso','com
  assert.strictEqual(ler(t),null,t)
 const fora=require('fs').readdirSync('treino').filter(f=>/^(teste|bateria).*\.json$/.test(f)).flatMap(f=>require('./treino/'+f)).filter(c=>ler(c.t)&&c.f!=='explicar')
 console.log('frases de teste desviadas para os dados:',fora.map(c=>c.t))
+/* perguntas sobre modelos */
+const src=require('fs').readFileSync('index.html','utf8'),i=src.indexOf('const ARQ27='),ARQ=eval('('+src.slice(i+12,src.indexOf('\n',i)).replace(/;\s*$/,'')+')')
+const m=window.lerModelo
+assert.deepStrictEqual(m('qual é a área do prédio pombalino de gaveto?',ARQ).dados,['area'])
+assert(m('quanto vidro tem o arquétipo da casa de colmo de Santana?',ARQ).chaves.includes('md-santana'))
+const i1=m('qual seria o ideal para este modelo contemporâneo?',ARQ);assert.strictEqual(i1.dados.length,8);assert.deepStrictEqual(i1.chaves,[])
+assert.deepStrictEqual(m('qual é o isolamento ideal do prédio pombalino de gaveto?',ARQ).chaves,['pt-pombalino-gaveto'])
+assert.strictEqual(m('qual é a área por piso?',ARQ),null)
+for(const t of ['quero ver arquétipos','modelos em Braga','arquétipo de Londres','quantos pisos tem?','explica a orientação atual','o que é o fator de forma?','mostra-me os modelos','faz um bloco compacto'])assert.strictEqual(m(t,ARQ),null,t)
+const desvio=require('fs').readdirSync('treino').filter(f=>/^(teste|bateria).*\.json$/.test(f)).flatMap(f=>require('./treino/'+f)).filter(c=>m(c.t,ARQ))
+console.log('frases de teste desviadas para os modelos:',desvio.map(c=>c.t))
 /* respostas com dados inventados, sem rede: as contas e as caixas */
 const dias=[...Array(1827)].map((_,i)=>new Date(Date.UTC(2020,0,1+i)).toISOString().slice(0,10))
 global.fetch=async u=>({ok:true,json:async()=>u.includes('nominatim')?[{display_name:'Porto, Portugal',lat:41.15,lon:-8.61},{display_name:'Porto, Portugal',lat:41.9,lon:-8.1}]

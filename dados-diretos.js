@@ -93,4 +93,73 @@ window.dadoDireto=(texto,api)=>{
  return true
 }
 window.lerDado=ler
+})();
+
+/* Perguntas sobre um modelo: o valor do arquétipo, o do estudo atual e o que se pede hoje a um edifício.
+   «Hoje» só mostra o que tem fonte: limites da Portaria 138-I/2021 para o concelho e a referência de vidro de Hyde. */
+(()=>{
+const sem=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+const num=(v,d=1)=>Number(v).toLocaleString('pt-PT',{maximumFractionDigits:d})
+const DADOS={
+ dimensoes:['Dimensões',/dimens|implantac|medidas|tamanho/],area:['Área',/\barea\b|metros quadrados/],pisos:['Pisos',/\bpisos?\b|andar/],
+ altura:['Altura',/altura|pe.direito|cercea/],vidro:['Vidro nas fachadas',/vidro|vaos|janela|envidrac|wwr/],av:['Fator de forma (A/V)',/fator de forma|compacidade|\ba\/v\b/],
+ isolamento:['Isolamento (U máximo)',/\bu\b|valor u|isolamento|transmitancia|parede|cobertura|termic/],orientacao:['Orientação',/orientac|eixo/]}
+const GERAL=new Set('predio casa de do da das dos em com e o a arquetipo modelo tipo lisboa porto braga evora faro terras altas alvenaria piso pisos dois tres tem area altura vidro janelas parede cobertura orientacao fachada para por ser feito este esta com sem que qual mais menos ideal hoje atual'.split(' '))
+function ler(texto,arq){
+ const s=sem(texto).replace(/[?!.]+\s*$/,'').trim()
+ if(/^(abre|mostra|mostra-me|ver|quero ver|muda|poe|mete|faz)\b|separador/.test(s))return null
+ const dado=Object.keys(DADOS).filter(k=>DADOS[k][1].test(s)),todos=/\b(dados|valores|ficha|numeros)\b|\bideal\b|recomend|contemporan/.test(s)
+ const palavras=s.split(/[^a-z0-9]+/)
+ const notas=Object.entries(arq).map(([k,r])=>[k,sem(r[0]).split(/[^a-z0-9]+/).filter(w=>w.length>2&&!GERAL.has(w)&&palavras.includes(w)).length]).filter(x=>x[1])
+ const max=Math.max(0,...notas.map(x=>x[1])),nomes=notas.filter(x=>x[1]===max).map(x=>x[0])
+ const falaDeModelo=nomes.length||/\b(arquetipo|modelo)\b|\bideal\b|contemporan|recomendad/.test(s)
+ const pergunta=/^(qual|quais|quanto|quanta|quantos|quantas|diz-me|da-me|indica|o que seria|que)\b/.test(s)||/\bseria\b|\bideal\b/.test(s)
+ if(!falaDeModelo||!pergunta||!(dado.length||todos))return null
+ return {chaves:nomes,dados:dado.length?dado:Object.keys(DADOS)}
+}
+const vidro=r=>{const f=r[10],l=[r[1],r[2],r[1],r[2]];return f.reduce((a,v,i)=>a+v*l[i],0)/l.reduce((a,b)=>a+b,0)}
+function linha(k,r,estudo,hoje){
+ const H=r[3]*r[4],av=(2*(r[1]+r[2])*H+r[1]*r[2])/(r[1]*r[2]*H),e=estudo
+ const semDado='sem limite legal'
+ return {
+  dimensoes:[num(r[1])+' × '+num(r[2])+' m',num(e.L,2)+' × '+num(e.W,2)+' m',semDado],
+  area:[num(r[1]*r[2],0)+' m² por piso · '+num(r[1]*r[2]*r[3],0)+' m² no total',num(e.A/e.nf,0)+' m² por piso · '+num(e.A,0)+' m² no total','depende do programa'],
+  pisos:[String(r[3]),String(e.nf),'depende do plano municipal'],
+  altura:[num(r[4],2)+' m entre pisos · '+num(H,1)+' m no total',num(e.H,2)+' m entre pisos · '+num(e.H*e.nf,1)+' m no total',semDado],
+  vidro:[num(100*vidro(r),0)+' % das fachadas (média)',num(100*e.wwr,0)+' % das fachadas'+(e.wwrHipotese?' (hipótese da app)':''),'referência: vidro a sul 17 % da área do piso (Hyde, clima mediterrânico)'],
+  av:[num(av,2)+' m⁻¹ (volume simples, isolado)',num(e.av,3)+' m⁻¹','quanto menor, menos troca de calor; sem limite legal'],
+  isolamento:['sem valor medido na app','o que escolher em Parâmetros',hoje?'parede U ≤ '+num(hoje.parede,2)+' · cobertura U ≤ '+num(hoje.cobertura,2)+' W/(m²·K) · '+hoje.vaos:'limites só para Portugal'],
+  orientacao:['eixo do modelo '+num(r[6],0)+'°',e.eixo==null?'por calcular':'eixo '+num(e.eixo,0)+'°','fachada principal perto de sul (eixo este–oeste)']
+ }[k]
+}
+async function hojeEm(lat,lon){
+ const P=(window.FormaRegras||[]).find(p=>p.id==='PT'),regiao=P?.cobre(lat,lon);if(!regiao)return null
+ try{
+  const [g,alt]=await Promise.all([fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=pt&lat='+lat.toFixed(4)+'&lon='+lon.toFixed(4)).then(r=>r.json()),
+   fetch('https://api.open-meteo.com/v1/elevation?latitude='+lat.toFixed(4)+'&longitude='+lon.toFixed(4)).then(r=>r.json()).then(j=>j.elevation?.[0]).catch(()=>null)])
+  const a=g.address||{},c=[a.city,a.town,a.municipality,a.county,a.village].filter(Boolean)
+  const reg=P.divisoes(regiao).find(x=>c.some(n=>sem(n)===sem(x[0])));if(!reg)return null
+  const m=P.avalia(reg[1],Number.isFinite(alt)?alt:100,'habitacao');if(!m)return null
+  return {parede:m.umax('parede'),cobertura:m.umax('cobertura'),vaos:m.vaos.replace(/^Vãos: /,'vãos '),onde:m.titulo,semAltitude:!Number.isFinite(alt)}
+ }catch(e){return null}
+}
+async function responder(q,k,api){
+ const r=api.arq()[k],e=api.estudo(),lugar=r[12]?.[0]
+ const node=api.message('Projeto','A juntar os valores…'),diz=t=>{node.childNodes[node.childNodes.length-1].textContent=t}
+ const hoje=q.dados.includes('isolamento')?await hojeEm(lugar?lugar[2]:e.lat,lugar?lugar[3]:e.lon):null
+ const blocos=q.dados.map(d=>{const [a,b,c]=linha(d,r,e,hoje);return DADOS[d][0]+'\n  Arquétipo: '+a+'\n  Estudo atual: '+b+'\n  Edifício de hoje: '+c})
+ diz(r[0]+'\n\n'+blocos.join('\n\n')+(hoje?'\n\nLimites: Portaria 138-I/2021, habitação, '+hoje.onde+(hoje.semAltitude?' (altitude assumida de 100 m)':'')+'.':'')+'\nArquétipo: valores do modelo da app, não um levantamento de um edifício concreto.')
+ const host=api.box(node,'models')
+ Object.keys(DADOS).filter(d=>!q.dados.includes(d)||q.dados.length>1).forEach(d=>api.option(host,DADOS[d][0],()=>responder({...q,dados:[d]},k,api)))
+}
+window.dadoModelo=(texto,api)=>{
+ const arq=api.arq(),q=ler(texto,arq);if(!q)return false
+ const chaves=q.chaves.length?q.chaves:[api.atual()].filter(k=>arq[k])
+ if(chaves.length===1){responder(q,chaves[0],api);return true}
+ const lista=chaves.length?chaves:api.perto().filter(k=>arq[k]).slice(0,8)
+ const node=api.message('Projeto','De que modelo?'),host=api.box(node,'models')
+ lista.slice(0,10).forEach(k=>api.option(host,arq[k][0],()=>responder(q,k,api)))
+ return true
+}
+window.lerModelo=ler
 })()
