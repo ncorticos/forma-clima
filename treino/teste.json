@@ -1,0 +1,422 @@
+[
+{
+"f": "modelos",
+"a": "",
+"t": "mostra-me os modelos"
+},
+{
+"f": "modelos",
+"a": "",
+"t": "que casas há aqui?"
+},
+{
+"f": "modelos",
+"a": "",
+"t": "quero ver arquétipos"
+},
+{
+"f": "modelos",
+"a": "",
+"t": "o que se construía tradicionalmente neste sítio?"
+},
+{
+"f": "modelos",
+"a": "",
+"t": "dá-me exemplos de habitação antiga"
+},
+{
+"f": "modelos",
+"a": "Braga",
+"t": "dá-me os modelos em Braga"
+},
+{
+"f": "modelos",
+"a": "Braga",
+"t": "quero ver casas de Braga"
+},
+{
+"f": "modelos",
+"a": "Porto",
+"t": "que tipologias há no Porto?"
+},
+{
+"f": "modelos",
+"a": "Évora",
+"t": "como eram as casas em Évora?"
+},
+{
+"f": "modelos",
+"a": "Beja",
+"t": "mostra construções típicas de Beja"
+},
+{
+"f": "modelos",
+"a": "Bragança",
+"t": "casas transmontanas"
+},
+{
+"f": "modelos",
+"a": "Faro",
+"t": "casas algarvias, por favor"
+},
+{
+"f": "mundo",
+"a": "Banguecoque",
+"t": "mostra a casa de Banguecoque"
+},
+{
+"f": "mundo",
+"a": "Tóquio",
+"t": "como é uma casa tradicional em Tóquio?"
+},
+{
+"f": "mundo",
+"a": "Marraquexe",
+"t": "quero ver um riad"
+},
+{
+"f": "mundo",
+"a": "Bayanbulak",
+"t": "mostra-me uma iurta"
+},
+{
+"f": "mundo",
+"a": "Londres",
+"t": "arquétipo de Londres"
+},
+{
+"f": "local",
+"a": "Porto",
+"t": "estuda o Porto"
+},
+{
+"f": "local",
+"a": "Braga",
+"t": "muda para Braga"
+},
+{
+"f": "local",
+"a": "Évora",
+"t": "agora em Évora"
+},
+{
+"f": "local",
+"a": "Faro",
+"t": "e se for em Faro?"
+},
+{
+"f": "local",
+"a": "Coimbra",
+"t": "o terreno fica em Coimbra"
+},
+{
+"f": "local",
+"a": "Madrid",
+"t": "passa o projeto para Madrid"
+},
+{
+"f": "pisos",
+"a": "4",
+"t": "quero 4 pisos"
+},
+{
+"f": "pisos",
+"a": "2",
+"t": "faz com dois andares"
+},
+{
+"f": "pisos",
+"a": "1",
+"t": "quero uma casa térrea"
+},
+{
+"f": "pisos",
+"a": "5",
+"t": "sobe para cinco pisos"
+},
+{
+"f": "pisos_mais",
+"a": "",
+"t": "mais um piso"
+},
+{
+"f": "pisos_mais",
+"a": "",
+"t": "acrescenta um andar"
+},
+{
+"f": "pisos_mais",
+"a": "",
+"t": "preciso de crescer em altura mais um nível"
+},
+{
+"f": "pisos_menos",
+"a": "",
+"t": "menos um piso"
+},
+{
+"f": "pisos_menos",
+"a": "",
+"t": "tira um andar"
+},
+{
+"f": "pisos_menos",
+"a": "",
+"t": "está alto demais, baixa um piso"
+},
+{
+"f": "area",
+"a": "200",
+"t": "área de 200 m2"
+},
+{
+"f": "area",
+"a": "350",
+"t": "quero 350 metros quadrados"
+},
+{
+"f": "area",
+"a": "1000",
+"t": "o programa tem mil metros quadrados"
+},
+{
+"f": "area_pct",
+"a": "1.2",
+"t": "aumenta a área em 20%"
+},
+{
+"f": "area_pct",
+"a": "0.9",
+"t": "reduz a área em 10%"
+},
+{
+"f": "area_pct",
+"a": "2",
+"t": "duplica a área"
+},
+{
+"f": "area_pct",
+"a": "0.5",
+"t": "quero metade da área"
+},
+{
+"f": "altura",
+"a": "3.5",
+"t": "pé direito de 3,5 m"
+},
+{
+"f": "altura",
+"a": "2.7",
+"t": "altura entre pisos 2,7 m"
+},
+{
+"f": "altura",
+"a": "4",
+"t": "cada piso com 4 metros"
+},
+{
+"f": "rodar",
+"a": "15",
+"t": "roda o eixo 15 graus"
+},
+{
+"f": "rodar",
+"a": "-20",
+"t": "roda 20° para a esquerda"
+},
+{
+"f": "eixo",
+"a": "30",
+"t": "eixo a 30°"
+},
+{
+"f": "eixo",
+"a": "0",
+"t": "põe a fachada virada a nascente"
+},
+{
+"f": "repor_orientacao",
+"a": "",
+"t": "repor orientação"
+},
+{
+"f": "repor_orientacao",
+"a": "",
+"t": "volta à orientação automática"
+},
+{
+"f": "forma",
+"a": "1",
+"t": "quero um pátio"
+},
+{
+"f": "forma",
+"a": "1",
+"t": "abre um saguão no meio para dar luz"
+},
+{
+"f": "forma",
+"a": "0",
+"t": "sem pátio"
+},
+{
+"f": "forma",
+"a": "0",
+"t": "faz um bloco compacto"
+},
+{
+"f": "forma",
+"a": "2",
+"t": "planta em L"
+},
+{
+"f": "forma",
+"a": "3",
+"t": "experimenta uma forma em U"
+},
+{
+"f": "forma",
+"a": "4",
+"t": "edifício em H"
+},
+{
+"f": "forma",
+"a": "5",
+"t": "planta em T"
+},
+{
+"f": "modo",
+"a": "solar",
+"t": "modo solar"
+},
+{
+"f": "modo",
+"a": "solar",
+"t": "quero trabalhar o sol"
+},
+{
+"f": "modo",
+"a": "bio",
+"t": "modo bioclimático"
+},
+{
+"f": "modo",
+"a": "vern",
+"t": "quero uma abordagem vernacular"
+},
+{
+"f": "modo",
+"a": "vern",
+"t": "inspirado na arquitetura popular"
+},
+{
+"f": "comparar",
+"a": "",
+"t": "compara as formas"
+},
+{
+"f": "comparar",
+"a": "",
+"t": "qual a diferença entre com e sem pátio?"
+},
+{
+"f": "desfazer",
+"a": "",
+"t": "desfazer"
+},
+{
+"f": "desfazer",
+"a": "",
+"t": "não gostei, volta atrás"
+},
+{
+"f": "desfazer",
+"a": "",
+"t": "anula a última alteração"
+},
+{
+"f": "resumo",
+"a": "",
+"t": "resumo"
+},
+{
+"f": "resumo",
+"a": "",
+"t": "qual é a área por piso?"
+},
+{
+"f": "resumo",
+"a": "",
+"t": "em que ponto estamos?"
+},
+{
+"f": "explicar",
+"a": "orientacao",
+"t": "explica a orientação atual"
+},
+{
+"f": "explicar",
+"a": "orientacao",
+"t": "porque é que o edifício está virado assim?"
+},
+{
+"f": "explicar",
+"a": "compacidade",
+"t": "o que é o fator de forma?"
+},
+{
+"f": "explicar",
+"a": "ventilacao",
+"t": "como tirar partido da brisa?"
+},
+{
+"f": "explicar",
+"a": "ventilacao",
+"t": "a casa vai ficar quente no verão, e o vento?"
+},
+{
+"f": "explicar",
+"a": "clima",
+"t": "como é o clima aqui?"
+},
+{
+"f": "explicar",
+"a": "clima",
+"t": "chove muito neste sítio?"
+},
+{
+"f": "separador",
+"a": "weather",
+"t": "abre os gráficos do clima"
+},
+{
+"f": "separador",
+"a": "site",
+"t": "mostra o contexto do lote"
+},
+{
+"f": "separador",
+"a": "solarPanel",
+"t": "quero ver a radiação"
+},
+{
+"f": "separador",
+"a": "lightPanel",
+"t": "tenho luz suficiente dentro de casa?"
+},
+{
+"f": "separador",
+"a": "noise",
+"t": "há muito ruído aqui?"
+},
+{
+"f": "separador",
+"a": "air",
+"t": "como está a qualidade do ar?"
+},
+{
+"f": "separador",
+"a": "params",
+"t": "quero editar os parâmetros"
+}
+]
