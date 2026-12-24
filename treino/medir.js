@@ -1,7 +1,7 @@
 /* Mede a conversa da app com as frases de teste, sem rede (colar na consola, com a app aberta num servidor local).
    Devolve quantas frases dão a ação certa, por função, e quantas ficam à espera do modelo de IA. */
 (async()=>{
- const casos=await (await fetch('treino/teste.json')).json()
+ const casos=await (await fetch('treino/'+(window.__conjunto||'teste.json'))).json()
  const real=window.fetch;window.fetch=(u,o)=>String(u).startsWith('http')?Promise.reject(Error('sem rede')):real(u,o)
  window.alert=()=>{}
  const log=document.getElementById('historyAI'),q=document.getElementById('q'),form=document.getElementById('search')

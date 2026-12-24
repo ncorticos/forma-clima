@@ -1,0 +1,137 @@
+[
+{
+"f": "modelos",
+"a": "",
+"t": "que tipo de habitação encontro neste local?"
+},
+{
+"f": "modelos",
+"a": "Porto",
+"t": "arquitetura tradicional do Porto"
+},
+{
+"f": "modelos",
+"a": "Faro",
+"t": "como se vivia antigamente em Faro?"
+},
+{
+"f": "mundo",
+"a": "Kunming",
+"t": "casa típica de Kunming"
+},
+{
+"f": "mundo",
+"a": "Dubai",
+"t": "leva-me a Dubai e mostra a habitação"
+},
+{
+"f": "local",
+"a": "Guarda",
+"t": "o meu terreno é na Guarda"
+},
+{
+"f": "local",
+"a": "Setúbal",
+"t": "vamos trabalhar em Setúbal"
+},
+{
+"f": "pisos",
+"a": "3",
+"t": "são três andares"
+},
+{
+"f": "pisos_mais",
+"a": "",
+"t": "põe mais um andar em cima"
+},
+{
+"f": "pisos_menos",
+"a": "",
+"t": "corta o último piso"
+},
+{
+"f": "area",
+"a": "450",
+"t": "tenho 450 m2 para construir"
+},
+{
+"f": "area_pct",
+"a": "1.5",
+"t": "aumenta a área em 50%"
+},
+{
+"f": "altura",
+"a": "3.2",
+"t": "quero tetos com 3,2 m"
+},
+{
+"f": "rodar",
+"a": "10",
+"t": "gira 10 graus para a direita"
+},
+{
+"f": "repor_orientacao",
+"a": "",
+"t": "deixa a app escolher a orientação"
+},
+{
+"f": "forma",
+"a": "1",
+"t": "prefiro uma casa com pátio interior"
+},
+{
+"f": "forma",
+"a": "2",
+"t": "em forma de L"
+},
+{
+"f": "modo",
+"a": "solar",
+"t": "dá prioridade ao sol"
+},
+{
+"f": "comparar",
+"a": "",
+"t": "mostra as formas lado a lado"
+},
+{
+"f": "desfazer",
+"a": "",
+"t": "esquece o que fiz agora"
+},
+{
+"f": "resumo",
+"a": "",
+"t": "faz-me um ponto da situação"
+},
+{
+"f": "explicar",
+"a": "ventilacao",
+"t": "a casa vai ter correntes de ar?"
+},
+{
+"f": "explicar",
+"a": "clima",
+"t": "faz muito calor aqui no verão?"
+},
+{
+"f": "separador",
+"a": "noise",
+"t": "abre o mapa do barulho"
+},
+{
+"f": "separador",
+"a": "solarPanel",
+"t": "quanto sol apanha o edifício?"
+},
+{
+"f": "separador",
+"a": "air",
+"t": "abre a poluição"
+},
+{
+"f": "separador",
+"a": "weather",
+"t": "quero ver o clima"
+}
+]

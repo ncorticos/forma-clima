@@ -21,14 +21,16 @@ O modelo não responde: escolhe uma função desta lista e o argumento; a app ex
 
 Ainda fora da conversa e do teste (a juntar antes do treino): sombras e hora solar, vistas 3D e interior, legenda e fontes, materiais, energia e normas, exportar CSV, ficheiro EPW, envolvente e vento.
 
-## Ponto de partida (2.47.2, 24-12-2026)
-84 frases em `teste.json`, sem rede e **sem o modelo de IA ligado**: **48 certas (57 %)**; 25 ficam à espera do modelo.
+## Medições (24-12-2026), sem o modelo de IA ligado
 
-| Bem | Falha |
-|---|---|
-| local, área, altura, rotação, pisos com número | separadores (0/7), modo (1/5), arquétipos do mundo (1/5), explicações (1/7), modelos (6/12) |
+| Versão | `teste.json` (84, usadas para escrever as regras) | `teste_novo.json` (27, escritas depois) |
+|---|---|---|
+| 2.47.2 | 48 (57 %) | não medido |
+| 2.48.0 | 80 (95 %) antes da correção de «um andar» e da fachada | 14 (52 %) antes da correção de «para a direita» |
 
-Falhas que são das regras, não do modelo: «acrescenta um andar», «tira um andar», «não gostei, volta atrás», «mostra a casa de Banguecoque», «modo solar».
+As regras não generalizam: fora das frases para que foram escritas, a conversa acerta cerca de metade. É o que o treino tem de resolver.
 
-Medir outra vez: servir a pasta do projeto, abrir a app e correr `medir.js` na consola.
-As frases de teste nunca entram nos dados de treino.
+## Treino
+`gerar.py` cria `dados/train.jsonl` e `dados/valid.jsonl` (não vão para o repositório; as frases de teste são retiradas).
+Falta: descarregar o Qwen2.5-0.5B-Instruct, treinar (LoRA, MLX), converter para ONNX q8, medir com `teste_novo.json` e só adotar se ganhar.
+Os exemplos cobrem as 19 funções desta tabela (mais «outro»); as funções ainda fora da conversa ficam para uma segunda volta.
