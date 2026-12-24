@@ -2,7 +2,7 @@
 import json,sys,os,numpy as np,onnxruntime as ort
 from transformers import AutoTokenizer
 d=sys.argv[1];tok=AutoTokenizer.from_pretrained(d)
-s=ort.InferenceSession(os.path.join(d,'onnx','model_quantized.onnx'),providers=['CPUExecutionProvider'])
+s=ort.InferenceSession(os.path.join(d,'onnx','model_q4.onnx'),providers=['CPUExecutionProvider'])
 ins={i.name:i for i in s.get_inputs()};outs=[o.name for o in s.get_outputs()]
 def gera(t):
     ids=tok.apply_chat_template([{'role':'system','content':'Função da app Forma e Clima. Responde só «função|argumento».'},{'role':'user','content':t}],add_generation_prompt=True)

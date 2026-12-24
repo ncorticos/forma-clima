@@ -52,4 +52,7 @@ Total convertido: 246 em 274 (90 %). Todas as frases foram escritas pelo assiste
 Falha mais: gralhas em algumas palavras, pedidos com duas ações (só pode escolher uma), algumas cidades do mundo, iurta/riad.
 
 Passos: `python3 gerar.py`; `mlx_lm.lora -c lora.yaml`; `mlx_lm.fuse`; `optimum-cli export onnx --model fundido --task text-generation-with-past onnx`; `python quant.py`; `python avaliar_onnx.py web …`.
-Falta: alojar o modelo e ligar as funções na app.
+### No navegador
+A quantização de 8 bits falha no onnxruntime-web (respostas ao acaso), embora passe no Python. Publicado e usado: 4 bits (`python q4.py`, `dtype:'q4'`), 447 MB: 238 em 274 (87 %) no Python. `ncorticos/forma-clima-conversa`, ligado na 2.49.0.
+
+Dentro da app, no navegador (modelo e regras juntos): `teste.json` 82/84, `teste_novo.json` 25/27, `bateria_diagnostico.json` 74/83; o exame não chegou a correr inteiro.

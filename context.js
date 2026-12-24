@@ -211,7 +211,7 @@ function mcHeat(Hr) {
 /** What stands within a walk of the plot (OpenStreetMap, 500 m): culture, schools, health, public services, shops and
     markets, food and drink, offices, sport and play; the stops of buses, trams, trains and the metro; the cycleways and
     the paths for walking. Kept for the session. */
-const MC_AM = {}, MC_SHOW = { lc:true, svc:true, mov:true };
+const MC_AM = {}, MC_SHOW = { lc:true, svc:true, mov:true }, MC_SEL = new Set();  // o que se escolheu na legenda; vazio = tudo
 const MC_CAT = {
   cult:{ c:'#7C3AED', g:'C', n:['Culture', 'Cultura', 'Kultura'] }, edu:{ c:'#EA580C', g:'E', n:['Schools', 'Escolas', 'Szkoły'] },
   health:{ c:'#DC2626', g:'+', n:['Health', 'Saúde', 'Zdrowie'] }, pub:{ c:'#1E3A8A', g:'P', n:['Public services', 'Serviços públicos', 'Usługi publiczne'] },
@@ -302,6 +302,13 @@ function buildMicroclimate(host, options) {
         if (f) { if (f.k === 'green') o.green++; else if (f.k === 'farm') o.farm++; else if (f.k === 'ind' || f.k === 'paved') o.built += 0.7; } } }
     ['water', 'wood', 'green', 'farm', 'built'].forEach(k => o[k] = o.n ? o[k] / o.n : 0); return o; };
   const COL = { water:'#8EC3E6', wood:'#7FAF6A', green:'#B9D99C', farm:'#EBE2B2', res:'#E4DED3', paved:'#D3CEC6', ind:'#CFC6D6', bare:'#EFE6D0', bld:'#6B7480' };
+  /* carregar na legenda mostra só o que se escolheu (várias ao mesmo tempo); «Ver tudo» limpa */
+  legend.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
+    if (!k) MC_SEL.clear(); else if (!MC_SEL.delete(k)) MC_SEL.add(k);
+    draw(); legend.querySelector('[data-k="' + k + '"]')?.focus(); });
+  legend.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.k !== undefined) { e.preventDefault(); e.target.click(); } });
+  const show = (k, group) => MC_SEL.size ? MC_SEL.has(k) : MC_SHOW[group];
+  const chip = (k, mark, label) => '<span role="button" tabindex="0" data-k="' + k + '" aria-pressed="' + MC_SEL.has(k) + '" style="display:inline-flex;align-items:center;gap:4px;margin:0 4px 4px 0;padding:2px 7px;line-height:1.5;user-select:none;cursor:pointer;background:transparent;color:inherit;border-radius:12px;border:1px solid ' + (MC_SEL.has(k) ? 'currentColor' : 'transparent') + ';font-weight:' + (MC_SEL.has(k) ? 700 : 400) + ';opacity:' + (MC_SEL.size && !MC_SEL.has(k) ? .5 : 1) + '">' + mark + label + '</span>';
   function draw() {
     const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = W * dpr; cv.height = W * dpr; const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const s = (W / 2 - 14) / MC_R, P2 = q => [W / 2 + (q[0] - px) * s, W / 2 - (q[1] - py) * s];
@@ -309,24 +316,24 @@ function buildMicroclimate(host, options) {
     ctx.fillStyle = '#F4F2EC'; ctx.fillRect(0, 0, W, W);
     ctx.save(); ctx.beginPath(); ctx.arc(W / 2, W / 2, MC_R * s, 0, 6.2832); ctx.clip(); ctx.fillStyle = '#FBFAF6'; ctx.fill();
     const tiles=options.tiles();
-    const order = ['farm', 'res', 'paved', 'ind', 'bare', 'green']; if (MC_SHOW.lc) order.forEach(k => ((LC.pending||LC.failed)?tiles.land:LC.list).filter(f => f.k === k).forEach(f => { path(f.P, true); ctx.fillStyle = COL[k]; ctx.fill(); }));
+    const order = ['farm', 'res', 'paved', 'ind', 'bare', 'green']; order.filter(k => show(k, 'lc')).forEach(k => ((LC.pending||LC.failed)?tiles.land:LC.list).filter(f => f.k === k).forEach(f => { path(f.P, true); ctx.fillStyle = COL[k]; ctx.fill(); }));
     const wg=WG.o&&!WG.o.failed?WG.o:tiles.wg;
-    if (wg && MC_SHOW.lc) { wg.green.forEach(f => { path(f.pts, !f.line); if (f.line) { ctx.strokeStyle = COL.wood; ctx.lineWidth = 2; ctx.stroke(); } else { ctx.fillStyle = COL.wood; ctx.fill(); } });
-      wg.water.forEach(f => { path(f.pts, !f.line); if (f.line) { ctx.strokeStyle = '#5DA2D3'; ctx.lineWidth = 3; ctx.stroke(); } else { ctx.fillStyle = COL.water; ctx.fill(); } }); }
-    (LC.coast || []).forEach(P => { path(P, false); ctx.strokeStyle = '#3B82C4'; ctx.lineWidth = 3.5; ctx.stroke(); });
+    if (wg) { if (show('wood', 'lc')) wg.green.forEach(f => { path(f.pts, !f.line); if (f.line) { ctx.strokeStyle = COL.wood; ctx.lineWidth = 2; ctx.stroke(); } else { ctx.fillStyle = COL.wood; ctx.fill(); } });
+      if (show('water', 'lc')) wg.water.forEach(f => { path(f.pts, !f.line); if (f.line) { ctx.strokeStyle = '#5DA2D3'; ctx.lineWidth = 3; ctx.stroke(); } else { ctx.fillStyle = COL.water; ctx.fill(); } }); }
+    if (!MC_SEL.size || MC_SEL.has('water')) (LC.coast || []).forEach(P => { path(P, false); ctx.strokeStyle = '#3B82C4'; ctx.lineWidth = 3.5; ctx.stroke(); });
     if(tiles.available){ctx.lineCap='round';for(const road of tiles.roads){path(road.P,false);ctx.strokeStyle='#fbfaf6';ctx.lineWidth=road.major?4:2;ctx.stroke();}}
-    const B = nbs(); B.forEach(b => { path(b.P, true); ctx.fillStyle = MC_SHOW.svc ? '#8A929C' : COL.bld; ctx.fill(); });
+    const B = nbs(); if (!MC_SEL.size || MC_SEL.has('bld')) B.forEach(b => { path(b.P, true); ctx.fillStyle = MC_SHOW.svc ? '#8A929C' : COL.bld; ctx.fill(); });
     /* the paths for walking dotted, the cycleways in green */
-    if (MC_SHOW.mov) { ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ((AM.pending||AM.failed)?tiles.paths:AM.paths).filter(p => p.k === 'foot').forEach(p => { path(p.P, false); ctx.save(); ctx.setLineDash([1.5, 3]); ctx.strokeStyle = '#6B5B45'; ctx.lineWidth = 1.6; ctx.stroke(); ctx.restore(); });
-      ((AM.pending||AM.failed)?tiles.paths:AM.paths).filter(p => p.k === 'cycle').forEach(p => { path(p.P, false); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.5; ctx.stroke(); ctx.strokeStyle = '#059669'; ctx.lineWidth = 2.6; ctx.stroke(); }); }
+    { ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ((AM.pending||AM.failed)?tiles.paths:AM.paths).filter(p => p.k === 'foot' && show('foot', 'mov')).forEach(p => { path(p.P, false); ctx.save(); ctx.setLineDash([1.5, 3]); ctx.strokeStyle = '#6B5B45'; ctx.lineWidth = 1.6; ctx.stroke(); ctx.restore(); });
+      ((AM.pending||AM.failed)?tiles.paths:AM.paths).filter(p => p.k === 'cycle' && show('cycle', 'mov')).forEach(p => { path(p.P, false); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.5; ctx.stroke(); ctx.strokeStyle = '#059669'; ctx.lineWidth = 2.6; ctx.stroke(); }); }
     const pin = (p, cat) => { const q = P2([p.x + 0, p.y + 0].map((v, i) => v)), C = MC_CAT[cat];
       if (cat === 'stop') { ctx.fillStyle = C.c; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(q[0] - 6.5, q[1] - 6.5, 13, 13, 3); else ctx.rect(q[0] - 6.5, q[1] - 6.5, 13, 13); ctx.fill(); ctx.stroke(); }
       else { ctx.fillStyle = C.c; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q[0], q[1], cat === 'food' || cat === 'shop' || cat === 'off' ? 4.6 : 6.2, 0, 6.2832); ctx.fill(); ctx.stroke(); }
       if (cat !== 'food' && cat !== 'shop' && cat !== 'off') { ctx.fillStyle = '#fff'; ctx.font = '700 8.5px ' + SANS; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(cat === 'stop' ? p.m : C.g, q[0], q[1] + 0.5); ctx.textBaseline = 'alphabetic'; } };
     const am = ((AM.pending||AM.failed)?tiles.pois:AM.pois).map(p => ({ ...p, x:p.x + px * 0, y:p.y }));
-    if (MC_SHOW.svc) ['off', 'food', 'shop', 'sport', 'pub', 'health', 'edu', 'cult'].forEach(k => am.filter(p => p.k === k).forEach(p => pin(p, k)));
-    if (MC_SHOW.mov) am.filter(p => p.k === 'stop').forEach(p => pin(p, 'stop'));
+    ['off', 'food', 'shop', 'sport', 'pub', 'health', 'edu', 'cult'].filter(k => show(k, 'svc')).forEach(k => am.filter(p => p.k === k).forEach(p => pin(p, k)));
+    if (show('stop', 'mov')) am.filter(p => p.k === 'stop').forEach(p => pin(p, 'stop'));
     ctx.restore();
     /* the rings: 100 m, the Local Climate Zone's; 250 m and 500 m, the cool reach of a park or of water */
     [[100, 'LCZ'], [250, '250 m'], [500, '500 m']].forEach(([r, l]) => { ctx.save(); ctx.setLineDash(r === 100 ? [] : [6, 5]); ctx.strokeStyle = r === 100 ? '#B45309' : 'rgba(40,50,60,.55)'; ctx.lineWidth = r === 100 ? 1.6 : 1;
@@ -338,9 +345,10 @@ function buildMicroclimate(host, options) {
     ctx.textAlign = 'right'; ctx.fillStyle = '#6b7280'; ctx.font = '9.5px ' + SANS; ctx.fillText(SY('© OpenStreetMap contributors', '© contribuidores do OpenStreetMap', '© współtwórcy OpenStreetMap'), W - 8, W - 8);
     legend.innerHTML = [['water', SY('water', 'água', 'woda')], ['wood', SY('woods, scrub', 'mata, matos', 'las, zarośla')], ['green', SY('parks, grass, cemeteries', 'parques, relva, cemitérios', 'parki, trawniki, cmentarze')], ['farm', SY('farmland, orchards', 'cultivo, pomares', 'pola, sady')],
       ['res', SY('residential land', 'solo residencial', 'zabudowa mieszkaniowa')], ['paved', SY('commerce, car parks', 'comércio, parques de estacionamento', 'handel, parkingi')], ['ind', SY('industry, railway', 'indústria, ferrovia', 'przemysł, kolej')], ['bld', SY('buildings (to 170 m)', 'edifícios (até 170 m)', 'budynki (do 170 m)')]]
-      .map(([k, l]) => '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px"><i style="display:inline-block;width:11px;height:11px;border-radius:2px;background:' + COL[k] + '"></i>' + l + '</span>').join('')
-      + '<br>' + Object.keys(MC_CAT).map(k => '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px"><i style="display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border-radius:' + (k === 'stop' ? '3px' : '50%') + ';background:' + MC_CAT[k].c + ';color:#fff;font:700 8px ' + SANS + ';font-style:normal">' + (k === 'stop' ? 'B' : /food|shop|off/.test(k) ? '' : MC_CAT[k].g) + '</i>' + MC_CAT[k].n[+SY('0', '1', '2')] + '</span>').join('')
-      + '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px"><i style="display:inline-block;width:16px;height:3px;background:#059669"></i>' + SY('cycleway', 'ciclovia', 'droga rowerowa') + '</span><span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px"><i style="display:inline-block;width:16px;border-top:2px dotted #6B5B45"></i>' + SY('path for walking', 'percurso pedonal', 'ciąg pieszy') + '</span>'
+      .map(([k, l]) => chip(k, '<i style="display:inline-block;width:11px;height:11px;border-radius:2px;background:' + COL[k] + '"></i>', l)).join('')
+      + '<br>' + Object.keys(MC_CAT).map(k => chip(k, '<i style="display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border-radius:' + (k === 'stop' ? '3px' : '50%') + ';background:' + MC_CAT[k].c + ';color:#fff;font:700 8px ' + SANS + ';font-style:normal">' + (k === 'stop' ? 'B' : /food|shop|off/.test(k) ? '' : MC_CAT[k].g) + '</i>', MC_CAT[k].n[+SY('0', '1', '2')])).join('')
+      + chip('cycle', '<i style="display:inline-block;width:16px;height:3px;background:#059669"></i>', SY('cycleway', 'ciclovia', 'droga rowerowa')) + chip('foot', '<i style="display:inline-block;width:16px;border-top:2px dotted #6B5B45"></i>', SY('path for walking', 'percurso pedonal', 'ciąg pieszy'))
+      + (MC_SEL.size ? '<span role="button" tabindex="0" data-k="" style="margin:0 0 4px 4px;display:inline-block;padding:2px 10px;line-height:1.5;cursor:pointer;border-radius:12px;border:1px solid currentColor;background:transparent;color:inherit">' + SY('Show all', 'Ver tudo', 'Pokaż wszystko') + '</span>' : '<br>' + SY('Click an entry to see only that.', 'Carregue numa entrada para ver só essa.', 'Kliknij pozycję, aby zobaczyć tylko ją.'))
       + '<br>' + SY('Stops: B bus, T tram, R train, M metro.', 'Paragens: B autocarro, T elétrico, R comboio, M metro.', 'Przystanki: B autobus, T tramwaj, R pociąg, M metro.') + (AM.pending ? ' ' + SY('reading the services…', 'a ler os serviços…', 'wczytywanie usług…') : AM.failed ? ' ' + SY('the services could not be read — the public servers are busy', 'não foi possível ler os serviços — os servidores públicos estão ocupados', 'nie udało się odczytać usług — serwery są zajęte') : '')
       + '<br>' + (LC.pending || !WG.o ? SY('reading the land cover…', 'a ler a ocupação do solo…', 'wczytywanie pokrycia terenu…') : LC.failed ? SY('the land cover could not be read — the public servers are busy', 'não foi possível ler a ocupação do solo — os servidores públicos estão ocupados', 'nie udało się odczytać pokrycia terenu — serwery są zajęte') : '')
       + (!ENV.nb ? ' ' + SY('Buildings are off: turn the neighbours on in Place.', 'Os edifícios estão desligados: ligue os vizinhos em Lugar.', 'Budynki są wyłączone: włącz sąsiadów w Miejscu.') : NB.status === 'loading' ? ' ' + SY('reading the buildings…', 'a ler os edifícios…', 'wczytywanie budynków…') : '');
