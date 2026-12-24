@@ -107,7 +107,13 @@ function build(layout){
  for(const face of roof){if(face.name.endsWith('frente'))continue;const p=face.points,wall=face.normal[2]<.1,zinc=style.mansardColor&&(!face.main||face.name.includes('inferior')),roofColor=zinc?style.mansardColor:style.roof;polygon(p,wall?style.wall:roofColor,zinc?.25:0,wall?'wall':'roof');
   if(!wall&&face.main&&layout.roofType&&p.length>=3){const a=p[0],b=p[1],c=p.at(-1),d=p.length===4?p[2]:p.at(-1),length=Math.hypot(b[0]-a[0],b[1]-a[1]);
    const pitch=zinc?.55:style.detail==='porto'?.30:style.texture==='thatch'?.34:style.texture==='tile'?.34:style.texture==='slate'?.52:1.16,number=Math.max(1,Math.floor(length/pitch)),shade=new THREE.Color(roofColor).multiplyScalar(.78).getStyle();
-   for(let m=1;m<number;m++){const t=m/number,q=a.map((v,k)=>v+(b[k]-v)*t),r=c.map((v,k)=>v+(d[k]-v)*t);q[2]+=.018;r[2]+=.018;line(q,r,style.texture==='thatch'?.024:style.texture==='tile'?.028:.013,style.texture==='tile'?new THREE.Color(roofColor).multiplyScalar(.9).getStyle():shade,0,'roof-detail');}
+   if(style.texture==='slate'&&!zinc){ // lajetas em fiadas desencontradas, de tons variados (não são juntas corridas, que parecem chapa)
+    const top=p.length>2?c:a,rows=Math.max(3,Math.round(Math.hypot(top[0]-a[0],top[1]-a[1],top[2]-a[2])/.3)),tones=[.84,1,.93,1.12,.9].map(k=>new THREE.Color(roofColor).multiplyScalar(k).getStyle());
+    const mix=(u,v,t)=>u.map((x,k)=>x+(v[k]-x)*t),at=(s,t,dz)=>{const q=mix(mix(a,top,t),mix(b,d,t),s);q[2]+=dz;return q};
+    for(let j=0;j<rows;j++){const t0=j/rows,t1=(j+.93)/rows,w=Math.hypot(...mix(a,top,t0).map((x,k)=>x-mix(b,d,t0)[k])),n=Math.max(1,Math.round(w/.4));
+     for(let i=0;i<=n;i++){const s0=Math.max(0,(i-(j%2)/2)/n),s1=Math.min(1,(i+1-(j%2)/2)/n-.012);if(s1<=s0)continue;
+      polygon([at(s0,t0,.024),at(s1,t0,.024),at(s1,t1,.012),at(s0,t1,.012)],tones[(i*7+j*3+i*j)%tones.length],0,'roof-detail');}}
+   }else for(let m=1;m<number;m++){const t=m/number,q=a.map((v,k)=>v+(b[k]-v)*t),r=c.map((v,k)=>v+(d[k]-v)*t);q[2]+=.018;r[2]+=.018;line(q,r,style.texture==='thatch'?.024:style.texture==='tile'?.028:.013,style.texture==='tile'?new THREE.Color(roofColor).multiplyScalar(.9).getStyle():shade,0,'roof-detail');}
    if((style.detail==='gaioleiro'||style.detail==='porto')&&!zinc){const rows=Math.max(1,Math.floor(Math.hypot(c[0]-a[0],c[1]-a[1],c[2]-a[2])/.43)),tone=new THREE.Color(roofColor).multiplyScalar(.91).getStyle();for(let j=1;j<rows;j++){const t=j/rows,q=a.map((v,k)=>v+(c[k]-v)*t),r=b.map((v,k)=>v+(d[k]-v)*t);q[2]+=.020;r[2]+=.020;line(q,r,.007,tone,0,'roof-detail');}}
 
   }
