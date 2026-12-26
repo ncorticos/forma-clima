@@ -283,8 +283,11 @@ def alqueria(g):
     for u in (-4.6,-1.5,1.4): g.win('f',y,u,3.6,.85,1.25,shut='3f5f4a')
     # secadouro: fiada de vãos pequenos sob o beiral
     for i in range(9): g.door('f',y,-5.4+i*.98,z=5.0,w=.5,h=.45,c='3a2c22',frame=wh,arch=True)
-    for z in (1.2,3.8,6.4): g.win('f',y-.6,5.1,z,.8,1.1,grille=z<2)
-    for u in (-2,1.6): g.win('s',7.2,u,6.4,.7,.95);g.win('s',7.2,u,3.6,.7,.95)
+    for z in (1.2,3.8): g.win('f',y-.6,5.1,z,.8,1.1,grille=z<2)
+    for u in (-2,1.6): g.win('s',7.2,u,3.6,.7,.95)
+    # torreta do secadouro com galeria de arcos acima da fachada
+    for u in (3.75,4.75,5.75,6.6): g.door('f',y-.6,u,z=6.5,w=.6,h=.85,arch=True,c='3a2c22',frame='d8ccb0')
+    for u in (-2.4,-1,.4,1.8): g.door('s',7.2,u,z=6.5,w=.8,h=.85,arch=True,c='3a2c22',frame='d8ccb0')
     g.chimney(-3.8,1,7.2,wh)
 
 def pizarra(g):
@@ -370,7 +373,7 @@ def basque(g):
     for u in (-5,3.6): g.win('f',y,u,1.0,.9,1.15,shut=R,frame=R)
     for u in (-4.6,-1.2,2.6): g.win('f',y,u,3.5,.95,1.25,shut=R,frame=R)
     for u in (-2.2,-.2): g.win('f',y,u,6.0,.65,.8,shut=R,frame=R)
-    for u in (-4,0,4): g.win('s',6,u,1.0,.8,1.1,shut=R,frame=R);g.win('s',6,u,3.5,.8,1.1,shut=R,frame=R)
+    g.win('s',6,-2,3.5,.6,.8,shut=R,frame=R);g.win('s',6,3,1.2,.5,.6,frame=R)  # fachadas secundárias quase cegas
     g.chimney(2.4,1,7.8,wh)
 
 def buron(g):
