@@ -3,6 +3,7 @@ import bpy,sys,os,math,random
 from mathutils import Vector
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from mundo_dados import M
+import mundo_europa
 args=sys.argv[sys.argv.index('--')+1:];out=args[0];only=args[1:];os.makedirs(out,exist_ok=True)
 pts=[];mats={}
 def mat(c,rough=.8):
@@ -358,14 +359,15 @@ def setup():
     return s,c,o
 for key,v in M.items():
     if only and key not in only: continue
-    s,c,sun=setup();f=v['forma'];build(f);built=list(pts)
+    s,c,sun=setup();f=v['forma'];eur=key in mundo_europa.FN
+    mundo_europa.build(key,globals()) if eur else build(f);built=list(pts)
     bpy.ops.mesh.primitive_plane_add(size=900,location=(0,0,-.03));bpy.context.object.data.materials.append(mat('c2bba9' if key not in('svalbard','verkhoyansk','sakha-urasa','nera','yellowknife','mohe') else 'dfe3e4'))
     lo=Vector([min(p[i] for p in built) for i in range(3)]);hi=Vector([max(p[i] for p in built) for i in range(3)]);mid=(lo+hi)/2
-    el=math.radians(42 if f.get('shape') in('court','chorizo') else 26);az=math.radians(34 if f.get('shape')!='chorizo' else 48)
+    el=math.radians(42 if f.get('shape') in('court','chorizo') else 27 if eur else 26);az=math.radians(48 if f.get('shape')=='chorizo' else 30 if eur else 34)
     d=Vector((math.sin(az),-math.cos(az),0));view=Vector((d.x*math.cos(el),d.y*math.cos(el),math.sin(el)))
     c.location=mid+view*300;c.rotation_euler=(-view).to_track_quat('-Z','Y').to_euler();bpy.context.view_layer.update()
     inv=c.matrix_world.inverted();q=[inv@p for p in built]
     x0,x1=min(p.x for p in q),max(p.x for p in q);y0,y1=min(p.y for p in q),max(p.y for p in q)
-    c.location+=c.matrix_world.to_3x3()@Vector(((x0+x1)/2,(y0+y1)/2,0));c.data.ortho_scale=max(x1-x0,(y1-y0)*900/760)*1.14
+    c.location+=c.matrix_world.to_3x3()@Vector(((x0+x1)/2,(y0+y1)/2,0));c.data.ortho_scale=max(x1-x0,(y1-y0)*900/760)*(1.02 if eur else 1.14)
     sdir=Vector((.25,-.8,.9)).normalized();sun.rotation_euler=(-sdir).to_track_quat('-Z','Y').to_euler()
     s.render.filepath=os.path.join(os.path.abspath(out),key+'.jpg');bpy.ops.render.render(write_still=True);print('FEITO',key,flush=True)
