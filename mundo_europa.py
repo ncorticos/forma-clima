@@ -227,18 +227,19 @@ def palloza(g):
     g.gable(8.0,-1.5,10.6,1.3,3.1,45,'a89058','8a6a48','y',kind='thatch',t=.22)
 
 def masia(g):
-    st='c4a87e';w,d=11,10
-    g.walls(-w/2,-d/2,w/2,d/2,0,6.2,st,stone=True,keep=.5)
-    g.gable(-w/2,-d/2,w/2,d/2,6.2,21,'b0603f',st,'y',over=.55)
+    st='c4a87e';w,d=13,11
+    g.walls(-w/2,-d/2,w/2,d/2,0,8.1,st,stone=True,keep=.5)
+    g.gable(-w/2,-d/2,w/2,d/2,8.1,21,'b0603f',st,'y',over=.55)
     y=-d/2
     g.door('f',y,0,w=1.6,h=1.9,voussoir=True,frame='bfae8c')
     for u in (-3.6,3.6): g.win('f',y,u,1.1,.8,.8,lintel='d8c9a6',grille=True,frame='d8c9a6')
     for u in (-3.4,0,3.4): g.win('f',y,u,3.9,1.0,1.45,shut='6b4a30',lintel='d8c9a6',frame='d8c9a6')
     g.box(-.9,y-.7,3.72,.9,y,3.86,'bfae8c');g.rail(-.88,.88,y-.66,3.86,'26282a',.13)
-    g.win('f',y,0,6.45,.8,.55,arch=True,frame='d8c9a6',sill=False)
+    for u in (-3.4,0,3.4): g.win('f',y,u,6.35,.8,.6,arch=True,frame='d8c9a6',sill=False)
+    for u in (-2.8,.2,3.0): g.win('s',w/2,u,6.35,.7,.6,arch=True,frame='d8c9a6',sill=False)
     for u in (-2.8,.2,3.0): g.win('s',w/2,u,3.9,.8,1.1,lintel='d8c9a6',frame='d8c9a6')
     g.win('s',w/2,-1,1.2,.6,.7,grille=True,frame='d8c9a6')
-    g.chimney(2.6,1,7.2,'b59a72')
+    g.chimney(2.6,1,9.6,'b59a72')
     g.walls(w/2,-1.5,w/2+5,d/2,0,3.2,st,stone=True,keep=.5)
     for u in (w/2+1.4,w/2+3.6): g.door('f',-1.5,u,w=1.5,h=1.8,arch=True,c='3a2a1e')
     g.gable(w/2,-1.5,w/2+5,d/2,3.2,20,'a85a3a',st,'x')
@@ -622,20 +623,23 @@ def cicladas(g):
         g.cyl(x,yy,.26,.34,0,.45,'b86a46',10);g.blob(x,yy,.75,.45,'4f7a3a');g.blob(x+.15,yy-.1,.95,.2,'c2417a')
 
 def pelion(g):
-    st='b3ab9b';wh='efe9da';wd='6a4a32';y=-4.5
-    g.walls(-6,y,6,4.5,0,5.4,st,stone=True,keep=.75,a=.15,d=.05)
-    g.walls(-6.8,y-.9,6.8,4.9,5.4,8.3,wh)
-    for u in [-6.2+i*1.55 for i in range(9)]:
-        g.mesh([(u-.08,y,4.3),(u+.08,y,4.3),(u+.08,y-.85,5.4),(u-.08,y-.85,5.4)],[(0,1,2,3)],wd)
-    g.face('f',y-.9,-6.8,6.8,5.35,5.55,.1,wd);g.face('s',6.8,y-.9,4.9,5.35,5.55,.1,wd)
-    g.hip(-6.8,y-.9,6.8,4.9,8.3,23,'7d7f7c',over=.9,kind='slate',t=.24)
-    for u in (-5.4,-3.6,-1.8,0,1.8,3.6,5.4): g.win('f',y-.9,u,6.0,.85,1.45,frame=wd,lintel=None,sill=False);g.win('f',y-.9,u,7.6,.7,.35,frame=wd,glass='7a9a8a',sill=False)
-    for u in (-3,-.9,1.2,3.3): g.win('s',6.8,u,6.1,.85,1.4,frame=wd,sill=False)
-    g.door('f',y,0,w=1.6,h=2.0,arch=True,voussoir=True,c=wd,frame='d8d0bc')
-    for u in (-4,4): g.win('f',y,u,1.3,.55,.8,frame='d8d0bc',grille=True)
-    for u in (-4,-1.5,1.5,4): g.win('f',y,u,3.3,.75,1.1,frame='d8d0bc',shut=wd)
-    for u in (-2,2): g.win('s',6,u,3.3,.75,1.1,frame='d8d0bc');g.win('s',6,u,1.3,.55,.7,frame='d8d0bc',grille=True)
-    g.chimney(-3,1,9.6,wh)
+    # planta em L; paredes de 0,9–1 m, piso alto leve saliente 0,5 m, beiral 0,7 m (fontes em FOTOGRAFIAS.json)
+    st='b3ab9b';wh='efe9da';wd='6a4a32';y=-4
+    g.walls(-5,y,5,2,0,5.6,st,stone=True,keep=.75,a=.15,d=.05)
+    g.walls(1,2,5,5,0,5.6,st,stone=True,keep=.75,a=.15,d=.05)
+    g.walls(-5.5,y-.5,5.5,2,5.6,8.4,wh);g.walls(1,2,5.5,5,5.6,8.4,wh)
+    for u in [-4.8+i*1.37 for i in range(8)]:
+        g.mesh([(u-.08,y,4.8),(u+.08,y,4.8),(u+.08,y-.48,5.6),(u-.08,y-.48,5.6)],[(0,1,2,3)],wd)
+    g.face('f',y-.5,-5.5,5.5,5.55,5.75,.1,wd);g.face('s',5.5,y-.5,5,5.55,5.75,.1,wd)
+    g.hip(1,1,5.5,5,8.4,23,'767875',over=.7,kind='slate',t=.2)
+    g.hip(-5.5,y-.5,5.5,2,8.4,23,'7d7f7c',over=.7,kind='slate',t=.24)
+    for u in (-4.4,-3,-1.6,-.2,1.2,2.6,4.2): g.win('f',y-.5,u,6.35,.55,.95,frame=wd,sill=False);g.win('f',y-.5,u,7.6,.55,.35,frame=wd,glass='7a9a8a',sill=False)
+    for u in (-2.4,-.9,.6): g.win('s',5.5,u,6.35,.55,.95,frame=wd,sill=False)
+    g.door('f',y,0,w=1.5,h=1.9,arch=True,voussoir=True,c=wd,frame='d8d0bc')
+    for u in (-3.2,3.2): g.win('f',y,u,1.3,.45,.95,frame='d8d0bc',grille=True);g.win('f',y,u,3.4,.45,.95,frame='d8d0bc',shut=wd)
+    g.win('f',y,0,3.4,.45,.95,frame='d8d0bc',shut=wd)
+    for u in (-2,.6,3.6): g.win('s',5,u,3.4,.45,.95,frame='d8d0bc');g.win('s',5,u,1.3,.45,.95,frame='d8d0bc',grille=True)
+    g.chimney(-2.6,0,9.4,wh);g.chimney(3,3.4,9.2,wh)
 
 def zagori(g):
     st='a8a294';y=-3.6

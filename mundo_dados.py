@@ -168,15 +168,22 @@ def eu(key,pais,regiao,lat,lon,nome,forma,nota,lingua,titulo):
     import urllib.parse
     add(key,regiao+' · '+pais,lat,lon,nome,forma,nota,['Wikipédia ('+lingua+'), '+titulo,'https://'+lingua+'.wikipedia.org/wiki/'+urllib.parse.quote(titulo.replace(' ','_'))])
     M[key]['pais']=pais
+    M[key]['fontes']+=LIT.get(key,[])
     r=FOTOS.get(key,{})
     M[key]['fontes']+=[x for i,f in enumerate(r.get('fotografias',[])) for x in [['Fotografia'+(' '+str(i+1) if len(r['fotografias'])>1 else '')+': '+(f['autor'][:40] or 'Wikimedia Commons')+(' ('+f['licenca']+')' if f['licenca'] else ''),f['pagina']]]]
     n=len(r.get('fotografias',[]))
     M[key]['nota']+=' Desenho a partir de fotografias'+(' do tipo' if n else '')+(', incluindo miniaturas de '+r['miniaturas'] if r.get('miniaturas') else '')+'; vãos, anexos e envolvente são ilustrativos.'
 P='Espanha'
+LIT={
+ 'es-masia':[['Curós Vilà, La masía: una mirada retrospectiva','https://www.upo.es/area-historia-arte/wp-content/uploads/2019/04/Juan_Curos_Vila_La_masia._Una_mirada_retrospectiva_hacia_la_contemporaneidad.pdf']],
+ 'fr-borie':[['Wikipédia (fr), Village des Bories','https://fr.wikipedia.org/wiki/Village_des_Bories']],
+ 'gr-pelion':[['Sakarellou-Tousi e Lau, PLEA 2009','https://web.faaad.ulaval.ca/plea2009/Papers/2.STRATEGIES/2.3%20Post-Occupancy%20Evaluation/POSTER/2-3-19-PLEA2009Quebec.pdf'],
+  ['Tsiouni, TU Wien 2014','https://repositum.tuwien.at/bitstream/20.500.12708/5667/2/Tsiouni%20Aikaterini%20-%202014%20-%20Thermal%20behavior%20of%20vernacular%20stone%20buildings%20in...pdf']],
+}
 FOTOS=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'modelos/mundo/FOTOGRAFIAS.json')))
 eu('es-barraca',P,'Huerta de Valência',39.33,-0.35,'Barraca valenciana',t(5,9,2,2.4,roof='gable',pitch=55,wall='f2efe6',rc='b08d4f'),'Planta retangular de cerca de 9 × 5 m, telhado muito inclinado e porta a sul (fonte); o andar de cima servia o bicho-da-seda. Alturas estimadas.','es','Barraca (vivienda)')
 eu('es-palloza',P,'Ancares (Lugo e León)',42.833,-6.85,'Palloza',t(14,14,1,2.0,shape='round',rise=4.5,wall='8d877a',rc='a58a4e'),'Planta circular ou oval de 10 a 20 m, paredes baixas de pedra e cobertura cónica de colmo de centeio (fonte). Diâmetro de 14 m escolhido dentro do intervalo; alturas estimadas.','es','Palloza')
-eu('es-masia',P,'Catalunha',41.93,2.25,'Masia',t(12,10,2,3.0,roof='gable',pitch=22,wall='c2a783',rc='a8553c',ext=['chimney']),'Em regra dois pisos, lavoura em baixo e habitação em cima, por vezes um terceiro para celeiro (fonte). Medidas estimadas.','es','Masía')
+eu('es-masia',P,'Catalunha',41.93,2.25,'Masia',t(13,11,3,2.7,roof='gable',pitch=22,wall='c2a783',rc='a8553c',ext=['chimney']),'Três pisos na maioria: animais em baixo, habitação no primeiro e celeiro no desvão; paredes espessas de pedra, vãos entre apoios de 4 a 6 m e esquema clássico de três crujias (Curós Vilà). Largura e fundo deduzidos das crujias; alturas estimadas.','es','Masía')
 eu('es-pasiega',P,'Vales do Pas e Miera (Cantábria)',43.15,-3.76,'Cabana pasiega',t(7,10,2,2.4,roof='gable',pitch=24,ridge='y',wall='9b968b',rc='55585c'),'Uma nave em dois pisos, estábulo em baixo e palheiro em cima, alvenaria de calcário e lajes de ardósia (fonte). Medidas estimadas.','es','Cabaña pasiega')
 eu('es-casona',P,'Asón e Soba (Cantábria)',43.23,-3.45,'Casona montanhesa',t(13,10,2,3.2,roof='hip',pitch=24,wall='c3b394',rc='a8553c',ext=['balcony','chimney']),'Nas casonas de Asón e Soba: planta quadrada, dois ou três pisos, telhado de quatro águas e varandas corridas (fonte). Medidas estimadas.','es','Casona montañesa')
 eu('es-alqueria',P,'Huerta de Granada',37.19,-3.65,'Alquería',t(12,10,2,3.2,roof='gable',pitch=24,wall='efe6d2',rc='a8553c',ext=['chimney']),'Habitação no rés-do-chão e piso de cima usado como secadouro (andana) (fonte). Medidas estimadas.','es','Alquería')
@@ -203,7 +210,7 @@ eu('it-baglio',P,'Trapani (Sicília)',37.90,12.60,'Baglio',t(32,28,2,3.2,shape='
 eu('it-pajara',P,'Salento',40.10,18.20,'Pajara',t(6,6,1,2.0,shape='round',rise=1.6,wall='b7ab90',rc='a99d83'),'Pedra seca, forma de tronco de cone, planta circular ou quadrangular (fonte); os dois degraus, o terraço e a escada exterior vêm das fotografias. Medidas estimadas.','it','Pajaru')
 P='Grécia'
 eu('gr-cicladas',P,'Cíclades',36.72,25.28,'Casa cúbica cicládica',t(3,4,1,2.5,roof='flat',wall='f7f7f2',rc='e8e6de',win='small'),'Cubo de um só compartimento, 3 × 4 m e 2,5 m de altura, paredes de 60 a 80 cm, vãos pequenos, em geral virado a sueste, com um vão a norte (fonte). O corpo anexo, o forno e o pátio são ilustrativos.','el','Κυκλαδίτικη αρχιτεκτονική')
-eu('gr-pelion',P,'Pelion',39.39,23.10,'Archontiko do Pelion',t(12,9,3,2.8,roof='hip',pitch=25,over=.7,wall='e8e0cc',rc='6c6f72',base='a39d90',ext=['chimney']),'Em regra três pisos, o primeiro de pedra e os de cima em pedra e madeira, o último em consola; lajes na cobertura (fonte). Medidas estimadas.','el','Πηλιορείτικη αρχιτεκτονική')
+eu('gr-pelion',P,'Pelion',39.39,23.10,'Archontiko do Pelion',t(9,7,3,2.8,roof='hip',pitch=25,over=.7,wall='e8e0cc',rc='6c6f72',base='a39d90',ext=['chimney']),'Dois ou três pisos, planta em L ou Π; paredes de pedra de 0,9 a 1 m nos dois de baixo, piso alto leve (0,15 m) saliente cerca de 0,5 m a sul, cobertura de lajes de xisto com beiral de 0,7 m (Sakarellou-Tousi e Lau, 2009; Tsiouni, 2014). Área por piso ajustada a um exemplar de 184 m² brutos.','el','Πηλιορείτικη αρχιτεκτονική')
 eu('gr-zagori',P,'Zagori (Epiro)',39.87,20.75,'Casa de pedra do Zagori',t(10,7,1,3.0,roof='hip',pitch=24,wall='9d988c',rc='76797b',win='small',ext=['chimney']),'Até ao século XVIII, pequenas casas retangulares de um piso, com cave para estábulos, em pedra local e lajes de xisto (fonte). Medidas estimadas.','el','Ζαγόρι')
 
 if __name__=='__main__':
