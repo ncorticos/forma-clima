@@ -98,7 +98,9 @@ def house(f,ox=0,wall=None,idx=0):
         openings(x0,y0,x1,y1,z0+h,n-1,h,f.get('win',''),False,'f2ecdc')
     else:
         box(x0,y0,z0,x1,y1,z1,wall)
-        lines(x0,y0,x1,y1,z0,z1,wall,f.get('lines'))
+        if f.get('base'): box(x0-.06,y0-.06,z0,x1+.06,y1+.06,z0+h,f['base'])
+        lines(x0,y0,x1,y1,z0+(h if f.get('base') else 0),z1,wall,f.get('lines'))
+        if f.get('lines')=='timber': timber(x0,y0,x1,y1,z0,n,h)
         if 'recess' in ext:
             box(ox-L*.22,y0-.03,z0,ox+L*.22,y0,z0+h*.82,'3a2a1e')
             for i in range(4):
@@ -277,9 +279,58 @@ def gables_row(f):
         else: window('front',x0+w/2,1.0,.8,.75,-D/2-.08,'7a2f26')
         window('front',x0+w/2,hh+.15,.45,.45,-D/2-.08,'7a2f26')
     for x in [-f['L']/2+i*w for i in range(n+1)]: box(x-.3,-D/2-.35,0,x+.3,D/2,h*.82,'6b6456');box(x-.3,-D/2-.35,h*.82,x+.3,D/2,h*.95,f['rc'])
+def timber(x0,y0,x1,y1,z0,n,h,c='4a2f1e'):
+    for i in range(n+1):
+        z=z0+i*h-(.1 if i==n else 0);box(x0-.03,y0-.11,z,x1+.03,y0,z+.12,c);box(x1,y0,z,x1+.11,y1,z+.12,c)
+    def diag(p,q,axis):
+        a,b=Vector(p),Vector(q);d=(b-a).normalized();o=d.cross(Vector((0,1,0) if axis=='y' else (1,0,0))).normalized()*.06
+        mesh([tuple(a-o),tuple(a+o),tuple(b+o),tuple(b-o)],[(0,1,2,3)],c)
+    for face,a,b in (('y',x0,x1),('x',y0,y1)):
+        k=max(2,int((b-a)/1.6))
+        for j in range(k+1):
+            u=a+(b-a)*j/k
+            if face=='y': box(u-.06,y0-.11,z0,u+.06,y0,z0+n*h,c)
+            else: box(x1,u-.06,z0,x1+.11,u+.06,z0+n*h,c)
+        for i in range(n):
+            for j in (0,k-1):
+                u,w=a+(b-a)*j/k,a+(b-a)*(j+1)/k;za,zb=(z0+i*h,z0+(i+1)*h) if j==0 else (z0+(i+1)*h,z0+i*h)
+                if face=='y': diag((u,y0-.12,za),(w,y0-.12,zb),'y')
+                else: diag((x1+.12,u,za),(x1+.12,w,zb),'x')
+def door_round(r,h): box(-.55,-r-.12,0,.55,-r+.3,min(1.8,h),'3a2a1e');box(-.7,-r-.1,min(1.8,h),.7,-r+.3,min(1.8,h)+.18,'b9b0a0')
+def roundhouse(f):
+    r=f['L']/2;h=f['h'];rise=f['rise'];loft(ring(0,0,r,0),ring(0,0,r,h),f['wall']);loft(ring(0,0,r+.45,h-.15),ring(0,0,.12,h+rise),f['rc'])
+    for k in range(1,int(h/.35)+1): loft(ring(0,0,r+.02,k*.35),ring(0,0,r+.02,k*.35+.03),shade(f['wall'],.8))
+    door_round(r,h)
+def trullo(f):
+    a=f['L']/2;h=f['h'];rise=f['rise'];box(-a,-a,0,a,a,h,f['wall']);r=a*1.02;n=16
+    for k in range(n):
+        z=h+k*rise/n;rr=r*(1-k/n)+.18;loft(ring(0,0,rr,z),ring(0,0,rr-r/n*.45,z+rise/n),shade(f['rc'],1.0 if k%2 else .9));loft(ring(0,0,rr-r/n*.45,z+rise/n),ring(0,0,rr-r/n,z+rise/n),f['rc'])
+    loft(ring(0,0,.24,h+rise),ring(0,0,.16,h+rise+.35),'ece7da');box(-.55,-a-.06,0,.55,-a+.02,1.85,'3a2a1e');window('side',0,1.0,.45,.55,a,'ece7da')
+def dome(f):
+    L,D,h,rise=f['L'],f['D'],f['h'],f['rise'];x0,x1,y0,y1=-L/2,L/2,-D/2,D/2;box(x0,y0,0,x1,y1,h,f['wall']);box(x0-.1,y0-.1,h,x1+.1,y1+.1,h+.18,f['rc'])
+    for cx in (-L/4,L/4):
+        rx,ry=L/4-.15,D/2-.3;prev=None
+        for k in range(9):
+            a=k/8*math.pi/2*.999;s=math.cos(a);z=h+.18+rise*math.sin(a)
+            cur=[(cx+rx*s*math.cos(2*math.pi*i/32),ry*s*math.sin(2*math.pi*i/32),z) for i in range(32)]
+            if prev: loft(prev,cur,f['rc'])
+            prev=cur
+    box(-.55,y0-.08,0,.55,y0,2.0,'3f6c5a');box(-.75,y0-.06,0,.75,y0-.02,2.2,'efebe0')
+    for u in (-L*.33,L*.33): window('front',u,1.2,.6,.7,y0,'efebe0')
+    window('side',0,1.2,.6,.7,x1,'efebe0')
+def nave(f):
+    L,D,H=f['L'],f['D'],f['h'];n=14
+    for k in range(n):
+        t_=k/n;w=(D/2)*math.cos(t_*math.pi/2*.93);l=L/2-(D/2-w)*.8
+        box(-l,-w,k*H/n,l,w,(k+1)*H/n,shade(f['wall'],.93+.12*((k*7)%5)/5))
+    box(-.55,-D/2-.05,0,.55,-D/2+.3,1.6,'2e241a');box(-.8,-D/2-.08,1.6,.8,-D/2+.3,1.85,'8f856f')
 def build(f):
     s=f.get('shape','')
     if s=='court': court(f)
+    elif s=='round': roundhouse(f)
+    elif s=='trullo': trullo(f)
+    elif s=='dome': dome(f)
+    elif s=='nave': nave(f)
     elif s=='chorizo': chorizo(f)
     elif s=='yurt': yurt(f)
     elif s=='cone': cone(f)
