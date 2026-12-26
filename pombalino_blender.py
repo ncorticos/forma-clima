@@ -120,12 +120,13 @@ if corner:
 if corner:
     trapeira(S,6.2,3.0,2.8,2.35)
     trapeira(A,6.3,3.0,2.8,2.35)
-    trapeira(A,10.6,1.6,1.8,1.4,.9)
+    # a pequena vai para a rua lateral: em Assunção a água do tardoz não a deixa assentar
+    trapeira(S,10.6,1.6,1.8,1.4,.9)
 else:
     # The smaller three-water dormers repeat every two façade bays, as in the CML typology.
     for i in range(0,front_bays,2):
         c=1.05+(LS-1.30)*(i+.5)/front_bays
-        trapeira(S,c,1.6,1.8,1.55,.9,lift=.42,overhang=.22)
+        trapeira(S,c,1.6,1.8,1.55,.9,lift=.42,overhang=.22,agua=LA/2)
 # Masonry flues from the kitchens, grouped near the ridge on the courtyard side.
 chimney_count=max(1,math.ceil(front_bays/3))
 for i in range(chimney_count):

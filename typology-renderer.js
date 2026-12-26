@@ -153,7 +153,7 @@ function build(layout){
   if(d.gaioleiro){polygon([p(-d.w,0,top),p(d.w,0,top),p(0,0,top+d.rr)],style.trim,0,'detail');
    for(const side of [-1,1])line(p(side*(gw+.05),.04,lo-.05),p(side*(gw+.05),.04,hi+.09),.055,style.trim);
    line(p(-gw-.05,.04,hi+.07),p(gw+.05,.04,hi+.07),.05,style.trim);line(p(-gw-.05,.04,lo-.05),p(gw+.05,.04,lo-.05),.05,style.trim);}
-  for(const s of [-d.w,d.w])polygon([p(s,0,z),p(s,-d.p,z),p(s,-d.p,top),p(s,0,top)],dormSide,0,'wall');
+  for(const s of [-d.w,d.w])polygon([p(s,0,z),p(s,-(d.pw||d.p),z),p(s,-(d.pw||d.p),top),p(s,0,top)],dormSide,0,'wall');
  }
  // Roof elements of urban vernacular houses are preserved in the 3D presentation.
  if(style.roofFeature==='olhao'&&!layout.roofType){

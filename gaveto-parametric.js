@@ -60,9 +60,14 @@
    for(const [d,z0,z1] of [[.10,-.28,-.16],[.20,-.16,-.02],[.30,-.02,.10]])boxPart({face:face.face,center:0,z:Z,sx:1,sd:1,sz:1},-face.length/2,face.length/2,-.30,d,z0,z1,'beiral / cornija');
    // One dormer per approximately two bays, leaving the corner hip clear.
    const start=Math.min(face.length*.54,Math.max(2.4,halfW*.65+1.1)),endDorm=Math.max(start,face.length-1.6),usable=endDorm-start;
-   const fixed=type==='intercalar'?face.centers.filter((_,i)=>i%2===0).map(c=>halfL-c):exact?(face.face===0?[6.2]:[6.3,10.6]):null,count=fixed?fixed.length:Math.max(1,Math.floor(usable/4.5)+1);
+   const fixed=type==='intercalar'?face.centers.filter((_,i)=>i%2===0).map(c=>halfL-c):exact?(face.face===0?[6.2,10.6]:[6.3]):null,count=fixed?fixed.length:Math.max(1,Math.floor(usable/4.5)+1);
+   let last=-Infinity;
    for(let i=0;i<count;i++){
-    const distance=fixed?fixed[i]:start+(i+.5)*usable/count,center=face.face===0?halfL-distance:-halfW+distance,big=type!=='intercalar'&&i%2===0&&face.length>=6,kind=type==='intercalar'?'dormerHistoric':big?'dormerBig':'dormerSmall',s=exact?1:type==='intercalar'?Math.min(1,W/8,face.pitch/2.5):Math.min(1,W/9,Math.max(.55,(face.length-start)/((big?3.84:2.44)*count))),sz=exact?1:clamp(W/12.7,.55,1),recuo=(big?.55:.9)*s;
+    let distance=fixed?fixed[i]:start+(i+.5)*usable/count;
+    const big=type!=='intercalar'&&i%2===0&&face.length>=6,kind=type==='intercalar'?'dormerHistoric':big?'dormerBig':'dormerSmall',s=exact?1:type==='intercalar'?Math.min(1,W/8,face.pitch/2.5):Math.min(1,W/9,Math.max(.55,(face.length-start)/((big?3.84:2.44)*count))),sz=exact?1:clamp(W/12.7,.55,1),recuo=(big?.55:.9)*s;
+    // fora da referência, a mansarda tem de caber na água sem cavalgar um rincão; senão sai
+    if(!exact&&type==='gaveto'){const clear=(big?6:4.2)*s,max=face.face===1?face.length-clear:face.length-(big?1.9:1.1)*s;distance=Math.min(Math.max(distance,clear),max);if(distance<clear-.01||distance-last<(big?3.8:2.4)*s)continue;last=distance;}
+    const center=face.face===0?halfL-distance:-halfW+distance;
     const m={type:kind,face:face.face,center,z:Z,sx:s,sd:s,sz,floor:floors+1};module(m);pane(m,floors+1,i);
     dormers.push({ux:face.face===1,sign:face.face===1?1:-1,u:face.face===0?center:halfL-recuo,v:face.face===0?-halfW+recuo:center,z:Z+(type==='intercalar'?.42:.1)*sz,w:(big?1.5:.8)*s,p:(big?2.8:1.8)*s,ht:(type==='intercalar'?1.55:big?2.35:1.4)*sz,rr:.85*sz,e:(type==='intercalar'?.22:.42)*s,eave:.14*sz,hip:true});
    }

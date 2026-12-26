@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three/three.module.min.js';
-import {blockState,blockSceneFor} from './urban-block-viewer.js?v=2.29.0';
-import {typologyModel} from './typology-renderer.js?v=2.29.0';
+import {blockState,blockSceneFor} from './urban-block-viewer.js?v=2.59.0';
+import {typologyModel} from './typology-renderer.js?v=2.59.0';
 
 let active=null,renderer,frame=0,sequence=0,windJob=null;
 const prefs=new Map(),num=(x,n=1)=>Number.isFinite(x)?x.toLocaleString('pt-PT',{maximumFractionDigits:n}):'—',clamp=(x,a,b)=>Math.max(a,Math.min(b,x));

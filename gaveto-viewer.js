@@ -9,7 +9,7 @@
     frame = requestAnimationFrame(async () => {
       frame = 0;
       try {
-        viewer ||= import('./gaveto-renderer.js?v=2.29.0');
+        viewer ||= import('./gaveto-renderer.js?v=2.59.0');
         const module = await viewer;
         await module.redraw(latestYaw, latestPitch);
       } catch (error) { console.warn('Visualização Blender:', error); }
@@ -17,7 +17,7 @@
   };
   window.drawGavetoMap = (map, configuration) => {
     if (!configuration && !viewer) return;
-    viewer ||= import('./gaveto-renderer.js?v=2.29.0');
+    viewer ||= import('./gaveto-renderer.js?v=2.59.0');
     viewer.then(module => module.syncMapModel(map, configuration)).catch(error => console.warn('Modelo Blender no mapa:',error));
   };
   let analysisFrame=0,latestAnalysis=null;
@@ -26,7 +26,7 @@
     if(analysisFrame)return;
     analysisFrame=requestAnimationFrame(async()=>{
       analysisFrame=0;
-      viewer ||= import('./gaveto-renderer.js?v=2.29.0');
+      viewer ||= import('./gaveto-renderer.js?v=2.59.0');
       try{(await viewer).redrawAnalysis(...latestAnalysis);}catch(error){console.warn('Análise Blender:',error);}
     });
   };

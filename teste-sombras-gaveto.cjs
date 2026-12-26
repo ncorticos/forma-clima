@@ -173,9 +173,16 @@ const newCorner=context.window.PombalinoGavetoOpenings,newIntercal=context.windo
 assert.equal(newCorner.openings.length,52);assert.equal(newIntercal.openings.length,41);
 const street=newCorner.openings.filter(w=>w.face!==2);
 assert.equal(street.length,47);
-for(let i=0;i<street.length;i++){
-  assert.deepEqual(street[i].clearCentroid,openings.openings[i].clearCentroid);
-  assert.equal(street[i].clearArea,openings.openings[i].clearArea);
+// A trapeira pequena passou de Assunção para a rua lateral (no saguão a água do tardoz não a deixava assentar):
+// é o mesmo vão, noutro sítio; os restantes têm de ser iguais à referência.
+const small=list=>list.filter(w=>w.floor===6).reduce((a,w)=>a.grossArea<w.grossArea?a:w);
+const moved=small(street),ref=small(openings.openings);
+assert.equal(moved.face,0);assert.equal(ref.face,1);assert.equal(moved.clearArea,ref.clearArea);
+const rest=street.filter(w=>w!==moved),refRest=openings.openings.filter(w=>w!==ref);
+assert.equal(rest.length,refRest.length);
+for(let i=0;i<rest.length;i++){
+  assert.deepEqual(rest[i].clearCentroid,refRest[i].clearCentroid);
+  assert.equal(rest[i].clearArea,refRest[i].clearArea);
 }
 for(const [archKey,source,L,W,expected,courtLength] of [['pt-pombalino-gaveto',newCorner,15.6,12.7,5,2.2],['pt-pombalino',newIntercal,14,12,20,14]]){
   const layout=Parametric.layout({archKey,L,W,Z:18,floors:5},openings,moduleShadows,geometry.parts,source);

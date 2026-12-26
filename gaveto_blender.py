@@ -318,13 +318,18 @@ while x < LA:        # canudos da água sobre a Assunção
     yy = min(x, D)
     A.bar([(x, .12, zb + .03), (x, -yy, zb + .03 + rise * yy / D)], None, .04, TELHA); x += .27
 
-def trapeira(F, uc, w, prof, h, recuo=.55, lift=.10, overhang=.42):
+def trapeira(F, uc, w, prof, h, recuo=.55, lift=.10, overhang=.42, agua=6.35):
     """Trapeira com cobertura de três águas e beirado de telha."""
     z0 = TOP + lift
     d0, d1 = -recuo - prof, -recuo
+    # o corpo e a cobertura prolongam-se até entrarem na água principal (30°, `agua` m de vão):
+    # sem isto fica uma folga aberta entre a trapeira e o telhado
+    t = math.tan(math.radians(30)); zb = TOP + .09
+    entra = lambda z, lim: min(d0, -min((z - zb) / t + .12, lim))
+    de = entra(z0 + h + .14, agua - .1); dr = entra(z0 + h + .14 + .85, agua - .02)
     for s in (-1, 1):
         u = uc + s * (w / 2 - .12)
-        F.box(u - .12, u + .12, d0, d1, z0, z0 + h, REBOCO)
+        F.box(u - .12, u + .12, de, d1, z0, z0 + h, REBOCO)
     vw = w - .75
     F.box(uc - w / 2 + .24, uc - vw / 2, d1 - .25, d1, z0, z0 + h, REBOCO)
     F.box(uc + vw / 2, uc + w / 2 - .24, d1 - .25, d1, z0, z0 + h, REBOCO)
@@ -333,16 +338,16 @@ def trapeira(F, uc, w, prof, h, recuo=.55, lift=.10, overhang=.42):
     for k in range(5):
         u = uc - vw / 2 + vw * k / 4
         F.box(u - .03, u + .03, d1 - .22, d1 - .17, z0, z0 + h - .35, BRANCO if k in (1, 2, 3) else CAIXA)
-    F.box(uc - w / 2 - .18, uc + w / 2 + .18, d0, d1 + .18, z0 + h, z0 + h + .14, BRANCO, .02)
+    F.box(uc - w / 2 - .18, uc + w / 2 + .18, de, d1 + .18, z0 + h, z0 + h + .14, BRANCO, .02)
     e = overhang; zr = z0 + h + .14
-    c = [F.P(uc - w / 2 - e, d0, zr), F.P(uc + w / 2 + e, d0, zr), F.P(uc + w / 2 + e, d1 + e, zr), F.P(uc - w / 2 - e, d1 + e, zr)]
-    r0 = F.P(uc, d0, zr + .85); r1 = F.P(uc, d1 - w * .25, zr + .85)
+    c = [F.P(uc - w / 2 - e, de, zr), F.P(uc + w / 2 + e, de, zr), F.P(uc + w / 2 + e, d1 + e, zr), F.P(uc - w / 2 - e, d1 + e, zr)]
+    r0 = F.P(uc, dr, zr + .85); r1 = F.P(uc, d1 - w * .25, zr + .85)
     mesh('telhado trapeira', c + [r0, r1], [(0, 3, 5, 4), (1, 4, 5, 2), (3, 2, 5)], TELHA)
     k = uc - w / 2 - e + .06
     while k < uc + w / 2 + e:
         F.box(k, k + .1, d1 + e - .12, d1 + e + .07, zr - .05, zr + .03, TELHA, .02)
         k += .2
-    d = d0 + .1
+    d = de + .2
     while d < d1 + e:
         for s in (-1, 1):
             u = uc + s * (w / 2 + e)

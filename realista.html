@@ -1,0 +1,44 @@
+<!doctype html><html lang="pt"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gaveto pombalino · 3D realista · Forma e Clima</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;font:14px system-ui}canvas{display:block;touch-action:none;background:linear-gradient(#a9c3e0,#e6e2d8 62%,#d9d3c6)}#t{position:fixed;left:12px;bottom:10px;right:12px;color:#333}#h{position:fixed;left:12px;top:10px;right:12px;color:#222}#h a{color:inherit}#h small{display:block;max-width:34em;margin-top:2px}</style>
+<div id="h"><a href="index.html">← Forma e Clima</a><br><b>Prédio pombalino de gaveto · 3D realista</b><small>Maqueta com materiais e luz calculados no Blender. O alçado é um arquétipo interpretativo, não o levantamento de um edifício.</small></div>
+<div id="t">A carregar…</div>
+<script type="module">
+import * as THREE from './vendor/three/three.module.min.js';
+import { GLTFLoader } from './vendor/three/GLTFLoader.js';
+const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));document.body.append(r.domElement);
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(24,1,.5,600);
+// céu para os reflexos dos vidros e do ferro
+const env=new THREE.Scene();{const g=new THREE.SphereGeometry(10,48,24),p=g.attributes.position,c=[];for(let i=0;i<p.count;i++){const y=p.getY(i)/10,col=new THREE.Color(y>0?'#e9eef2':'#6d675c');if(y>0)col.lerp(new THREE.Color('#5d8fd0'),Math.min(1,y*1.6));c.push(col.r,col.g,col.b)}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));env.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));}
+const map=new THREE.PMREMGenerator(r).fromScene(env).texture;sc.environment=map;
+const sun=new THREE.DirectionalLight('#ffe2b8',1.6);sun.position.set(.74,.52,.46);sc.add(sun);
+let az=.75,el=.32,dist=80,auto=true;const alvo=new THREE.Vector3(),P=new Map();
+function draw(){cam.position.set(alvo.x+dist*Math.cos(el)*Math.sin(az),alvo.y+dist*Math.sin(el),alvo.z+dist*Math.cos(el)*Math.cos(az));cam.lookAt(alvo);r.render(sc,cam)}
+function size(){r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?Math.min(55,24/cam.aspect):24;cam.updateProjectionMatrix();draw()}
+addEventListener('resize',size);
+const c=r.domElement;
+c.onpointerdown=e=>{auto=false;c.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY])};
+c.onpointerup=c.onpointercancel=e=>P.delete(e.pointerId);
+c.onpointermove=e=>{const a=P.get(e.pointerId);if(!a)return;const b=[e.clientX,e.clientY];
+ if(P.size>1){const o=[...P].find(([k])=>k!==e.pointerId)[1];zoom(Math.hypot(a[0]-o[0],a[1]-o[1])/Math.max(1,Math.hypot(b[0]-o[0],b[1]-o[1])))}
+ else if(e.shiftKey||e.buttons===2){const k=dist/1800;alvo.addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrix,0),-(b[0]-a[0])*k).addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrix,1),(b[1]-a[1])*k)}
+ else{az-=(b[0]-a[0])*.006;el=Math.max(.02,Math.min(1.35,el+(b[1]-a[1])*.004))}
+ P.set(e.pointerId,b);draw()};
+function zoom(f){dist=Math.max(8,Math.min(160,dist*f));draw()}
+c.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))},{passive:false});
+c.oncontextmenu=e=>e.preventDefault();
+let scene;
+try{const res=await fetch('modelos/pombalino-gaveto-realista.glb.gz?v=2.59.0');if(!res.ok)throw Error(res.status);
+ let bytes=await res.arrayBuffer();const h=new Uint8Array(bytes,0,2);
+ if(h[0]===31&&h[1]===139)bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ ({scene}=await new GLTFLoader().parseAsync(bytes,''));
+}catch(e){document.getElementById('t').textContent='Não foi possível carregar o modelo 3D. Verifique a ligação e recarregue.';throw e}
+scene.traverse(o=>{if(!o.isMesh)return;const m=o.material;
+ if(m.name.startsWith('COZIDO')){m.map.anisotropy=r.capabilities.getMaxAnisotropy();o.material=new THREE.MeshBasicMaterial({map:m.map,toneMapped:false,side:THREE.DoubleSide})}
+ else if(m.name.startsWith('VIDRO')){m.metalness=.55;m.roughness=.04;m.envMapIntensity=1.5;m.color.multiplyScalar(2.4)}
+ else {m.envMapIntensity=.6}});
+sc.add(scene);const bx=new THREE.Box3().setFromObject(scene);bx.getCenter(alvo);alvo.y=bx.max.y*.45;
+document.getElementById('t').textContent='Arrastar para rodar · roda do rato ou dois dedos para aproximar · Shift+arrastar para deslocar';
+size();window.ensaio={vista(a,e,d,y){auto=false;az=a;el=e;dist=d;if(y!=null)alvo.y=y;draw()}};
+(function gira(){if(auto){az+=.0025;draw()}requestAnimationFrame(gira)})();
+</script></html>
