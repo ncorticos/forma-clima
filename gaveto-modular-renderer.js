@@ -26,7 +26,7 @@ async function loadKit() {
 const world=([u,v,z])=>new THREE.Vector3(-v,z,u);
 function geometryFor(layout,kit){
  const {L,W,Z,levels,faces}=layout,hu=L/2,hv=W/2,groups=new Map();
- for(const [name,color] of [['empena meeira','#e9d9ad'],['chaminé rebocada','#d8c6a2'],['interior da chaminé','#36332d'],['service-stone','#d9c9a5'],['service-tile','#a98c69'],['service-iron','#343b3c']])if(!kit.materials.has(name))kit.materials.set(name,new THREE.MeshStandardMaterial({name,color,roughness:.9,side:THREE.DoubleSide}));
+ for(const [name,color] of [['empena meeira','#e9d9ad'],['chaminé rebocada','#d8c6a2'],['interior da chaminé','#36332d'],['service-stone','#d9c9a5'],['service-tile','#a98c69'],['service-iron','#343b3c'],['encosto','#4a4236']])if(!kit.materials.has(name))kit.materials.set(name,new THREE.MeshStandardMaterial({name,color,roughness:.9,side:THREE.DoubleSide}));
  function add(geometry,material,matrix=null){
   if(matrix)geometry.applyMatrix4(matrix);
   for(const name of Object.keys(geometry.attributes))if(name!=='position'&&name!=='normal')geometry.deleteAttribute(name);
@@ -76,6 +76,12 @@ function geometryFor(layout,kit){
  }
  if(layout.pombalino){
   box(-hu,-hu+.30,-hv+.4501,hv-.4501,0,Z,'empena meeira');
+  // nomenclatura de encosto: trama a 45° e contorno nas paredes encostadas ao edifício do lado
+  const trama=(comp,P)=>{for(let c=1-Z;c<comp;c++){const a=Math.max(0,-c),b=Math.min(Z,comp-c);if(b-a>.1)cylinder(P(c+a,a),P(c+b,b),.025,'encosto');}
+   for(const [p,q] of [[[0,0],[comp,0]],[[comp,0],[comp,Z]],[[comp,Z],[0,Z]],[[0,Z],[0,0]]])cylinder(P(...p),P(...q),.04,'encosto');};
+  trama(W,(s,z)=>[-hu-.02,s-hv,z]);
+  if(layout.pombalino==='intercalar')trama(W,(s,z)=>[hu+.02,s-hv,z]);
+  else trama(hu-layout.court.end,(s,z)=>[layout.court.end+s,hv+.02,z]);
   if(layout.pombalino==='intercalar')box(hu-.30,hu,-hv+.4501,hv-.4501,0,Z,'empena meeira');
   for(const level of levels){const z=level.z??Z;box(-hu+.30,hu-.50,-hv+.50,hv-.30,Math.max(0,z-.06),z+.02,'aro escuro');}
   box(-hu+1.20,hu-1.20,-hv+1.30,hv-1.0,0,Z,'aro escuro');

@@ -4,6 +4,8 @@
 3. gzip -9 -n saida.glb  (publica-se só o .gz, em modelos/pombalino-gaveto-realista.glb.gz)"""
 import bpy, math, sys, random
 from mathutils import Vector
+import sys; sys.path.insert(0, str(__import__('pathlib').Path(__file__).parent))
+import trapeiras_gaveto as trap
 
 out, RES, SPP = sys.argv[sys.argv.index('--')+1:][:3]
 RES, SPP = int(RES), int(SPP)
@@ -72,6 +74,7 @@ bpy.context.view_layer.update()
 for o in list(sc.objects):
     if o.type == 'MESH' and o.material_slots and o.material_slots[0].material.name == 'aro escuro' and min(o.dimensions.x, o.dimensions.y) > 5:
         bpy.data.objects.remove(o, do_unlink=True)
+trap.abre(sc)
 bpy.ops.object.select_all(action='DESELECT')
 for o in list(sc.objects):
     if o.type not in {'MESH', 'CURVE'} and o.type != 'LIGHT': bpy.data.objects.remove(o, do_unlink=True)

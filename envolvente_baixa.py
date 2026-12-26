@@ -159,7 +159,7 @@ S = 10.52
 bloco = 'defronte sul'; predio(-12.7, 0, -S-12.7, -S, 'NE'); predio(-28.2, -12.7, -S-12.7, -S, 'N')
 bloco = 'defronte nascente'; predio(S, S+12.7, 0, 15.6, 'WS'); predio(S, S+12.7, 15.6, 31.2, 'W')
 bloco = 'diagonal'; predio(S, S+12.7, -S-12.7, -S, 'NW')
-bloco = 'contiguo poente'; predio(-28.2, -15.7, 0, 12.7, 'S')
+bloco = 'contiguo poente'; predio(-28.2, -12.7, 0, 13.4, 'S')
 bloco = 'contiguo norte'; predio(-12.7, 0, 15.6, 31.2, 'E')
 bloco = 'longe'
 for x0, x1, y0, y1, f in ((-55, -38.7, -S-12.7, -S, 'NE'), (-55, -38.7, 0, 12.7, 'SE'), (-12.7, 0, 41.7, 58, 'ES'), (S, S+12.7, 41.7, 58, 'WS'),

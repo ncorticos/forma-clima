@@ -4,9 +4,9 @@
 #nav{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}#nav[hidden]{display:none}#nav button,#pad button{font:inherit;border:1px solid #0003;border-radius:8px;background:#fffd;color:#222;padding:7px 11px;cursor:pointer}#nav button[aria-pressed=true]{background:#263328;color:#e4f0a8}
 #pad{position:fixed;right:12px;bottom:96px;display:none;grid-template-columns:repeat(3,46px);gap:4px}#pad button{height:44px;padding:0;touch-action:none;user-select:none}
 body.dentro #pad{display:grid}@media(max-width:600px){#h small{display:none}#nav button{padding:6px 9px}}body.dentro #h{background:#fffc;border-radius:8px;padding:5px 9px;width:max-content;max-width:calc(100% - 42px)}</style>
-<div id="h"><a href="index.html">← Forma e Clima</a><br><b>Prédio pombalino de gaveto · 3D realista</b><small>Maqueta com materiais e luz calculados no Blender. Alçado, interiores e envolvente são uma interpretação do arquétipo, não o levantamento de um edifício nem dos seus vizinhos. O 3.º andar mostra a gaiola à vista, como esquema.</small></div>
+<div id="h"><a href="index.html">← Forma e Clima</a><br><b>Prédio pombalino de gaveto · 3D realista</b><small>Maqueta com materiais e luz calculados no Blender. Alçado, interiores (até ao sótão) e envolvente são uma interpretação do arquétipo, não o levantamento de um edifício nem dos seus vizinhos. O 3.º andar mostra a gaiola à vista, como esquema.</small></div>
 <div id="pad" aria-label="Andar"><span></span><button data-k="w" aria-label="Avançar">▲</button><span></span><button data-k="a" aria-label="Para a esquerda">◀</button><button data-k="s" aria-label="Recuar">▼</button><button data-k="d" aria-label="Para a direita">▶</button></div>
-<div id="base"><div id="nav" hidden><button data-v="fora" aria-pressed="true">Por fora</button><button data-v="loja">Entrar: loja</button><button data-v="escada">Escada</button><button data-v="p1">1.º</button><button data-v="sala">2.º: salas</button><button data-v="jantar">Jantar</button><button data-v="cozinha">Cozinha</button><button data-v="p3">3.º: gaiola</button><button data-v="p4">4.º</button><button id="env" aria-pressed="true" hidden>Envolvente</button></div><div id="t">A carregar…</div></div>
+<div id="base"><div id="nav" hidden><button data-v="fora" aria-pressed="true">Por fora</button><button data-v="loja">Entrar: loja</button><button data-v="escada">Escada</button><button data-v="p1">1.º</button><button data-v="sala">2.º: salas</button><button data-v="jantar">Jantar</button><button data-v="cozinha">Cozinha</button><button data-v="p3">3.º: gaiola</button><button data-v="p4">4.º</button><button data-v="sotao">Sótão</button><button id="env" aria-pressed="true" hidden>Envolvente</button></div><div id="t">A carregar…</div></div>
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
@@ -35,10 +35,10 @@ c.onpointermove=e=>{const a=P.get(e.pointerId);if(!a)return;const b=[e.clientX,e
  P.set(e.pointerId,b);draw()};
 function zoom(f){if(dentro){anda(Math.max(-.6,Math.min(.6,-Math.log(f)*3)),0);return draw()}
  dist=Math.max(2,Math.min(160,dist*f));draw();
- const p=cam.position;if(f<1&&p.x>-13&&p.x<.3&&p.z<.3&&p.z>-15.9&&p.y<18)entraPorAqui()}
+ const p=cam.position;if(f<1&&p.x>-13&&p.x<.3&&p.z<.3&&p.z>-15.9&&p.y<20.5)entraPorAqui()}
 // ---------- interiores (só descarregados por quem entra) ----------
 // pontos de vista em coordenadas do Blender: [x, y, piso, olha para x, olha para y, inclinação]
-const VISTAS={loja:[-8.6,1.6,.02,-3,10,0],escada:[-10.4,.9,.02,-11.6,5,.28],p1:[-4,7.3,3.98,-.6,11,-.1],sala:[-4.2,7.2,7.68,-.5,11.5,-.08],p3:[-4,7.2,11.28,-.8,11.6,.05],p4:[-4,7.2,14.68,-.6,11,-.1],jantar:[-5,11.9,7.68,-9,8.6,-.2],cozinha:[-8.7,12.8,7.68,-11,15.2,-.15]};
+const VISTAS={loja:[-8.6,1.6,.02,-3,10,0],escada:[-10.4,.9,.02,-11.6,5,.28],p1:[-4,7.3,3.98,-.6,11,-.1],sala:[-4.2,7.2,7.68,-.5,11.5,-.08],p3:[-4,7.2,11.28,-.8,11.6,.05],p4:[-4,7.2,14.68,-.6,11,-.1],sotao:[-5.2,9.8,18.09,-1,6,-.06],jantar:[-5,11.9,7.68,-9,8.6,-.2],cozinha:[-8.7,12.8,7.68,-11,15.2,-.15]};
 function modo(v){dentro=v;document.body.classList.toggle('dentro',v);
  for(const m of vidros){m.transparent=v;m.opacity=v?.08:1;m.depthWrite=!v;m.needsUpdate=true}
  document.getElementById('t').textContent=v?'Arrastar para olhar · setas ou WASD para andar · a planta é uma interpretação, não um levantamento':'Arrastar para rodar · roda do rato ou dois dedos para aproximar (até entrar) · Shift+arrastar para deslocar';size()}
@@ -47,12 +47,12 @@ async function abre(nome){const res=await fetch(nome);if(!res.ok)throw Error(res
  if(h[0]===31&&h[1]===139)bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
  return (await new GLTFLoader().parseAsync(bytes,'')).scene}
 function interiores(){return carga||=(async()=>{const t=document.getElementById('t');t.textContent='A abrir os interiores…';
- try{const g=await abre('modelos/pombalino-gaveto-interior.glb.gz?v=2.61.0');
+ try{const g=await abre('modelos/pombalino-gaveto-interior.glb.gz?v=2.62.0');
   g.traverse(o=>{if(o.isMesh){o.material.map.anisotropy=r.capabilities.getMaxAnisotropy();o.material=new THREE.MeshBasicMaterial({map:o.material.map,toneMapped:false,side:THREE.DoubleSide})}});sc.add(g);casco=g}
  catch(e){carga=null;t.textContent='Não foi possível carregar os interiores. Verifique a ligação e tente de novo.';throw e}})()}
 async function entra(k){auto=false;await interiores();const [x,y,z,ox,oy,i]=VISTAS[k];pe.set(x,z,-y);yaw=Math.atan2(-(ox-x),oy-y);pitch=i;marca(k);modo(true)}
 async function entraPorAqui(){const d=new THREE.Vector3();cam.getWorldDirection(d);const p=cam.position.clone();
- const k=p.y<4?'loja':p.y<7.7?'p1':p.y>=14.7?'p4':p.y>=11.3?'p3':['sala','jantar','cozinha'].sort((a,b)=>Math.hypot(VISTAS[a][0]-p.x,VISTAS[a][1]+p.z)-Math.hypot(VISTAS[b][0]-p.x,VISTAS[b][1]+p.z))[0];
+ const k=p.y<4?'loja':p.y<7.7?'p1':p.y>=18?'sotao':p.y>=14.7?'p4':p.y>=11.3?'p3':['sala','jantar','cozinha'].sort((a,b)=>Math.hypot(VISTAS[a][0]-p.x,VISTAS[a][1]+p.z)-Math.hypot(VISTAS[b][0]-p.x,VISTAS[b][1]+p.z))[0];
  await entra(k);yaw=Math.atan2(-d.x,-d.z);draw()}
 function fora(){marca('fora');dist=80;el=.32;modo(false)}
 const raio=new THREE.Raycaster(),BAIXO=new THREE.Vector3(0,-1,0);
@@ -70,7 +70,7 @@ let antes=0;(function passo(t){const s=Math.min(.05,(t-antes)/1000||0);antes=t;i
 c.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))},{passive:false});
 c.oncontextmenu=e=>e.preventDefault();
 let scene;
-try{const res=await fetch('modelos/pombalino-gaveto-realista.glb.gz?v=2.60.0');if(!res.ok)throw Error(res.status);
+try{const res=await fetch('modelos/pombalino-gaveto-realista.glb.gz?v=2.62.0');if(!res.ok)throw Error(res.status);
  let bytes=await res.arrayBuffer();const h=new Uint8Array(bytes,0,2);
  if(h[0]===31&&h[1]===139)bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
  ({scene}=await new GLTFLoader().parseAsync(bytes,''));
@@ -83,7 +83,7 @@ sc.add(scene);const bx=new THREE.Box3().setFromObject(scene);bx.getCenter(alvo);
 document.getElementById('nav').hidden=false;document.getElementById('t').textContent='Arrastar para rodar · roda do rato ou dois dedos para aproximar (até entrar) · Shift+arrastar para deslocar';
 size();
 // a envolvente chega depois, para o prédio aparecer logo
-abre('modelos/pombalino-gaveto-envolvente.glb.gz?v=2.61.0').then(g=>{g.traverse(o=>{if(!o.isMesh)return;const m=o.material;
+abre('modelos/pombalino-gaveto-envolvente.glb.gz?v=2.62.0').then(g=>{g.traverse(o=>{if(!o.isMesh)return;const m=o.material;
   if(m.name.startsWith('COZIDO')){m.map.anisotropy=r.capabilities.getMaxAnisotropy();o.material=new THREE.MeshBasicMaterial({map:m.map,toneMapped:false,side:THREE.DoubleSide})}
   else if(m.name.startsWith('VIDRO')){m.metalness=.55;m.roughness=.04;m.envMapIntensity=1.2;m.color.multiplyScalar(2.4);m.side=THREE.DoubleSide}
   else {m.envMapIntensity=.6;m.side=THREE.DoubleSide}});

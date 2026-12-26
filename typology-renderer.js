@@ -40,6 +40,10 @@ function build(layout){
   if(e.party){
    panel(0,1,0,Z,-thickness,0,wall,0,'party');
    for(let i=0;i<e.profile.length-1;i++){const [t,z]=e.profile[i],[r,z1]=e.profile[i+1];if(Math.max(z,z1)>Z+.001)polygon([p(t,Z),p(r,Z),p(r,z1),p(t,z)],wall,0,'party');}
+   // nomenclatura de encosto: trama a 45° e contorno
+   const at=(s,z)=>p(s/L,z,.015),ink='#4a4236';
+   for(let c=1-Z;c<L;c++){const a=Math.max(0,-c),b=Math.min(Z,L-c);if(b-a>.1)line(at(c+a,a),at(c+b,b),.022,ink,0,'encosto');}
+   for(const [a,b] of [[[0,0],[L,0]],[[L,0],[L,Z]],[[L,Z],[0,Z]],[[0,Z],[0,0]]])line(at(...a),at(...b),.035,ink,0,'encosto');
    continue;
   }
   function wallPiece(t,r,z0,z1){

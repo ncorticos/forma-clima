@@ -9,6 +9,7 @@ import bpy
 from mathutils import Vector
 sys.path.insert(0,str(Path(__file__).parent))
 from pombalino_paving import create_street
+from encosto import marca
 
 args = sys.argv[sys.argv.index('--')+1:]
 variant, out = args[0], Path(args[1]).resolve()
@@ -95,6 +96,11 @@ R.box(court_start,LS,-.04,.04,0,.25,LIOZ)
 box(-LA+.4501,-.4501,LS-.30,LS,0,TOP,EMPENA)
 for z in Z:box(-LA+.30,-.50,.50,LS-.30,max(0,z-.06),z+.02,CAIXA)
 box(-LA+1.00,-1.30,1.30,LS-1.20,0,TOP,CAIXA)
+# Nomenclatura: onde o prédio encosta ao do lado.
+ENCOSTO=mat('encosto','4a4236',.95)
+marca(ENCOSTO,(0,LS,0),(0,1,0),LA,TOP)
+if corner:marca(ENCOSTO,(-LA,court_start,0),(-1,0,0),court_start,TOP)
+else:marca(ENCOSTO,(-LA,0,0),(0,-1,0),LA,TOP)
 # A barrel-tile pitched roof, with the ridge following the main frontage.
 D=LA/2;rise=D*math.tan(math.pi/6);zb=TOP+.09;top=zb+rise
 # In the corner, the hip closes the cross street. The intercalar has two waters.

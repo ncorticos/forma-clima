@@ -4,8 +4,10 @@ Blender -b PASTA/pombalino-gaveto.blend -P interiores_gaveto.py -- saida.glb 204
 Publica-se o .glb comprimido em modelos/pombalino-gaveto-interior.glb.gz; o visor só o pede a quem entra.
 A planta é uma interpretação (não é um levantamento): salas em enfiada nas frentes de rua, compartimentos
 interiores sem janela, cozinha junto ao saguão, escada encostada à meação e loja abobadada."""
-import bpy, math, sys, random
+import bpy, bmesh, math, sys, random
 from mathutils import Vector
+import sys; sys.path.insert(0, str(__import__('pathlib').Path(__file__).parent))
+import trapeiras_gaveto as trap
 
 args = sys.argv[sys.argv.index('--')+1:]
 out, RES, SPP = args[0], int(args[1]), int(args[2])
@@ -28,6 +30,7 @@ for o in list(sc.objects):
         bpy.data.objects.remove(o, do_unlink=True)
     elif o.type not in {'MESH', 'CURVE'}:
         bpy.data.objects.remove(o, do_unlink=True)
+trap.abre(sc)
 outside = set(sc.objects)
 
 # ---------- materiais ----------
@@ -237,12 +240,36 @@ def vigamento(x0, x1, y0, y1, zt):
     while y < y1-.1:
         box(x0, x1, y-.05, y+.05, zt-.13, zt+.06, GAIOLA); y += .55
 
+SOT = 18.09                                  # pavimento do sótão
+BURACO = (-9.69, -8.95, 9.0, 12.35)        # abertura da escada para o sótão
+def com_buraco(x0, x1, y0, y1, z0, z1, m):
+    a, b, c, d = BURACO
+    box(x0, a, y0, y1, z0, z1, m); box(b, x1, y0, y1, z0, z1, m)
+    box(a, b, y0, c, z0, z1, m); box(a, b, d, y1, z0, z1, m)
+
+def inclinada(x, ya, za, yb, zb, lx, lz, m):
+    """barra inclinada no plano y-z"""
+    mesh([(x-lx, ya, za-lz), (x+lx, ya, za-lz), (x+lx, yb, zb-lz), (x-lx, yb, zb-lz),
+          (x-lx, ya, za+lz), (x+lx, ya, za+lz), (x+lx, yb, zb+lz), (x-lx, yb, zb+lz)],
+         [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], m)
+
+def escada_sotao(z):
+    a, b, c, d = BURACO; n = 17; rise = (SOT-z)/n; run = (d-c)/n
+    for i in range(n):
+        box(a+.02, b-.02, c+run*i, c+run*(i+1)+.03, z+rise*(i+1)-.05, z+rise*(i+1), MADEIRA)
+    for x in (a+.02, b-.02):                      # pernas e corrimão
+        inclinada(x, c, z+.05, d, SOT-.1, .025, .12, MADEIRA)
+        inclinada(x, c, z+.95, d, SOT+.85, .03, .03, MADEIRA)
+        for i in range(0, n, 3):
+            y = c+run*(i+.5); h = z+rise*(i+1); box(x-.015, x+.015, y-.015, y+.015, h-.1, h+.85, FERRO)
+
 def habitacao(k):
     z, zt = PISO[k], TETOS[k]
     w, peit, verga = vao(k)
     floor(XE, X1, Y0, Y1, z, SOALHO); floor(X0, XE, 6.75, Y1, z, SOALHO)
     obra = k == 3
     if obra: vigamento(XE, X1, Y0, Y1, zt); vigamento(X0, XE, 6.75, Y1, zt)
+    elif k == 4: com_buraco(XE, X1, Y0, Y1, zt, zt+.06, TETO); box(X0, XE, 6.75, Y1, zt, zt+.06, TETO)
     else: box(XE, X1, Y0, Y1, zt, zt+.06, TETO); box(X0, XE, 6.75, Y1, zt, zt+.06, TETO)
     lambril = {1: 1.15, 2: .95, 3: None, 4: None}[k]
     forroA = [(-c-w/2, -c+w/2, peit, verga) for c in CS]
@@ -301,8 +328,9 @@ def habitacao(k):
     if k == 4:        # andar de cima, mais modesto: mais camas, menos mobília
         bed(-3.6, -2.5, .9, 2.8, z); bed(-2.2, -1.1, 7.2, 9.1, z); bed(-6.9, -5.9, 12.9, 14.8, z)
         table(-2.4, 10.4, z, 1.0, 1.0); chair(-3.2, 10.4, z, (-1, 0)); chair(-1.6, 10.4, z, (1, 0))
-        chest(-4.5, -4.05, 4.9, 5.9, z, .7); table(-7.6, 10.3, z, 1.4, .8)
-        for xx in (-8.0, -7.2): chair(xx, 9.65, z, (0, -1))
+        chest(-4.5, -4.05, 4.9, 5.9, z, .7); table(-7.2, 10.3, z, 1.4, .8)
+        for xx in (-7.6, -6.8): chair(xx, 9.65, z, (0, -1))
+        escada_sotao(z)
         return
     table(-7.6, 10.3, z, 2.0, 1.0)
     for xx in (-8.2, -7.6, -7.0): chair(xx, 9.55, z, (0, -1)); chair(xx, 11.05, z, (0, 1))
@@ -321,6 +349,75 @@ def habitacao(k):
 
 for k in (1, 2, 3, 4):
     zone = f'p{k}'; habitacao(k)
+
+# ---------- sótão das trapeiras ----------
+zone = 'sotao'
+FORRO = mat('forro de madeira', 'b89a72', .8, cell=(1/.16, 1/2.4, 1), noise=('c8ad86', 4, (5, .6, 1)))
+def agua(x, y): return trap.ZB - .09 + trap.T*min(-x, x+LA, y)     # face de baixo do forro
+def virada(pts, m, para):
+    """face solta voltada para `para` (a cozedura só ilumina o lado da normal)"""
+    o = mesh(pts, [tuple(range(len(pts)))], m); o.data.update()
+    if o.data.polygons[0].normal.dot(Vector(para)) < 0: o.data.polygons[0].flip()
+    return o
+def plano(pts):
+    virada([(x, y, agua(x, y)) for x, y in pts], FORRO, (0, 0, -1))
+    trap.fura(ZONES[zone][-1], .015)
+D = LA/2
+plano([(0, 0), (-LA, 0), (-D, D)])
+plano([(0, 0), (-D, D), (-D, LS-.3), (0, LS-.3)])
+plano([(-LA, 0), (-LA, LS-.3), (-D, LS-.3), (-D, D)])
+com_buraco(X0, X1, Y0, Y1, SOT-.05, SOT, SOALHO)
+# empena norte, em alvenaria rebocada
+virada([(0, LS-.31, SOT-.05), (-LA, LS-.31, SOT-.05), (-LA, LS-.31, agua(-LA, LS)), (-D, LS-.31, agua(-D, LS)), (0, LS-.31, agua(0, LS))],
+       ESTUQUE, (0, -1, 0))
+# madeiramento: cumeeira, rincões, varas e asnas
+def viga(p, q, l=.07, m=GAIOLA):
+    p, q = Vector(p), Vector(q); d = (q-p).normalized(); s = d.orthogonal().normalized()*l; t = d.cross(s).normalized()*l
+    mesh([p+s+t, p-s+t, p-s-t, p+s-t, q+s+t, q-s+t, q-s-t, q+s-t],
+         [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], m)
+    me = ZONES[zone][-1].data; bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(me); bm.free()
+topo = agua(-D, LS)
+viga((-D, D, topo-.09), (-D, LS-.3, topo-.09), .09)
+viga((-D, D, topo-.09), (-.3, .3, agua(-.3, .3)-.09)); viga((-D, D, topo-.09), (-LA+.3, .3, agua(-LA+.3, .3)-.09))
+livre = lambda u, face: all(not (f == face and uc-w/2-.1 < u < uc+w/2+.1) for f, uc, w, _ in trap.TRAPEIRAS)
+y = D+.3
+while y < LS-.6:
+    if livre(y, 'S'): viga((-.3, y, agua(-.3, y)-.06), (-D, y, topo-.06), .045)
+    viga((-LA+.3, y, agua(-LA+.3, y)-.06), (-D, y, topo-.06), .045)
+    y += .75
+for yy in (8.0, 11.3):                               # asnas: linha alta, pendural e escoras
+    zl = 20.75; meio = (zl-agua(-D, LS)+trap.T*D)/trap.T
+    viga((-meio, yy, zl), (-LA+meio, yy, zl)); viga((-D, yy, zl), (-D, yy, topo-.1))
+    for s in (-1, 1): viga((-D, yy, zl+.05), (-D+s*1.4, yy, agua(-D+1.4, LS)-.07), .045)
+# interior das trapeiras
+for face, uc, w, h in trap.TRAPEIRAS:
+    U, V = trap.eixos(face)
+    P = lambda u, d, zz: tuple(U*u+V*d+Vector((0, 0, zz)))
+    u0, u1, vw, zt2 = uc-w/2+.255, uc+w/2-.255, w-.75, trap.Z0+h-.015
+    chao = lambda d: trap.ZB-.09+trap.T*d
+    fundo = (zt2-chao(0))/trap.T
+    for u, s in ((u0, 1), (u1, -1)):
+        virada([P(u, trap.FRENTE, chao(trap.FRENTE)), P(u, fundo, zt2), P(u, trap.FRENTE, zt2)], ESTUQUE, U*s)
+    virada([P(u0, trap.FRENTE, zt2), P(u1, trap.FRENTE, zt2), P(u1, fundo, zt2), P(u0, fundo, zt2)], ESTUQUE, (0, 0, -1))
+    d = trap.FRENTE+.015
+    for a, b, za in ((u0, uc-vw/2, chao(d)), (uc+vw/2, u1, chao(d)), (uc-vw/2, uc+vw/2, trap.Z0+h-.35)):
+        if b-a > .01: virada([P(a, d, za), P(b, d, za), P(b, d, zt2), P(a, d, zt2)], ESTUQUE, V)
+    virada([P(uc-vw/2, trap.FRENTE-.04, chao(d)+.04), P(uc+vw/2, trap.FRENTE-.04, chao(d)+.04),
+            P(uc+vw/2, d+.14, chao(d)+.04), P(uc-vw/2, d+.14, chao(d)+.04)], PINTADA, (0, 0, 1))
+# chaminés, resguardo da escada e arrumos
+z = SOT
+for yy in (7.02, 12.17):
+    box(-8.915, -8.365, yy-.325, yy+.325, z, agua(-8.64, yy)+.05, ESTUQUE)
+a, b, c, d = BURACO
+for h in (.55, .95):
+    for x in (a, b): box(x-.03, x+.03, c, d-.3 if x == b else d, z+h, z+h+.06, MADEIRA)
+    box(a, b, c-.03, c+.03, z+h, z+h+.06, MADEIRA)
+for x in (a, b):
+    for y in (c, (c+d)/2, d-.35): box(x-.04, x+.04, y-.04, y+.04, z, z+1.0, MADEIRA)
+table(-2.9, 6.2, z, .8, 1.2); chair(-3.6, 6.2, z, (-1, 0))
+bed(-4.6, -3.5, 12.6, 14.5, z); bed(-7.6, -6.5, 12.9, 14.8, z)
+chest(-5.6, -4.3, 3.6, 4.1, z, .6); chest(-3.3, -2.5, 8.8, 9.9, z, .55); chest(-10.9, -10.2, 9.0, 10.4, z, .5)
+for x, y in ((-7.4, 3.6), (-2.4, 10.8), (-10.6, 7.4)): box(x-.3, x+.3, y-.3, y+.3, z, z+.45, MADEIRA)
 
 # ---------- escada comum ----------
 zone = 'escada'
@@ -410,6 +507,7 @@ for k in (1, 2, 3, 4):
     lamp(x, y, TETOS[k]-(.18 if k == 3 else .05), e*(1.15 if k == 3 else 1))
   for y in (1.2, 6.0): lamp(-10.5, y, TETOS[k]-(.18 if k == 3 else .05), 16, .8)
 lamp(-11, 4, 3.3, 18, .7)
+for x, y, e in ((-6.35, 5.5, 75), (-6.35, 9.8, 90), (-6.35, 13.6, 70), (-9.4, 8.0, 18), (-3.3, 8.0, 18)): lamp(x, y, 21.2 if e > 30 else 19.4, e, .9)
 for k in (1, 2, 3): lamp(-11, 1.3, PISO[k]-.3, 14, .7)
 for x in (-7.3, -2.8):
     for y in (2.9, 7.9, 12.8): lamp(x, y, SPRING+.6, 26, 1.0)
@@ -435,6 +533,8 @@ if views:                                         # vistas de verificação, sem
     sc.cycles.use_denoising = True
     for name, p, t in (('p1', (-4.0, 7.3, 5.6), (-.6, 11.0, 4.9)), ('p3', (-4.0, 7.2, 12.9), (-.8, 11.6, 12.4)),
                        ('p3b', (-5.0, 11.9, 12.9), (-9.0, 8.0, 12.2)), ('p4', (-4.0, 7.2, 16.3), (-.6, 11.0, 15.6)),
+                       ('sotao', (-6.2, 9.6, 19.7), (-1.0, 6.0, 19.0)), ('sotao2', (-4.2, 10.5, 19.6), (-6.5, 2.5, 18.9)),
+                       ('sobe', (-9.3, 7.6, 16.3), (-9.3, 11.5, 17.0)),
                        ('sala', (-4.2, 7.2, 9.3), (-.5, 11.5, 8.9)), ('escada', (-10.4, .9, 12.9), (-11.4, 5.5, 13.6))):
         co.location = p; co.rotation_euler = (Vector(t)-Vector(p)).to_track_quat('-Z', 'Y').to_euler()
         sc.render.filepath = f'{views}/int-{name}.jpg'; bpy.ops.render.render(write_still=True)
@@ -443,11 +543,12 @@ if views:                                         # vistas de verificação, sem
 # ---------- cozedura e exportação (só o interior) ----------
 done = []
 for name, objs in ZONES.items():
-    parts = ('paredes', 'planos', 'moveis') if name[0] == 'p' else (name,)
+    andar = name[0] == 'p' or name == 'sotao'
+    parts = ('paredes', 'planos', 'moveis') if andar else (name,)
     def kind(o):
-        if name[0] != 'p': return name
+        if not andar: return name
         m = mn(o)[4:]
-        if m in ('soalho', 'teto'): return 'planos'
+        if m in ('soalho', 'teto', 'forro de madeira'): return 'planos'
         if m in ('estuque', 'estuque ocre', 'estuque verde', 'azulejo', 'tijolo', 'gaiola', 'pedra') and (m != 'pedra' or name == 'p3'): return 'paredes'
         return 'moveis'
     sels = {part: [o for o in objs if kind(o) == part] for part in parts}     # antes de juntar
@@ -457,9 +558,9 @@ for name, objs in ZONES.items():
         for o in sel: o.select_set(True)
         bpy.context.view_layer.objects.active = sel[0]
         bpy.ops.object.join()
-        o = bpy.context.object; o.name = f'{name} {part}' if name[0] == 'p' else part
+        o = bpy.context.object; o.name = f'{name} {part}' if andar else part
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-        bpy.ops.mesh.normals_make_consistent(inside=False)
+        if name != 'sotao': bpy.ops.mesh.normals_make_consistent(inside=False)   # no sótão vêm já orientadas
         bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=.001, area_weight=0)
         bpy.ops.object.mode_set(mode='OBJECT')
         lado = {'paredes': RES*3//4, 'planos': RES//2, 'moveis': RES//2}.get(part, RES)
