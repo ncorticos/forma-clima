@@ -93,6 +93,16 @@ function geometryFor(layout,kit){
  }
  for(const part of layout.serviceParts||[])for(const face of part.faces)polygon(face.map(i=>part.vertices[i]),part.material);
  for(const p of layout.roof)polygon(p,'telha');for(const p of layout.roofWalls)polygon(p,layout.pombalino?'empena meeira':'reboco');
+ for(const p of layout.pombalino?layout.roofWalls:[]){
+  // encosto no desvão da cobertura
+  const lado=p.every(q=>Math.abs(q[0]+hu)<.4)?0:layout.pombalino==='intercalar'?(p.every(q=>Math.abs(q[0]-hu)<.4)?1:null):(p.every(q=>Math.abs(q[1]-hv)<.4)?2:null);
+  if(lado===null)continue;
+  const P=(s,z)=>lado===2?[s,hv+.02,z]:[lado?hu+.02:-hu-.02,s-hv,z],poly=p.map(q=>[lado===2?q[0]:q[1]+hv,q[2]]),sides=poly.map((q,i)=>[q,poly[(i+1)%poly.length]]);
+  const ss=poly.map(q=>q[0]),zs=poly.map(q=>q[1]);
+  for(let c=1-Z+Math.floor(Math.min(...ss)-Math.max(...zs)+Z-1);c<Math.max(...ss);c++){const x=[];for(const [[a0,z0],[a1,z1]] of sides){const f=a0-z0-c,g=a1-z1-c;if(f>0!==g>0){const t=f/(f-g);x.push([a0+(a1-a0)*t,z0+(z1-z0)*t]);}}
+   x.sort((q,r)=>q[0]-r[0]);for(let i=0;i+1<x.length;i+=2)if(x[i+1][0]-x[i][0]>.07)cylinder(P(...x[i]),P(...x[i+1]),.025,'encosto');}
+  for(const [q,r] of sides)if(Math.hypot(r[0]-q[0],r[1]-q[1])>.02)cylinder(P(...q),P(...r),.04,'encosto');
+ }
  for(const c of layout.chimneys||[]){
   const {u,v,z0,z1}=c;box(u-.325,u+.325,v-.275,v+.275,z0,z1,'chaminé rebocada');
   box(u-.39,u+.39,v-.34,v+.34,z1,z1+.10,'telha');

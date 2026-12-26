@@ -40,10 +40,11 @@ function build(layout){
   if(e.party){
    panel(0,1,0,Z,-thickness,0,wall,0,'party');
    for(let i=0;i<e.profile.length-1;i++){const [t,z]=e.profile[i],[r,z1]=e.profile[i+1];if(Math.max(z,z1)>Z+.001)polygon([p(t,Z),p(r,Z),p(r,z1),p(t,z)],wall,0,'party');}
-   // nomenclatura de encosto: trama a 45° e contorno
-   const at=(s,z)=>p(s/L,z,.015),ink='#4a4236';
-   for(let c=1-Z;c<L;c++){const a=Math.max(0,-c),b=Math.min(Z,L-c);if(b-a>.1)line(at(c+a,a),at(c+b,b),.022,ink,0,'encosto');}
-   for(const [a,b] of [[[0,0],[L,0]],[[L,0],[L,Z]],[[L,Z],[0,Z]],[[0,Z],[0,0]]])line(at(...a),at(...b),.035,ink,0,'encosto');
+   // nomenclatura de encosto: trama a 45° e contorno, incluindo o desvão da cobertura
+   const at=([s,z])=>p(s/L,z,.015),ink='#4a4236',poly=[[0,0],[L,0],...e.profile.map(([t,z])=>[t*L,Math.max(z,Z)]).reverse()],sides=poly.map((q,i)=>[q,poly[(i+1)%poly.length]]),high=Math.max(...poly.map(q=>q[1]));
+   for(let c=1-Z-Math.ceil(high-Z);c<L;c++){const x=[];for(const [[a0,z0],[a1,z1]] of sides){const f=a0-z0-c,g=a1-z1-c;if(f>0!==g>0){const t=f/(f-g);x.push([a0+(a1-a0)*t,z0+(z1-z0)*t]);}}
+    x.sort((q,r)=>q[0]-r[0]);for(let i=0;i+1<x.length;i+=2)if(x[i+1][0]-x[i][0]>.07)line(at(x[i]),at(x[i+1]),.022,ink,0,'encosto');}
+   for(const [q,r] of sides)if(Math.hypot(r[0]-q[0],r[1]-q[1])>.02)line(at(q),at(r),.035,ink,0,'encosto');
    continue;
   }
   function wallPiece(t,r,z0,z1){

@@ -47,7 +47,7 @@ async function abre(nome){const res=await fetch(nome);if(!res.ok)throw Error(res
  if(h[0]===31&&h[1]===139)bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
  return (await new GLTFLoader().parseAsync(bytes,'')).scene}
 function interiores(){return carga||=(async()=>{const t=document.getElementById('t');t.textContent='A abrir os interiores…';
- try{const g=await abre('modelos/pombalino-gaveto-interior.glb.gz?v=2.62.0');
+ try{const g=await abre('modelos/pombalino-gaveto-interior.glb.gz?v=2.63.0');
   g.traverse(o=>{if(o.isMesh){o.material.map.anisotropy=r.capabilities.getMaxAnisotropy();o.material=new THREE.MeshBasicMaterial({map:o.material.map,toneMapped:false,side:THREE.DoubleSide})}});sc.add(g);casco=g}
  catch(e){carga=null;t.textContent='Não foi possível carregar os interiores. Verifique a ligação e tente de novo.';throw e}})()}
 async function entra(k){auto=false;await interiores();const [x,y,z,ox,oy,i]=VISTAS[k];pe.set(x,z,-y);yaw=Math.atan2(-(ox-x),oy-y);pitch=i;marca(k);modo(true)}
@@ -70,7 +70,7 @@ let antes=0;(function passo(t){const s=Math.min(.05,(t-antes)/1000||0);antes=t;i
 c.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))},{passive:false});
 c.oncontextmenu=e=>e.preventDefault();
 let scene;
-try{const res=await fetch('modelos/pombalino-gaveto-realista.glb.gz?v=2.62.0');if(!res.ok)throw Error(res.status);
+try{const res=await fetch('modelos/pombalino-gaveto-realista.glb.gz?v=2.63.0');if(!res.ok)throw Error(res.status);
  let bytes=await res.arrayBuffer();const h=new Uint8Array(bytes,0,2);
  if(h[0]===31&&h[1]===139)bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
  ({scene}=await new GLTFLoader().parseAsync(bytes,''));
@@ -83,7 +83,7 @@ sc.add(scene);const bx=new THREE.Box3().setFromObject(scene);bx.getCenter(alvo);
 document.getElementById('nav').hidden=false;document.getElementById('t').textContent='Arrastar para rodar · roda do rato ou dois dedos para aproximar (até entrar) · Shift+arrastar para deslocar';
 size();
 // a envolvente chega depois, para o prédio aparecer logo
-abre('modelos/pombalino-gaveto-envolvente.glb.gz?v=2.62.0').then(g=>{g.traverse(o=>{if(!o.isMesh)return;const m=o.material;
+abre('modelos/pombalino-gaveto-envolvente.glb.gz?v=2.63.0').then(g=>{g.traverse(o=>{if(!o.isMesh)return;const m=o.material;
   if(m.name.startsWith('COZIDO')){m.map.anisotropy=r.capabilities.getMaxAnisotropy();o.material=new THREE.MeshBasicMaterial({map:m.map,toneMapped:false,side:THREE.DoubleSide})}
   else if(m.name.startsWith('VIDRO')){m.metalness=.55;m.roughness=.04;m.envMapIntensity=1.2;m.color.multiplyScalar(2.4);m.side=THREE.DoubleSide}
   else {m.envMapIntensity=.6;m.side=THREE.DoubleSide}});

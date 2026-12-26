@@ -96,11 +96,6 @@ R.box(court_start,LS,-.04,.04,0,.25,LIOZ)
 box(-LA+.4501,-.4501,LS-.30,LS,0,TOP,EMPENA)
 for z in Z:box(-LA+.30,-.50,.50,LS-.30,max(0,z-.06),z+.02,CAIXA)
 box(-LA+1.00,-1.30,1.30,LS-1.20,0,TOP,CAIXA)
-# Nomenclatura: onde o prédio encosta ao do lado.
-ENCOSTO=mat('encosto','4a4236',.95)
-marca(ENCOSTO,(0,LS,0),(0,1,0),LA,TOP)
-if corner:marca(ENCOSTO,(-LA,court_start,0),(-1,0,0),court_start,TOP)
-else:marca(ENCOSTO,(-LA,0,0),(0,-1,0),LA,TOP)
 # A barrel-tile pitched roof, with the ridge following the main frontage.
 D=LA/2;rise=D*math.tan(math.pi/6);zb=TOP+.09;top=zb+rise
 # In the corner, the hip closes the cross street. The intercalar has two waters.
@@ -112,6 +107,11 @@ if corner:
 for pts in planes:mesh('água de cobertura',pts,[tuple(range(len(pts)))],TELHA)
 mesh('empena meeira',[(0,LS,TOP),(-LA,LS,TOP),(-D,LS,top)],[(0,1,2)],EMPENA)
 if not corner:mesh('empena meeira',[(0,0,TOP),(-LA,0,TOP),(-D,0,top)],[(0,1,2)],EMPENA)
+# Nomenclatura: onde o prédio encosta ao do lado.
+ENCOSTO=mat('encosto','4a4236',.95)
+marca(ENCOSTO,(0,LS,0),(0,1,0),LA,TOP,[(0,TOP),(D,top),(LA,TOP)])
+if corner:marca(ENCOSTO,(-LA,court_start,0),(-1,0,0),court_start,TOP)
+else:marca(ENCOSTO,(-LA,0,0),(0,-1,0),LA,TOP,[(0,TOP),(LA-D,top),(LA,TOP)])
 # Canudos ceramic roof with relief, also on the water facing the courtyard.
 for F in (S,R):
     for i in range(1,math.ceil(LS/.27)):
