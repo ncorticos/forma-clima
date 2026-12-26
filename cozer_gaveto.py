@@ -67,6 +67,11 @@ proc('aro escuro', '2a302b', '343a35', 3, .5, bump=.05)
 proc('azul montra', '243f8c', '2f4ea6', 3, .45, grime=('49536b', .3), bump=.05)
 
 # ---------- objetos ----------
+# miolo escuro e lajes (só tapavam o vazio): fora, para os interiores poderem ser vistos
+bpy.context.view_layer.update()
+for o in list(sc.objects):
+    if o.type == 'MESH' and o.material_slots and o.material_slots[0].material.name == 'aro escuro' and min(o.dimensions.x, o.dimensions.y) > 5:
+        bpy.data.objects.remove(o, do_unlink=True)
 bpy.ops.object.select_all(action='DESELECT')
 for o in list(sc.objects):
     if o.type not in {'MESH', 'CURVE'} and o.type != 'LIGHT': bpy.data.objects.remove(o, do_unlink=True)
