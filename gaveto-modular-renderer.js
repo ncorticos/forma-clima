@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 import { mergeGeometries } from './vendor/three/BufferGeometryUtils.js';
+import './encosto-letras.js?v=2.64.0';
 
 let kitPromise;
 const variants = new Map();
@@ -8,7 +9,7 @@ const asset = new URL('./modelos/gaveto-modulos.glb', import.meta.url);
 async function loadKit() {
  if (!kitPromise) kitPromise=(async()=>{
   let bytes;
-  if(typeof DecompressionStream!=='undefined')try{const response=await fetch(asset.href+'.gz?v=2.59.0');if(!response.ok)throw Error('compressed kit');bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}catch{}
+  if(typeof DecompressionStream!=='undefined')try{const response=await fetch(asset.href+'.gz?v=2.64.0');if(!response.ok)throw Error('compressed kit');bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}catch{}
   if(!bytes){const response=await fetch(asset.href+'?v=2.29.0');if(!response.ok)throw Error('module kit unavailable');bytes=await response.arrayBuffer();}
   const {scene}=await new GLTFLoader().parseAsync(bytes,new URL('.',asset).href);
   scene.updateMatrixWorld(true);
@@ -80,6 +81,12 @@ function geometryFor(layout,kit){
   const trama=(comp,P)=>{for(let c=1-Z;c<comp;c++){const a=Math.max(0,-c),b=Math.min(Z,comp-c);if(b-a>.1)cylinder(P(c+a,a),P(c+b,b),.025,'encosto');}
    for(const [p,q] of [[[0,0],[comp,0]],[[comp,0],[comp,Z]],[[comp,Z],[0,Z]],[[0,Z],[0,0]]])cylinder(P(...p),P(...q),.04,'encosto');};
   trama(W,(s,z)=>[-hu-.02,s-hv,z]);
+  // a palavra por cima da trama; direcao: +1 se o s cresce para a direita de quem olha
+  const palavra=(comp,P,direcao)=>{const w=globalThis.Encosto27(comp,Z);if(!w)return;const [cx,cy]=w.cartela,pt=([x,y])=>P(comp/2+direcao*x,Z*.55+y);
+   polygon([[-cx,-cy],[cx,-cy],[cx,cy],[-cx,cy]].map(pt),'reboco');for(const [a,b] of w.tracos)cylinder(pt(a),pt(b),w.esp,'encosto');};
+  palavra(W,(s,z)=>[-hu-.07,s-hv,z],1);
+  if(layout.pombalino==='intercalar')palavra(W,(s,z)=>[hu+.07,s-hv,z],-1);
+  else palavra(hu-layout.court.end,(s,z)=>[layout.court.end+s,hv+.07,z],1);
   if(layout.pombalino==='intercalar')trama(W,(s,z)=>[hu+.02,s-hv,z]);
   else trama(hu-layout.court.end,(s,z)=>[layout.court.end+s,hv+.02,z]);
   if(layout.pombalino==='intercalar')box(hu-.30,hu,-hv+.4501,hv-.4501,0,Z,'empena meeira');

@@ -6,6 +6,7 @@ import {pombalinoPaving} from './pombalino-paving.js';
 import * as THREE from './vendor/three/three.module.min.js';
 const [source,output]=process.argv.slice(2);
 const layout=JSON.parse(fs.readFileSync(source,'utf8'));
+layout.espelho=true; // (u,v,z) no Blender é o espelho da vista do browser: a palavra vai invertida aqui para se ler lá
 const model=typologyModel(layout);model.add(pombalinoPaving(layout));model.updateMatrixWorld(true);
 const meshes=[];
 model.traverse(object=>{

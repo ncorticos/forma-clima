@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { mergeGeometries } from './vendor/three/BufferGeometryUtils.js';
+import './encosto-letras.js?v=2.64.0';
 
 const cache=new Map();
 const world=([u,v,z])=>new THREE.Vector3(-v,z,u);
@@ -45,6 +46,13 @@ function build(layout){
    for(let c=1-Z-Math.ceil(high-Z);c<L;c++){const x=[];for(const [[a0,z0],[a1,z1]] of sides){const f=a0-z0-c,g=a1-z1-c;if(f>0!==g>0){const t=f/(f-g);x.push([a0+(a1-a0)*t,z0+(z1-z0)*t]);}}
     x.sort((q,r)=>q[0]-r[0]);for(let i=0;i+1<x.length;i+=2)if(x[i+1][0]-x[i][0]>.07)line(at(x[i]),at(x[i+1]),.022,ink,0,'encosto');}
    for(const [q,r] of sides)if(Math.hypot(r[0]-q[0],r[1]-q[1])>.02)line(at(q),at(r),.035,ink,0,'encosto');
+   const palavra=globalThis.Encosto27(L,Z);
+   if(palavra){
+    // à direita de quem olha; a exportação para o Blender é um espelho e pede layout.espelho
+    const sinal=(layout.espelho?1:-1),[cx,cy]=palavra.cartela,pt=([x,y],d)=>p((L/2+sinal*x)/L,Z*.55+y,d);
+    polygon([pt([-cx,-cy],.05),pt([cx,-cy],.05),pt([cx,cy],.05),pt([-cx,cy],.05)],'#efe9d6',0,'encosto');
+    for(const [a,b] of palavra.tracos)line(pt(a,.07),pt(b,.07),palavra.esp,ink,0,'encosto');
+   }
    continue;
   }
   function wallPiece(t,r,z0,z1){
