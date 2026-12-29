@@ -1,3 +1,5 @@
 *.bak
 __pycache__/
 .DS_Store
+servidor/node_modules/
+servidor/.wrangler/

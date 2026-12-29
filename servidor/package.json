@@ -1,0 +1,13 @@
+{
+  "name": "forma-clima-conector",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dados": "node dados.cjs",
+    "test": "node servidor.test.js",
+    "local": "npx wrangler@4.177.0 dev --port 5191",
+    "publicar": "node dados.cjs && npx wrangler@4.177.0 deploy"
+  },
+  "dependencies": { "@modelcontextprotocol/server": "^2.6.0", "zod": "^4.6.7" },
+  "devDependencies": { "@modelcontextprotocol/client": "^2.6.0" }
+}

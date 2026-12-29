@@ -1,0 +1,8 @@
+{
+  // Publicar: npm run publicar (conta Cloudflare do dono da app)
+  "name": "forma-clima",
+  "main": "entrada.js",
+  "compatibility_date": "2026-12-01",
+  // Regista só que houve pedidos e erros. O código nunca escreve o que vem neles
+  "observability": { "enabled": true }
+}
