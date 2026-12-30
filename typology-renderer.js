@@ -5,7 +5,7 @@ import './encosto-letras.js?v=2.64.0';
 const cache=new Map();
 const world=([u,v,z])=>new THREE.Vector3(-v,z,u);
 function build(layout){
- const extra=globalThis.TypologyFeatures?.features(layout),{Z,floors,edges:allEdges,rects:allRects,roof:allRoof}=layout,style=extra?.style||layout.style,edges=extra?.replace?[]:allEdges,rects=extra?.replace?[]:allRects,roof=extra?.replace||extra?.flat?[]:allRoof,groups=new Map(),materials=new Map(),h=Z/floors;
+ const extra=globalThis.TypologyFeatures?.features(layout),{Z,floors,edges:allEdges,rects:allRects,roof:allRoof}=layout,style=extra?.style||layout.style,edges=extra?.replace?[]:allEdges,rects=extra?.replace?[]:allRects,roof=(extra?.replace&&!extra.keepRoof)||extra?.flat?[]:allRoof,groups=new Map(),materials=new Map(),h=Z/floors;
  // The same finish can occur on a primary surface and on its trim. Keep the
  // physical role independent of its colour so the analysis can preserve details.
  function mat(color,metal=0,role='detail'){
@@ -113,6 +113,14 @@ function build(layout){
    }
   }
   if(style.detail==='parapet'&&!layout.roofType)panel(0,1,Z,Z+.30,-.10,.035,style.wall);
+ }
+ if(extra?.keepRoof)for(const e of allEdges){
+  const at=(t,z)=>[e.A[0]+e.du*t,e.A[1]+e.dv*t,z];
+  for(let i=1;i<e.profile.length;i++){
+   const [a,z]=e.profile[i-1],[b,top]=e.profile[i];
+   if(Math.max(z,top)>Z+.001)
+    polygon([at(a,Z),at(b,Z),at(b,top),at(a,z)],style.side,0,'wall');
+  }
  }
  const serviceColors={'service-stone':'#d9c9a5','service-tile':'#a98c69','service-iron':'#343b3c'};
  for(const part of layout.serviceParts||[])for(const face of part.faces)polygon(face.map(i=>part.vertices[i]),serviceColors[part.material],part.material==='service-iron'?.55:0,'service');
