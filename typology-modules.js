@@ -56,6 +56,8 @@
   s.balcony=/balcao|varanda/.test(desc);
   if(/^pt-anos40/.test(key)){Object.assign(s,{wall:'#e6c58f',side:'#d6b47f',trim:'#f4eee0',base:'#b4ac9c',roof:'#b06a4a',detail:'urban',chimney:'rectangular'});return s;}
   if(/^pt-(torre|bloco)-porto/.test(key)){Object.assign(s,{wall:'#9c5443',side:'#87473a',trim:'#d6d2c8',base:'#a8a49a',roof:'#a9614a',glass:'#5f7886',detail:'plain',balcony:false,chimney:null});return s;}
+  if(key==='pt-guarda-alpendre')return {...s,wall:'#a69b83',side:'#9a8f79',base:'#807665',trim:'#c5b99d',
+   masonry:'guarda',frame:'#554638',roof:'#a25a3c',glass:'#55483d',detail:'stone',texture:'tile',balcony:false,chimney:null};
   if(key==='pt-soajo'){Object.assign(s,{wall:'#b3ac9d',side:'#a19a8c',trim:'#d9d3c4',base:'#8b8578',roof:'#a8553c',balcony:false});return s;}
   if(key==='pt-alvalade-renda'){Object.assign(s,{wall:'#e8cf93',side:'#d8bd80',trim:'#f7f3e8',base:'#b4ac9c',roof:'#b25c42',detail:'urban',balcony:false,chimney:'rectangular'});return s;}
   if(key==='pt-bloco-coimbra50'){Object.assign(s,{wall:'#e8dcc0',side:'#d6c9ab',trim:'#fbfaf6',base:'#a8a49a',roof:'#b06347',detail:'plain',balcony:false,chimney:null});return s;}

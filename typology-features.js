@@ -98,6 +98,7 @@
   'pt-barroso-redonda':[{...granite,...thatch},['roundannex']],
   'pt-mondego-alpendre':[white,['stair',{end:-1}],['recess',{floor:1}]],
   'pt-porto-arredores':[white,['stair',{end:-1,porch:true}],['annex',{side:'end',len:.4,dep:.55}]],
+  'pt-guarda-alpendre':[{},['guardaAlpendre']],
   'pt-tm-alpendrada':[schist,['stair',{end:-1}],['recess',{floor:1}]],
   'pt-sado-taipa':[blue,['buttress',{n:4}]],
   'pt-forno-comum':[{...granite,...slate}],'pt-cardenha':[{...granite,roof:'#77764a',texture:'thatch'}],
@@ -182,6 +183,96 @@
   const flight=(end,rise)=>{const steps=Math.max(5,Math.round(rise/.2)),sw=Math.min(len*.5,steps*.28)/len,dir=end>0?-1:1,s0=end>0?.98:end<0?.02:.62;return {steps,sw,dir,s0,top:s0+dir*sw,land:1.1/len};};
   const hasVeranda=list.some(f=>f[0]==='veranda'&&f[1]?.floor!==0);
   const feature={
+   guardaAlpendre(){ // Casa do Alpendre, Largo do Espírito Santo, Guarda, IPA 155667.
+    const z=n>1?h:Math.min(1.7,Z*.48), depth=Math.min(1.95,dep*.24);
+    const mid=.39,half=Math.min(2.15,len*.19)/len,left=mid-half,right=mid+half;
+    const stone='#a79a80',cap='#b7aa8e',joint='#92836b',wood='#4b3929',iron='#784532';
+    const archMid=mid+.04,rad=Math.min(1.04,half*len*.60,z*.57),spring=Math.min(.57,z*.33);
+    const arc=s=>spring+Math.sqrt(Math.max(0,rad**2-((s-archMid)*len)**2));
+    const a=archMid-rad/len,b=archMid+rad/len;
+    box(left,a,depth-.39,depth,0,z,stone,'wall');
+    box(b,right,depth-.39,depth,0,z,stone,'wall');
+    for(let i=0;i<24;i++){
+     const x=a+(b-a)*i/24,y=a+(b-a)*(i+1)/24;
+     poly([P(x,depth,arc(x)),P(y,depth,arc(y)),P(y,depth,z),P(x,depth,z)],stone,'wall');
+    }
+    const archAt=(angle,r,d)=>P(archMid+Math.cos(angle)*r/len,d,spring+Math.sin(angle)*r);
+    const voussoir=Math.min(.22,z*.09);
+    for(let i=0;i<11;i++){
+     const t=(i+.04)*Math.PI/11,q=(i+.96)*Math.PI/11;
+     poly([archAt(t,rad,depth+.025),archAt(q,rad,depth+.025),archAt(q,rad+voussoir,depth+.025),archAt(t,rad+voussoir,depth+.025)],i%3===0?cap:stone);
+    }
+    for(const s of [a,b])box(s-.09/len,s+.09/len,depth-.06,depth+.023,0,spring,cap);
+    poly([P(a,depth-.35,0),P(b,depth-.35,0),...Array.from({length:25},(_,i)=>archAt(i*Math.PI/24,rad,depth-.35))],'#29241b');
+    for(let i=0;i<=10;i++){const s=a+(b-a)*i/10;line(P(s,depth-.14,0),P(s,depth-.14,arc(s)),.016,iron);}
+    for(let y=.22;y<spring+rad;y+=.22){
+     const x=Math.sqrt(Math.max(0,rad**2-Math.max(0,y-spring)**2))/len;
+     line(P(archMid-x,depth-.14,y),P(archMid+x,depth-.14,y),.016,iron);
+    }
+    box(left,right,0,depth+.035,z-.15,z,cap);
+    const parapet=Math.min(.76,Z*.19);
+    box(left,right,depth-.24,depth,z,z+parapet,stone);
+    for(let z0=.32;z0<z+parapet;z0+=.32){
+     if(z0>spring+rad+.04)line(P(left,depth+.005,z0),P(right,depth+.005,z0),.009,joint);
+     for(const s of [left+.11,left+.23,right-.08]){
+      if(s<a||s>b||z0>arc(s)+.35)
+       line(P(s,depth+.007,z0-.30),P(s,depth+.007,z0-.013),.009,joint);
+     }
+    }
+    for(const [edge,dir] of [[left,-1],[right,1]]){
+     const count=Math.max(3,Math.round(z/.22)), run=Math.min(count*.27,dir<0?edge*len+.25:(1-edge)*len+.25);
+     for(let i=0;i<count;i++){
+      const end=edge+dir*run*(count-i-1)/count/len,start=edge+dir*run*(count-i)/count/len;
+      const lo=Math.min(start,end),hi=Math.max(start,end),rise=z*(i+1)/count;
+      box(lo,hi,0,depth-.24,0,rise-.045,stone);
+      box(lo,hi,0,depth-.21,rise-.045,rise,i%2?stone:cap);
+     }
+     const foot=edge+dir*run/len;
+     const guard=[P(foot,depth,0),P(edge,depth,0),P(edge,depth,z+parapet),P(foot,depth,.36)];
+     poly(guard,stone,'wall');
+     poly(guard.map(p=>[p[0]-N[0]*.24,p[1]-N[1]*.24,p[2]]),stone,'wall');
+     poly([P(foot,depth-.24,.36),P(foot,depth,.36),P(edge,depth,z+parapet),P(edge,depth-.24,z+parapet)],cap);
+     box(foot-.015/len,foot+.015/len,depth-.24,depth,0,.36,stone);
+    }
+    const eave=Z-.04, rear=Z+.29, columnBase=z+parapet;
+    for(const s of [left+.12/len,mid,right-.12/len]){
+     const point=P(s,depth-.09,0),r=.085;
+     box(s-.125/len,s+.125/len,depth-.22,depth+.03,columnBase,columnBase+.075,cap);
+     cyl(point,columnBase+.075,eave-.15,r,r*.75,cap,18);
+     cyl(point,eave-.15,eave-.08,r*.78,r*1.25,cap,18);
+     box(s-.11/len,s+.11/len,depth-.19,depth+.01,eave-.08,eave-.02,cap);
+    }
+    const over=.18,topD=depth+over;
+    box(left-over/len,right+over/len,depth-.07,depth+.07,eave-.13,eave-.03,wood);
+    const rafters=Math.max(5,Math.round((right-left)*len/.36));
+    for(let i=0;i<=rafters;i++){
+     const s=left+(right-left)*i/rafters;
+     line(P(s,-.08,rear-.08),P(s,topD,eave-.08),.035,wood);
+    }
+    poly([P(left-over/len,-.08,rear),P(right+over/len,-.08,rear),
+     P(right+over/len,topD,eave),P(left-over/len,topD,eave)],style.roof,'roof');
+    const tiles=Math.max(8,Math.round((right-left)*len/.18));
+    for(let i=0;i<=tiles;i++){
+     const s=left+(right-left)*i/tiles;
+     line(P(s,-.08,rear+.014),P(s,topD+.045,eave+.014),.027,style.roof);
+    }
+    const doorHalf=Math.min(.48,len*.06)/len,doorZ=Math.min(1.85,Z-z-.13);
+    box(mid-doorHalf,mid+doorHalf,0,.045,z,z+doorZ,wood,'door');
+    for(const s of [mid-doorHalf,mid+doorHalf])box(s-.071/len,s+.071/len,.022,.09,z,z+doorZ,cap);
+    box(mid-doorHalf-.07/len,mid+doorHalf+.07/len,.022,.09,z+doorZ,z+doorZ+.11,cap);
+    // Entrada independente na fachada lateral, junto ao cunhal (fotografia 7).
+    const sideD=-Math.min(1.50,dep*.22),sideDoor=Math.min(.91,dep*.16),sideRise=Math.min(.82,z*.42);
+    const sideTop=Math.min(Z-.25,sideRise+1.8);
+    box(-.006,0,sideD-sideDoor/2,sideD+sideDoor/2,sideRise,sideTop,wood,'door');
+    for(const d of [sideD-sideDoor/2,sideD+sideDoor/2])
+     box(-.009,0,d-.07,d+.07,sideRise,sideTop+.09,cap);
+    box(-.009,0,sideD-sideDoor/2-.07,sideD+sideDoor/2+.07,sideTop,sideTop+.13,cap);
+    for(let i=0;i<4;i++){
+     const a=-(4-i)*.28/len,b=-(3-i)*.28/len;
+     box(a,b,sideD-sideDoor*.8,sideD+sideDoor*.8,0,sideRise*(i+1)/4,i%2?stone:cap);
+    }
+    paving(-.03,1.03,depth+.04,depth+1.75);
+   },
    stair({end=-1,porch}){ // escada exterior de pedra encostada à fachada, com patamar
     if(hasVeranda)end=end||1; // com varanda, a escada vem de um topo
     const rise=upper,{steps,sw,dir,s0,land}=flight(end,rise),wd=Math.min(1.05,dep*.25),color=style.wall===C.white?C.stone:style.base;

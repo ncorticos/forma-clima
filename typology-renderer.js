@@ -65,6 +65,17 @@ function build(layout){
    }
    if(style.detail==='medieval'&&z0<h){panel(t,r,z0,z1,0,.014,style.base,0,'cladding');}
    if(style.detail==='medieval'&&z0>=h&&e.street){for(let j=Math.ceil(t*L/.9);j*.9<r*L;j++){const x=j*.9/L;panel(x,Math.min(r,x+.045/L),z0,z1,0,.025,style.trim,0,'cladding');}}
+   if(style.masonry==='guarda'){
+    const pitch=.35,tones=['#a69b83','#b6aa90','#a3977f','#aaa089','#9e927b'];
+    for(let row=Math.floor(z0/pitch);row*pitch<z1;row++){
+     const lo=Math.max(z0,row*pitch+.006),hi=Math.min(z1,(row+1)*pitch-.005);
+     const shift=(row*13%18)*.035;
+     for(let i=Math.floor((t*L-shift)/.63);i*.63+shift<r*L;i++){
+      const left=Math.max(t,(i*.63+shift+.007)/L),right=Math.min(r,((i+1)*.63+shift-.005)/L);
+      panel(left,right,lo,hi,0,.011+((i+60)%3)*.003,tones[((row+i+60)%5+5)%5],0,'cladding');
+     }
+    }
+   }else
    if(style.detail==='stone')for(let course=Math.floor(z0/.45);course*.45<z1;course++){const z=course*.45,z2=Math.min(z1,z+.45);if(z>=z0)panel(t,r,z,z+.013,0,.012,style.base,0,'cladding');const start=course%2?.43:0;for(let x=Math.ceil((t*L-start)/.86)*.86+start;x<r*L;x+=.86)if(x>t*L+.015)panel(x/L,Math.min(r,(x+.012)/L),Math.max(z,z0),z2,0,.013,style.base,0,'cladding');}
    if(style.detail==='wood'||style.detail==='striped'){const pitch=(style.detail==='striped'?.46:.28)/L;for(let j=Math.ceil(t/pitch);j*pitch<r;j++){const a=j*pitch,b=Math.min(r,a+(style.detail==='striped'?pitch*.47:.012/L));if(b>a)panel(a,b,z0,z1,0,.008,style.detail==='striped'?style.trim:style.base,0,'cladding');}}
   }
@@ -120,6 +131,21 @@ function build(layout){
  for(const face of roof){if(face.name.endsWith('frente'))continue;const p=face.points,wall=face.normal[2]<.1,zinc=style.mansardColor&&(!face.main||face.name.includes('inferior')),roofColor=zinc?style.mansardColor:style.roof;polygon(p,wall?style.wall:roofColor,zinc?.25:0,wall?'wall':'roof');
   if(!wall&&face.main&&layout.roofType&&p.length>=3){const a=p[0],b=p[1],c=p.at(-1),d=p.length===4?p[2]:p.at(-1),length=Math.hypot(b[0]-a[0],b[1]-a[1]);
    const pitch=zinc?.55:style.detail==='porto'?.30:style.texture==='thatch'?.34:style.texture==='tile'?.34:style.texture==='slate'?.52:1.16,number=Math.max(1,Math.floor(length/pitch)),shade=new THREE.Color(roofColor).multiplyScalar(.78).getStyle();
+   if(style.masonry==='guarda'){
+    // Fileiras paralelas à pendente, recortadas pelos rincões.
+    const vx=(b[0]-a[0])/length,vy=(b[1]-a[1])/length;
+    const axis=q=>(q[0]-a[0])*vx+(q[1]-a[1])*vy;
+    const n=Math.max(1,Math.floor(length/.22));
+    for(let j=0;j<n;j++){
+     const x=(j+.5)*length/n,hit=[];
+     for(let i=0;i<p.length;i++){
+      const q=p[i],r=p[(i+1)%p.length],u=axis(q),v=axis(r);
+      if((x<u)===(x<v))continue;
+      hit.push(q.map((val,k)=>val+(r[k]-val)*(x-u)/(v-u)+(k===2?.013:0)));
+     }
+     if(hit.length===2)line(hit[0],hit[1],.028,j%3===0?shade:roofColor,0,'roof-detail');
+    }
+   }else
    if(style.texture==='slate'&&!zinc){ // lajetas em fiadas desencontradas, de tons variados (não são juntas corridas, que parecem chapa)
     const top=p.length>2?c:a,rows=Math.max(3,Math.round(Math.hypot(top[0]-a[0],top[1]-a[1],top[2]-a[2])/.3)),tones=[.84,1,.93,1.12,.9].map(k=>new THREE.Color(roofColor).multiplyScalar(k).getStyle());
     const mix=(u,v,t)=>u.map((x,k)=>x+(v[k]-x)*t),at=(s,t,dz)=>{const q=mix(mix(a,top,t),mix(b,d,t),s);q[2]+=dz;return q};
