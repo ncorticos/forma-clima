@@ -98,7 +98,7 @@
   'pt-barroso-redonda':[{...granite,...thatch},['roundannex']],
   'pt-mondego-alpendre':[white,['stair',{end:-1}],['recess',{floor:1}]],
   'pt-porto-arredores':[white,['stair',{end:-1,porch:true}],['annex',{side:'end',len:.4,dep:.55}]],
-  'pt-tm-alpendrada':[{...schist,wall:'#776b58',side:'#756956',roof:'#9b694f',texture:'tile'},['juncal']],
+  'pt-tm-alpendrada':[schist,['stair',{end:-1}],['recess',{floor:1}]],
   'pt-sado-taipa':[blue,['buttress',{n:4}]],
   'pt-forno-comum':[{...granite,...slate}],'pt-cardenha':[{...granite,roof:'#77764a',texture:'thatch'}],
   'pt-eira':[granite,['eira']],
@@ -182,87 +182,6 @@
   const flight=(end,rise)=>{const steps=Math.max(5,Math.round(rise/.2)),sw=Math.min(len*.5,steps*.28)/len,dir=end>0?-1:1,s0=end>0?.98:end<0?.02:.62;return {steps,sw,dir,s0,top:s0+dir*sw,land:1.1/len};};
   const hasVeranda=list.some(f=>f[0]==='veranda'&&f[1]?.floor!==0);
   const feature={
-   juncal(){ // Vale de Juncal, construções 42–43, p. 117 do levantamento
-    out.replace=true;
-    out.keepRoof=true;
-    out.noChimney=true;
-    const left=.32,right=.67,depth=Math.min(1.65,dep*.32),wall=Math.min(.38,dep*.10,len*.055);
-    const masonry=style.wall,wood='#514031',green='#418574';
-    const stones=['#817562','#746954','#8b7c65','#6e6453','#938570','#7c705d'];
-    function facade(a,b,d,z0,z1){
-     box(a,b,d-wall,d,z0,z1,masonry,'wall');
-     // Fiadas irregulares de pedra miúda com junta escura.
-     const rows=Math.ceil((z1-z0)/.115),height=(z1-z0)/rows;
-     for(let row=0;row<rows;row++){
-      const z=z0+row*height;
-      for(let x=a*len,i=0;x<b*len-.045;i++){
-       const seed=(row*31+i*19)%17;
-       const next=Math.min(b*len,x+.16+seed*.018);
-       box((x+.005)/len,(next-.004)/len,d,d+.012+seed*.001,z+.008,z+height-.005,stones[(row+i*7)%stones.length],'wall');
-       x=next;
-      }
-     }
-    }
-    const openingWidth=Math.min(.75,len*.09)/len,win=.81,winBottom=h+Math.min(.9,h*.38);
-    if(n>1){
-     facade(right,win-openingWidth/2,0,0,Z);
-     facade(win+openingWidth/2,1,0,0,Z);
-     facade(win-openingWidth/2,win+openingWidth/2,0,0,winBottom);
-     const winTop=Math.min(Z-.12,winBottom+Math.min(.64,h*.28));
-     facade(win-openingWidth/2,win+openingWidth/2,0,winTop,Z);
-     box(win-openingWidth/2,win+openingWidth/2,-.08,-.06,winBottom,winTop,'#69767a','glass');
-     box(win-.008,win+.008,-.06,-.035,winBottom,winTop,wood);
-    }else facade(right,1,0,0,Z);
-    facade(0,left,0,0,Z);
-    for(const [a,b] of [[0,wall/len],[1-wall/len,1]]){
-     box(a,b,-dep+wall,-wall,0,Z,style.side,'wall');
-     const side=a===0?a:b;
-     const rows=Math.ceil(Z/.13),height=Z/rows;
-     for(let row=0;row<rows;row++){
-      for(let d=-dep+wall,i=0;d<-wall-.045;i++){
-       const seed=(row*17+i*29)%19,next=Math.min(-wall,d+.17+seed*.018);
-       const outer=side+(side===0?-1:1)*(.012+seed*.001)/len;
-       box(Math.min(side,outer),Math.max(side,outer),d+.005,next-.005,row*height+.008,(row+1)*height-.006,stones[(row+i*5)%stones.length],'wall');
-       d=next;
-      }
-     }
-    }
-    facade(0,1,-dep+wall,0,Z);
-    for(const s of [left,right-wall/len]){
-     box(s,s+wall/len,-depth,0,0,Z,masonry,'wall');
-    }
-    const innerLeft=left+wall/len,innerRight=right-wall/len;
-    const doorLeft=innerLeft+(innerRight-innerLeft)*.14;
-    const doorRight=Math.min(innerRight-.015,doorLeft+.77/len);
-    const doorHeight=Math.min(1.92,h*.79);
-    for(let floor=0;floor<n;floor++){
-     const z=floor*h;
-     facade(innerLeft,doorLeft,-depth,z,z+h);
-     facade(doorRight,innerRight,-depth,z,z+h);
-     facade(doorLeft,doorRight,-depth,z+doorHeight,z+h);
-     box(doorLeft,doorRight,-depth-.07,-depth-.04,z,z+doorHeight,wood,'door');
-    }
-    if(n<2)return;
-    const stairRight=innerLeft+Math.min(1.05/len,(innerRight-innerLeft)*.48);
-    const threshold=-Math.min(.48,depth*.34);
-    const steps=Math.max(2,Math.ceil(h/.185)),tread=Math.min(.27,dep*.75/steps);
-    for(let i=0;i<steps;i++){
-     const near=threshold+(steps-i-1)*tread;
-     box(innerLeft,stairRight,near,near+tread,0,(i+1)*h/steps,stones[i%stones.length]);
-    }
-    // O último degrau toca a plataforma à cota do piso. A guarda deixa a passagem livre.
-    for(let floor=1;floor<n;floor++){
-     const z=floor*h,edge=floor===1?threshold:0;
-     box(innerLeft,innerRight,-depth,edge,z-.16,z,wood);
-     if(floor===1)box(stairRight,innerRight,threshold,0,z-.16,z,wood);
-     const guardStart=floor===1?stairRight:innerLeft;
-     box(guardStart,innerRight,-.055,0,z+.13,z+.96,green);
-     box(guardStart,innerRight,-.075,.015,z+.95,z+1.01,wood);
-     line(P(guardStart,-.045,z),P(guardStart,-.045,Math.min(Z,z+h)),.055,wood);
-    }
-    box(innerRight-.09/len,innerRight,-.10,.01,0,Z,wood);
-    paving(.04,.97,.07,Math.min(4.5,dep*.75));
-   },
    stair({end=-1,porch}){ // escada exterior de pedra encostada à fachada, com patamar
     if(hasVeranda)end=end||1; // com varanda, a escada vem de um topo
     const rise=upper,{steps,sw,dir,s0,land}=flight(end,rise),wd=Math.min(1.05,dep*.25),color=style.wall===C.white?C.stone:style.base;
