@@ -98,6 +98,7 @@
   'pt-barroso-redonda':[{...granite,...thatch},['roundannex']],
   'pt-mondego-alpendre':[white,['stair',{end:-1}],['recess',{floor:1}]],
   'pt-porto-arredores':[white,['stair',{end:-1,porch:true}],['annex',{side:'end',len:.4,dep:.55}]],
+  'pt-montesinho-alpendre':[{},['montesinhoAlpendre']],
   'pt-guarda-alpendre':[{},['guardaAlpendre']],
   'pt-tm-alpendrada':[schist,['stair',{end:-1}],['recess',{floor:1}]],
   'pt-sado-taipa':[blue,['buttress',{n:4}]],
@@ -183,6 +184,85 @@
   const flight=(end,rise)=>{const steps=Math.max(5,Math.round(rise/.2)),sw=Math.min(len*.5,steps*.28)/len,dir=end>0?-1:1,s0=end>0?.98:end<0?.02:.62;return {steps,sw,dir,s0,top:s0+dir*sw,land:1.1/len};};
   const hasVeranda=list.some(f=>f[0]==='veranda'&&f[1]?.floor!==0);
   const feature={
+   montesinhoAlpendre(){ // Habitação reabilitada da Rua do Cimo, Montesinho.
+    if(n<2)return;
+    const floor=h, depth=Math.min(1.86,dep*.33), a=.11,b=.76;
+    const oak='#ae8455',beams='#866040',stone='#928676',slate='#4e5053';
+    const stairWidth=Math.min(1.02,len*.15);
+    const landingZ=floor*.42,outerX=1,landingX=outerX-stairWidth/len;
+    const returnLength=(landingX-b)*len;
+    const slab=.13;
+    box(a,b,0,depth,-.05,.09,stone);
+    box(a,b,0,depth,floor-slab,floor,oak);
+    box(a-.018,b+.018,depth-.17,depth,floor-.34,floor-.17,beams);
+    // Soalho e vigamento exposto sob a varanda.
+    const joists=Math.max(6,Math.round((b-a)*len/.36));
+    for(let i=0;i<=joists;i++){
+     const x=a+(b-a)*i/joists;
+     box(x-.038/len,x+.038/len,.01,depth+.025,floor-.22,floor-.105,beams);
+     if(i<joists)line(P(x,.02,floor+.003),P(x,depth-.02,floor+.003),.005,'#64452e');
+    }
+    const postDepth=depth-.07,middle=(a+b)*.5,roofFront=2*h-.23,roofRear=2*h+.28;
+    for(const s of [a,middle,b]){
+     box(s-.064/len,s+.064/len,postDepth-.065,postDepth+.065,floor,roofFront,oak);
+    }
+    box(a-.06/len,b+.06/len,postDepth-.08,postDepth+.08,roofFront-.14,roofFront-.018,beams);
+    for(const s of [middle,b]){
+     box(s-.10/len,s+.10/len,postDepth-.09,postDepth+.10,.12,floor-.32,beams);
+     box(s-.105/len,s+.105/len,postDepth-.095,postDepth+.105,.08,.92,slate);
+    }
+    rail(a,b,postDepth,floor,oak);
+    // Remate lateral da guarda, mantendo livre a largura útil da escada.
+    if(postDepth>stairWidth){
+     line(P(b,stairWidth,floor+.95),P(b,postDepth,floor+.95),.04,oak);
+     const bars=Math.max(2,Math.ceil((postDepth-stairWidth)/.13));
+     for(let i=0;i<bars;i++){
+      const d=stairWidth+(postDepth-stairWidth)*i/bars;
+      line(P(b,d,floor),P(b,d,floor+.95),i===0?.033:.018,oak);
+     }
+    }
+    line(P(a,.06,floor+.94),P(a,postDepth,floor+.94),.034,oak);
+    line(P(a,.06,floor+.08),P(a,postDepth,floor+.08),.024,oak);
+    const endBars=Math.max(2,Math.ceil((postDepth-.06)/.13));
+    for(let i=0;i<endBars;i++){
+     const d=.06+(postDepth-.06)*i/endBars;
+     line(P(a,d,floor+.08),P(a,d,floor+.94),.018,oak);
+    }
+    box(a-.16/len,a+.13/len,0,depth,.08,floor-.13,stone,'wall');
+    // Lanço inferior voltado para a rua. O patamar vira para o lanço junto à empena.
+    const bottomSteps=Math.max(3,Math.round(landingZ/.20));
+    for(let i=0;i<bottomSteps;i++){
+     const d=stairWidth+(bottomSteps-i-1)*.25,z=landingZ*(i+1)/bottomSteps;
+     box(landingX,outerX,d,d+.25,0,z,stone);
+    }
+    box(landingX,outerX,0,stairWidth,0,landingZ,stone);
+    rail(landingX,outerX,stairWidth-.035,landingZ,oak);
+    const upperSteps=Math.max(3,Math.round((floor-landingZ)/.20));
+    for(let i=0;i<upperSteps;i++){
+     const x=landingX-returnLength*i/(upperSteps*len),w=returnLength/(upperSteps*len);
+     box(x-w,x,0,stairWidth,0,landingZ+(floor-landingZ)*(i+1)/upperSteps,stone);
+    }
+    line(P(outerX,stairWidth-.04,landingZ+.93),P(outerX,0,landingZ+.93),.034,oak);
+    line(P(landingX,stairWidth-.04,landingZ+.92),P(b,stairWidth-.04,floor+.92),.034,oak);
+    // Cobertura de lousa do alpendre, com caibros visíveis.
+    for(let i=0;i<=joists;i++){
+     const s=a+(b-a)*i/joists;
+     line(P(s,-.045,roofRear-.07),P(s,depth+.18,roofFront-.07),.037,beams);
+    }
+    const left=a-.18/len,right=b+.23/len,tip=depth+.23;
+    poly([P(left,-.06,roofRear),P(right,-.06,roofRear),P(right,tip,roofFront),P(left,tip,roofFront)],slate,'roof');
+    for(let row=1;row<=7;row++){
+     const t=row/8,d=tip*t,z=(1-t)*roofRear+t*roofFront;
+     line(P(left,d,z+.014),P(right,d,z+.014),.012,'#393c40');
+    }
+    const door=(s,width,z)=>{const u=width/len/2,head=z+Math.min(1.92,h*.79);
+     box(s-u,s+u,.012,.055,z,head,'#5e4936','door');
+     box(s-u*.76,s+u*.76,.055,.073,z+.19,head-.12,'#617476','glass');
+     line(P(s,.077,z+.19),P(s,.077,head-.12),.027,beams);
+    };
+    door(.32,.88,0);door(.66,1.66,0);door(.68,.82,floor);
+    paving(a-.06,Math.max(b+.06,outerX),stairWidth+bottomSteps*.25,stairWidth+bottomSteps*.25+1.25);
+   },
    guardaAlpendre(){ // Casa do Alpendre, Largo do Espírito Santo, Guarda, IPA 155667.
     const z=n>1?h:Math.min(1.7,Z*.48), depth=Math.min(1.95,dep*.24);
     const mid=.39,half=Math.min(2.15,len*.19)/len,left=mid-half,right=mid+half;

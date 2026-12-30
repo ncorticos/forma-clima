@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 import { modularModel } from './gaveto-modular-renderer.js?v=2.64.0';
-import { typologyModel } from './typology-renderer.js?v=2.67.1';
+import { typologyModel } from './typology-renderer.js?v=2.67.2';
 import { pombalinoPaving } from './pombalino-paving.js?v=2.29.0';
 
 const states=window.urbanBlockUI||(window.urbanBlockUI=new Map());
