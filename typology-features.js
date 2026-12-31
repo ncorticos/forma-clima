@@ -57,7 +57,7 @@
   'pt-estrela-xisto':[{...schist,...slate},['stair',{end:-1}]],
   'pt-monte-gordo':[{...thatch,wall:'#a98d5c',side:'#8f754b',trim:'#6a4a33',base:'#8a7044'}],
   'pt-carrasqueira':[{...timber,...thatch},['stripes']],
-  'pt-povoa':[white,['neighbours'],['yard',{side:'back'}],['azulejo']],
+  'pt-povoa':[white,['povoaStreet'],['yard',{side:'back'}],['azulejo']],
   'pt-meia-casa':[white,['neighbours',{single:true}]],
   'pt-tavira':[blue],
   'pt-casa-judeus':[granite],
@@ -179,9 +179,9 @@
     const nx=Math.min(22,Math.max(1,Math.round((s1-s0)*len/size))),ny=Math.min(8,Math.max(1,Math.round((d1-d0)/size))),ds=(s1-s0)/nx,dd=(d1-d0)/ny,g=.018;
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const s=s0+i*ds,d=d0+j*dd;box(s+g/len,s+ds-g/len,d+g,d+dd-g,-.02,0,tones[(i*7+j*5+i*j)%3]);}
   };
-  function graniteSetts(s0,s1,d0,d1){
+  function graniteSetts(s0,s1,d0,d1,cube=streetPavement(layout.archKey).stone){
    const tones=['#a39b8d','#b4aca0','#8c877f','#9a9387','#bfb6a5','#a5a099','#7f7c75'];
-   const cube=streetPavement(layout.archKey).stone,joint=.007,module=cube+joint,dx=module/len;
+   const joint=.007,module=cube+joint,dx=module/len;
    const rows=Math.ceil((d1-d0)/module),cols=Math.ceil((s1-s0)/dx);
    box(s0,s1,d0,d1,-.068,-.011,'#7d776d','street');
    for(let j=0;j<rows;j++){
@@ -219,6 +219,11 @@
   const flight=(end,rise)=>{const steps=Math.max(5,Math.round(rise/.2)),sw=Math.min(len*.5,steps*.28)/len,dir=end>0?-1:1,s0=end>0?.98:end<0?.02:.62;return {steps,sw,dir,s0,top:s0+dir*sw,land:1.1/len};};
   const hasVeranda=list.some(f=>f[0]==='veranda'&&f[1]?.floor!==0);
   const feature={
+   povoaStreet(){
+    graniteSetts(-.22,1.22,0,1.10,.10);
+    box(-.22,1.22,1.10,1.25,-.065,.003,'#b3aa99','street');
+    graniteSetts(-.22,1.22,1.25,4.4,.12);
+   },
    casteloMendo(){ // Casa do Largo, Castelo Mendo. Varanda sobre embasamento de cantaria.
     if(n<2){graniteSetts(-.28,1.12,0,3.8);return;}
     const floor=h, depth=Math.min(1.65,dep*.24),left=-.01,right=.52;
@@ -751,6 +756,7 @@
  // Perfis documentados para as ruas e largos destes modelos.
  const graniteStreet={kind:'granite-setts',stone:.12};
  const localStreets={
+  'pt-povoa':graniteStreet, // Rua dos Ferreiros.
   'pt-castelo-mendo-largo':graniteStreet,
   'pt-guarda-alpendre':graniteStreet,
   'pt-montesinho-alpendre':graniteStreet,

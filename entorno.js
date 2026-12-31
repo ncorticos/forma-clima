@@ -62,7 +62,7 @@ export function entorno(layout, model) {
     }
   }
 
-  if (zona === 'cidade') {
+  if (zona === 'cidade' && layout.pavement !== 'granite-setts') {
     const patio = key === 'pt-lisboa-patio', a0 = r0 - 7, a1 = r1 + 7, walk = f1 + .05;
     block('#aaa69a', a0, a1, f0 - 3, walk, -.3, -.03);
     if (patio) {
