@@ -47,22 +47,31 @@ function build(layout){
   const p=(t,z,d=0)=>[e.A[0]+e.du*t+e.normal[0]*d,e.A[1]+e.dv*t+e.normal[1]*d,z],L=e.length;
   function panel(t,r,z0,z1,d0,d1,color,metal=0,role='detail'){if(Math.min((r-t)*L,z1-z0,d1-d0)<.0005)return;solid([p(t,z0,d0),p(r,z0,d0),p(r,z0,d1),p(t,z0,d1),p(t,z1,d0),p(r,z1,d0),p(r,z1,d1),p(t,z1,d1)],color,metal,role);}
   const porto=style.detail==='porto',wall=e.court?style.side:porto?(e.party?style.party:e.street?style.wall:style.side):e.party?style.wall:e.k%2?style.side:style.wall,trim=style.trim,urban=!e.court&&(style.detail==='urban'||style.detail==='gaioleiro'||porto),gaio=!e.court&&style.detail==='gaioleiro';
-  if(e.party){
-   panel(0,1,0,Z,-thickness,0,wall,0,'party');
-   for(let i=0;i<e.profile.length-1;i++){const [t,z]=e.profile[i],[r,z1]=e.profile[i+1];if(Math.max(z,z1)>Z+.001)polygon([p(t,Z),p(r,Z),p(r,z1),p(t,z)],wall,0,'party');}
+  function markContact(poly,start,end,height,offset=.015){
    // nomenclatura de encosto: trama a 45° e contorno, incluindo o desvão da cobertura
-   const at=([s,z])=>p(s/L,z,.015),ink='#4a4236',poly=[[0,0],[L,0],...e.profile.map(([t,z])=>[t*L,Math.max(z,Z)]).reverse()],sides=poly.map((q,i)=>[q,poly[(i+1)%poly.length]]),high=Math.max(...poly.map(q=>q[1]));
-   for(let c=1-Z-Math.ceil(high-Z);c<L;c++){const x=[];for(const [[a0,z0],[a1,z1]] of sides){const f=a0-z0-c,g=a1-z1-c;if(f>0!==g>0){const t=f/(f-g);x.push([a0+(a1-a0)*t,z0+(z1-z0)*t]);}}
+   const at=([s,z])=>p(s/L,z,offset),ink='#4a4236',sides=poly.map((q,i)=>[q,poly[(i+1)%poly.length]]),high=Math.max(...poly.map(q=>q[1]));
+   for(let c=start+1-Math.ceil(high);c<end;c++){const x=[];for(const [[a0,z0],[a1,z1]] of sides){const f=a0-z0-c,g=a1-z1-c;if(f>0!==g>0){const t=f/(f-g);x.push([a0+(a1-a0)*t,z0+(z1-z0)*t]);}}
     x.sort((q,r)=>q[0]-r[0]);for(let i=0;i+1<x.length;i+=2)if(x[i+1][0]-x[i][0]>.07)line(at(x[i]),at(x[i+1]),.022,ink,0,'encosto');}
    for(const [q,r] of sides)if(Math.hypot(r[0]-q[0],r[1]-q[1])>.02)line(at(q),at(r),.035,ink,0,'encosto');
-   const palavra=globalThis.Encosto27(L,Z);
+   const palavra=globalThis.Encosto27(end-start,height);
    if(palavra){
     // à direita de quem olha; a exportação para o Blender é um espelho e pede layout.espelho
-    const sinal=(layout.espelho?1:-1),[cx,cy]=palavra.cartela,pt=([x,y],d)=>p((L/2+sinal*x)/L,Z*.55+y,d);
+    const sinal=(layout.espelho?1:-1),[cx,cy]=palavra.cartela,pt=([x,y],d)=>p(((start+end)/2+sinal*x)/L,height*.55+y,d+offset-.015);
     polygon([pt([-cx,-cy],.05),pt([cx,-cy],.05),pt([cx,cy],.05),pt([-cx,cy],.05)],'#efe9d6',0,'encosto');
     for(const [a,b] of palavra.tracos)line(pt(a,.07),pt(b,.07),palavra.esp,ink,0,'encosto');
    }
+  }
+  if(e.party){
+   panel(0,1,0,Z,-thickness,0,wall,0,'party');
+   for(let i=0;i<e.profile.length-1;i++){const [t,z]=e.profile[i],[r,z1]=e.profile[i+1];if(Math.max(z,z1)>Z+.001)polygon([p(t,Z),p(r,Z),p(r,z1),p(t,z)],wall,0,'party');}
+   markContact([[0,0],[L,0],...e.profile.map(([t,z])=>[t*L,Math.max(z,Z)]).reverse()],0,L,Z);
    continue;
+  }
+  if(e.contact){
+   const {start,end,height}=e.contact;
+   const a=start*L,b=end*L;
+   panel(start,end,0,height,.034,.042,'#e9d9ad',0,'encosto');
+   markContact([[a,0],[b,0],[b,height],[a,height]],a,b,height,.052);
   }
   function wallPiece(t,r,z0,z1){
    if(z1-z0<.001||r-t<.00001)return;panel(t,r,z0,z1,-thickness,0,wall,0,'wall');

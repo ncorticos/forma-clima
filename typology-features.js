@@ -181,7 +181,7 @@
   };
   function graniteSetts(s0,s1,d0,d1){
    const tones=['#a39b8d','#b4aca0','#8c877f','#9a9387','#bfb6a5','#a5a099','#7f7c75'];
-   const cube=.12,joint=.007,module=cube+joint,dx=module/len;
+   const cube=streetPavement(layout.archKey).stone,joint=.007,module=cube+joint,dx=module/len;
    const rows=Math.ceil((d1-d0)/module),cols=Math.ceil((s1-s0)/dx);
    box(s0,s1,d0,d1,-.068,-.011,'#7d776d','street');
    for(let j=0;j<rows;j++){
@@ -220,7 +220,7 @@
   const hasVeranda=list.some(f=>f[0]==='veranda'&&f[1]?.floor!==0);
   const feature={
    casteloMendo(){ // Casa do Largo, Castelo Mendo. Varanda sobre embasamento de cantaria.
-    if(n<2)return;
+    if(n<2){graniteSetts(-.28,1.12,0,3.8);return;}
     const floor=h, depth=Math.min(1.65,dep*.24),left=-.01,right=.52;
     const back=-Math.min(1.85,dep*.26),stone='#ac9171',trim='#c0aa8c',wood='#563d32';
     const sill=.83, baseDepth=depth-.13;
@@ -337,7 +337,7 @@
     graniteSetts(x-.10,1.12,0,depth+2.65);
    },
    montesinhoAlpendre(){ // Habitação reabilitada da Rua do Cimo, Montesinho.
-    if(n<2)return;
+    if(n<2){graniteSetts(-.12,1.12,0,3.8);return;}
     const floor=h, depth=Math.min(1.86,dep*.33), a=.11,b=.76;
     const oak='#ae8455',beams='#866040',stone='#928676',slate='#4e5053';
     const stairWidth=Math.min(1.02,len*.15);
@@ -354,7 +354,7 @@
      box(x-.038/len,x+.038/len,.01,depth+.025,floor-.22,floor-.105,beams);
      if(i<joists)line(P(x,.02,floor+.003),P(x,depth-.02,floor+.003),.005,'#64452e');
     }
-    const postDepth=depth-.07,middle=(a+b)*.5,roofFront=2*h-.23,roofRear=2*h+.28;
+    const postDepth=depth-.07,middle=(a+b)*.5,roofFront=2*h-.23;
     for(const s of [a,middle,b]){
      box(s-.064/len,s+.064/len,postDepth-.065,postDepth+.065,floor,roofFront,oak);
     }
@@ -396,16 +396,24 @@
     }
     line(P(outerX,stairWidth-.04,landingZ+.93),P(outerX,0,landingZ+.93),.034,oak);
     line(P(landingX,stairWidth-.04,landingZ+.92),P(b,stairWidth-.04,floor+.92),.034,oak);
-    // Cobertura de lousa do alpendre, com caibros visíveis.
+    // A água do alpendre sobrepõe-se à cobertura principal, junto ao beirado.
+    const left=a-.18/len,right=b+.23/len,tip=depth+.23,join=-Math.min(.70,dep*.13);
+    const mainRoof=layout.roof?.filter(face=>face.main)||[];
+    function slopePoint(s,t){
+     const [u,v]=P(s,join,0);
+     const ridge=root.TypologyModules?.roofHeight(mainRoof,u,v,Z)??Z;
+     return P(s,join+(tip-join)*t,(ridge+.035)*(1-t)+roofFront*t);
+    }
+    const skin=[slopePoint(left,0),slopePoint(right,0),slopePoint(right,1),slopePoint(left,1)];
+    hexa([...skin.map(([u,v,z])=>[u,v,z-.07]),...skin],slate,'roof');
     for(let i=0;i<=joists;i++){
      const s=a+(b-a)*i/joists;
-     line(P(s,-.045,roofRear-.07),P(s,depth+.18,roofFront-.07),.037,beams);
+     const underside=t=>{const [u,v,z]=slopePoint(s,t);return [u,v,z-.105];};
+     line(underside(-join/(tip-join)),underside(.97),.037,beams);
     }
-    const left=a-.18/len,right=b+.23/len,tip=depth+.23;
-    poly([P(left,-.06,roofRear),P(right,-.06,roofRear),P(right,tip,roofFront),P(left,tip,roofFront)],slate,'roof');
     for(let row=1;row<=7;row++){
-     const t=row/8,d=tip*t,z=(1-t)*roofRear+t*roofFront;
-     line(P(left,d,z+.014),P(right,d,z+.014),.012,'#393c40');
+     const t=row/8,raised=s=>{const [u,v,z]=slopePoint(s,t);return [u,v,z+.014];};
+     line(raised(left),raised(right),.012,'#393c40');
     }
     const door=(s,width,z)=>{const u=width/len/2,head=z+Math.min(1.92,h*.79);
      box(s-u,s+u,.012,.055,z,head,'#5e4936','door');
@@ -731,6 +739,23 @@
   for(const [name,opt] of list.slice().sort((a,b)=>(b[0]==='stilts'||b[0]==='plinth')-(a[0]==='stilts'||a[0]==='plinth')))feature[name](opt||{});
   return out;
  }
- const api={features,keys:Object.keys(T)};
+ // Empena direita vista da frente. Intervalos medidos em frações desde o tardoz.
+ // Profundidades e cotas estimadas pelas fotos Mendo 02/07 e Montesinho 04.
+ function wallContact(key,W,Z){
+  const mendo=key==='pt-castelo-mendo-largo';
+  if(!mendo&&key!=='pt-montesinho-alpendre')return null;
+  const [start,end]=mendo?[.10,.79]:[.02,.76];
+  const height=mendo?Math.min(Z*.62,2.95):Math.min(Z,4.8);
+  return {face:1,start,end,height,area:(end-start)*W*height};
+ }
+ // Perfis documentados para as ruas e largos destes modelos.
+ const graniteStreet={kind:'granite-setts',stone:.12};
+ const localStreets={
+  'pt-castelo-mendo-largo':graniteStreet,
+  'pt-guarda-alpendre':graniteStreet,
+  'pt-montesinho-alpendre':graniteStreet,
+ };
+ const streetPavement=key=>localStreets[key]||null;
+ const api={features,wallContact,streetPavement,keys:Object.keys(T)};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TypologyFeatures=api;
 })(typeof window==='undefined'?globalThis:window);

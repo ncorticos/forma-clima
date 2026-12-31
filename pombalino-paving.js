@@ -15,6 +15,7 @@ export function streetBands(bounds,sides){
  return result;
 }
 export function pombalinoPaving(layout,street=true){
+ if(layout.pavement==='granite-setts')return new THREE.Group(); // A calçada local faz parte da própria maqueta.
  const {L,W,pombalino}=layout,hu=L/2,hv=W/2,bounds=[-hu,-hv,hu,hv],sides=layout.streetSides||(pombalino==='gaveto'?['east','south']:['south']),bands=street?streetBands(bounds,sides):{sidewalk:[],curb:[],asphalt:[]},group=new THREE.Group();
  const court=layout.court?[layout.court.start,hv,layout.court.end,hv+layout.court.width]:null;
  const portuguese=layout.pavement!=='concrete';

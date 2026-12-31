@@ -109,7 +109,7 @@ export function entorno(layout, model) {
     ground.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(positions.length / 3 * 2), 2));
     add(solo.chao, ground);
     // Caminho até à porta.
-    const ruaCalcetada = ['pt-castelo-mendo-largo', 'pt-guarda-alpendre', 'pt-montesinho-alpendre'].includes(key);
+    const ruaCalcetada = layout.pavement === 'granite-setts';
     for (let i = 0; !ruaCalcetada && i < 6; i++) {
       const a = cr + (random() - .5) * .35, b = f1 + .1 + i * .72;
       block(solo.caminho, a - .55, a + .55, b, b + .7, -.06, -.014 - i * .0005);
