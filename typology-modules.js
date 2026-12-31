@@ -56,6 +56,8 @@
   s.balcony=/balcao|varanda/.test(desc);
   if(/^pt-anos40/.test(key)){Object.assign(s,{wall:'#e6c58f',side:'#d6b47f',trim:'#f4eee0',base:'#b4ac9c',roof:'#b06a4a',detail:'urban',chimney:'rectangular'});return s;}
   if(/^pt-(torre|bloco)-porto/.test(key)){Object.assign(s,{wall:'#9c5443',side:'#87473a',trim:'#d6d2c8',base:'#a8a49a',roof:'#a9614a',glass:'#5f7886',detail:'plain',balcony:false,chimney:null});return s;}
+  if(key==='pt-castelo-mendo-largo')return {...s,wall:'#a48c6e',side:'#9b8366',base:'#84715b',trim:'#bfaa8b',
+   masonry:'castelo-mendo',door:'#614348',frame:'#ece8df',roof:'#a85537',glass:'#526369',detail:'stone',texture:'tile',balcony:false,chimney:null};
   if(key==='pt-montesinho-alpendre')return {...s,wall:'#918577',side:'#847b6c',base:'#73675a',trim:'#b4aa98',
    frame:'#57412e',roof:'#484b4f',glass:'#52666a',detail:'stone',texture:'slate',balcony:false,chimney:'rectangular'};
   if(key==='pt-guarda-alpendre')return {...s,wall:'#a69b83',side:'#9a8f79',base:'#807665',trim:'#c5b99d',

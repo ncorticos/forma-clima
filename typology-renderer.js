@@ -4,8 +4,17 @@ import './encosto-letras.js?v=2.64.0';
 
 const cache=new Map();
 const world=([u,v,z])=>new THREE.Vector3(-v,z,u);
+function extendRoof(faces,length,extension){
+ if(!extension)return faces;
+ const scale=1+extension/length;
+ return faces.map(face=>{
+  const [u,v,z]=face.normal,normal=new THREE.Vector3(u/scale,v,z).normalize().toArray();
+  const points=face.points.map(([x,y,height])=>[length/2+(x-length/2)*scale,y,height]);
+  return {...face,points,normal};
+ });
+}
 function build(layout){
- const extra=globalThis.TypologyFeatures?.features(layout),{Z,floors,edges:allEdges,rects:allRects,roof:allRoof}=layout,style=extra?.style||layout.style,edges=extra?.replace?[]:allEdges,rects=extra?.replace?[]:allRects,roof=extra?.replace||extra?.flat?[]:allRoof,groups=new Map(),materials=new Map(),h=Z/floors;
+ const extra=globalThis.TypologyFeatures?.features(layout),{Z,floors,edges:allEdges,rects:allRects,roof:allRoof}=layout,style=extra?.style||layout.style,edges=extra?.replace?[]:allEdges,rects=extra?.replace?[]:allRects,roof=extra?.replace||extra?.flat?[]:extendRoof(allRoof,layout.L,extra?.roofExtension),groups=new Map(),materials=new Map(),h=Z/floors;
  // The same finish can occur on a primary surface and on its trim. Keep the
  // physical role independent of its colour so the analysis can preserve details.
  function mat(color,metal=0,role='detail'){
@@ -65,8 +74,8 @@ function build(layout){
    }
    if(style.detail==='medieval'&&z0<h){panel(t,r,z0,z1,0,.014,style.base,0,'cladding');}
    if(style.detail==='medieval'&&z0>=h&&e.street){for(let j=Math.ceil(t*L/.9);j*.9<r*L;j++){const x=j*.9/L;panel(x,Math.min(r,x+.045/L),z0,z1,0,.025,style.trim,0,'cladding');}}
-   if(style.masonry==='guarda'){
-    const pitch=.35,tones=['#a69b83','#b6aa90','#a3977f','#aaa089','#9e927b'];
+   if(style.masonry==='guarda'||style.masonry==='castelo-mendo'){
+    const pitch=.35,tones=style.masonry==='castelo-mendo'?['#aa9072','#b79a78','#a68764','#a58b6f','#9a7e61']:['#a69b83','#b6aa90','#a3977f','#aaa089','#9e927b'];
     for(let row=Math.floor(z0/pitch);row*pitch<z1;row++){
      const lo=Math.max(z0,row*pitch+.006),hi=Math.min(z1,(row+1)*pitch-.005);
      const shift=(row*13%18)*.035;
@@ -93,12 +102,16 @@ function build(layout){
    if((gaio||porto&&e.street)&&m===0)for(let z=.42;z<top-.25;z+=.42)panel(0,1,z,z+.012,0,.023,style.base);
    for(const w of open){
     const width=(w.r-w.t)*L,wh=w.top-w.bottom,frame=Math.min(.085/L,(w.r-w.t)*.13),fz=Math.min(.075,wh*.12),d=.022;
-    if(w.door){panel(w.t,w.r,w.bottom,w.top,-.017,.02,porto?'#52655b':doorColor,0,'door');panel(w.t,w.t+frame,0,w.top,0,.055,trim);panel(w.r-frame,w.r,0,w.top,0,.055,trim);panel(w.t,w.r,w.top-fz,w.top,0,.055,trim);continue;}
+    if(w.door){panel(w.t,w.r,w.bottom,w.top,-.017,.02,style.door||(porto?'#52655b':doorColor),0,'door');panel(w.t,w.t+frame,0,w.top,0,.055,trim);panel(w.r-frame,w.r,0,w.top,0,.055,trim);panel(w.t,w.r,w.top-fz,w.top,0,.055,trim);continue;}
     panel(w.t,w.r,w.bottom,w.top,-.03,.024,style.glass,0,'glass');
     const frameColor=style.frame||metal;panel(w.t,w.t+frame,w.bottom,w.top,d,.060,frameColor);panel(w.r-frame,w.r,w.bottom,w.top,d,.06,frameColor);
     panel(w.t,w.r,w.bottom,w.bottom+fz,d,.06,frameColor);panel(w.t,w.r,w.top-fz,w.top,d,.06,frameColor);
     const center=(w.t+w.r)/2;panel(center-frame*.23,center+frame*.23,w.bottom,w.top,.028,.065,trim);
     if(wh>1.3)panel(w.t,w.r,w.bottom+wh*.62-.015,w.bottom+wh*.62+.015,.028,.065,style.frame||trim);
+    if(style.masonry==='castelo-mendo'&&e.k===2){
+     panel(center-frame*.23,center+frame*.23,w.bottom,w.top,.065,.072,style.frame);
+     for(const row of [1/3,2/3])panel(w.t,w.r,w.bottom+row*wh-.017,w.bottom+row*wh+.017,.035,.068,style.frame);
+    }
     if(porto&&wh>1.3){panel(w.t,w.r,w.bottom+wh*.32-.012,w.bottom+wh*.32+.012,.028,.065,frameColor);}
     const border=Math.min(.14/L,(w.r-w.t)*.18),borderZ=Math.min(.14,wh*.15);
     if(style.detail!=='plain'&&!e.court){panel(Math.max(0,w.t-border),w.t,w.bottom-borderZ,w.top+borderZ,0,.075,trim);panel(w.r,Math.min(1,w.r+border),w.bottom-borderZ,w.top+borderZ,0,.075,trim);panel(w.t,w.r,w.top,w.top+borderZ,0,.075,trim);if(gaio){panel(Math.max(0,w.t-border*1.35),Math.min(1,w.r+border*1.35),w.top+borderZ,w.top+borderZ+.065,0,.105,trim);}}
@@ -131,7 +144,7 @@ function build(layout){
  for(const face of roof){if(face.name.endsWith('frente'))continue;const p=face.points,wall=face.normal[2]<.1,zinc=style.mansardColor&&(!face.main||face.name.includes('inferior')),roofColor=zinc?style.mansardColor:style.roof;polygon(p,wall?style.wall:roofColor,zinc?.25:0,wall?'wall':'roof');
   if(!wall&&face.main&&layout.roofType&&p.length>=3){const a=p[0],b=p[1],c=p.at(-1),d=p.length===4?p[2]:p.at(-1),length=Math.hypot(b[0]-a[0],b[1]-a[1]);
    const pitch=zinc?.55:style.detail==='porto'?.30:style.texture==='thatch'?.34:style.texture==='tile'?.34:style.texture==='slate'?.52:1.16,number=Math.max(1,Math.floor(length/pitch)),shade=new THREE.Color(roofColor).multiplyScalar(.78).getStyle();
-   if(style.masonry==='guarda'){
+   if(style.masonry==='guarda'||style.masonry==='castelo-mendo'){
     // Fileiras paralelas à pendente, recortadas pelos rincões.
     const vx=(b[0]-a[0])/length,vy=(b[1]-a[1])/length;
     const axis=q=>(q[0]-a[0])*vx+(q[1]-a[1])*vy;
