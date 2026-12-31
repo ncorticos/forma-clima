@@ -762,6 +762,13 @@
   'pt-montesinho-alpendre':graniteStreet,
  };
  const streetPavement=key=>localStreets[key]||null;
- const api={features,wallContact,streetPavement,keys:Object.keys(T)};
+ // Garcia Peres 79: contacto visível nos dois lados à face da rua.
+ // O primeiro terço de cada empena é uma estimativa preliminar para revisão.
+ function wallContacts(key,L,W,Z){
+  if(key==='pt-povoado')return [[0,0,1/3],[2,2/3,1]].map(([face,start,end])=>({face,start,end,height:Z,area:(end-start)*L*Z}));
+  const single=wallContact(key,W,Z);
+  return single?[single]:[];
+ }
+ const api={features,wallContacts,streetPavement,keys:Object.keys(T)};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TypologyFeatures=api;
 })(typeof window==='undefined'?globalThis:window);

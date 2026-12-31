@@ -7,7 +7,7 @@ const CIDADE = /^pt-(pombalino|gaioleiro|porto-esguia|porto-ilha|lisboa-patio|vi
 const AREIA = /^pt-(monte-gordo|carrasqueira|palheiro|costa-nova|avieiro|salina)/;
 const SUL = /^pt-(alentejo|alg|sado|ale|setubal|ribatejo|rib-|monte|cercal|alfarroba|candeeiros|saloia|torreada|forno-sul|forno-cal|nora|choca|chafurdao|malhada)/;
 // Casas encostadas: as empenas sem vãos recebem um vizinho.
-const BANDA = /^pt-(pombalino$|gaioleiro$|porto-esguia$|casa-judeus|povoado|ale-|rib-vila|meia-casa)/;
+const BANDA = /^pt-(pombalino$|gaioleiro$|porto-esguia$|casa-judeus|ale-|rib-vila|meia-casa)/;
 
 export function contexto(key) {
   if (CIDADE.test(key)) return 'cidade';
