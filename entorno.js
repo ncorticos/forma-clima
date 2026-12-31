@@ -92,7 +92,7 @@ export function entorno(layout, model) {
       }
     }
   } else {
-    const solo = SOLO[zona], rr = (r1 - r0) / 2 + 4.2, rf = (f1 - f0) / 2 + 4.2, n = 40, ring = [];
+    const solo = SOLO[zona] || SOLO.norte, rr = (r1 - r0) / 2 + 4.2, rf = (f1 - f0) / 2 + 4.2, n = 40, ring = [];
     for (let i = 0; i < n; i++) {
       const t = i / n * Math.PI * 2, k = .9 + random() * .22, c = Math.cos(t), s = Math.sin(t);
       // superelipse: cobre os cantos da implantação sem parecer um tapete
