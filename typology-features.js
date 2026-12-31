@@ -197,6 +197,22 @@
    }
   }
 
+  function masonryChimney(s,d,width,projection,height,finish,{cap=true}={}){
+   const roof=layout.roof?.filter(face=>face.main)||[];
+   if(!roof.length)return;
+   const top=Math.max(...[-1,1].flatMap(side=>[-1,1].map(end=>{
+    const point=P(s+side*width/(2*len),d+end*projection/2,0);
+    return root.TypologyModules.roofHeight(roof,point[0],point[1],Z);
+   })));
+   const a=s-width/(2*len),b=s+width/(2*len),rear=d-projection/2,front=d+projection/2;
+   const rim=top+height,t=.065;
+   box(a,b,rear,front,Math.min(Z,top)-.08,rim-.16,finish,'roof-detail');
+   box(a+t/len,b-t/len,rear+t,front-t,rim-.168,rim-.151,'#352f29','roof-detail');
+   for(const [x,y,j,k] of [[a,b,rear,rear+t],[a,b,front-t,front],[a,a+t/len,rear+t,front-t],[b-t/len,b,rear+t,front-t]]){
+    box(x,y,j,k,rim-.17,rim,finish,'roof-detail');
+   }
+   if(cap)box(a-.04/len,b+.04/len,rear-.04,front+.04,rim,rim+.075,'#776b59','roof-detail');
+  }
   const rail=(s0,s1,d,z,c=C.woodD)=>{line(P(s0,d,z+.95),P(s1,d,z+.95),.04,c);const k=Math.max(2,Math.round((s1-s0)*len/.22));for(let i=0;i<=k;i++){const s=s0+(s1-s0)*i/k;line(P(s,d,z),P(s,d,z+.95),.018,c);}};
   const upper=n>1?h:Math.min(1.6,Z*.55),vdepth=Math.min(1.35,dep*.3);
   // Escada e varanda ao mesmo nível: a varanda nunca fica por cima dos degraus; começa onde a escada chega.
@@ -316,6 +332,8 @@
     box(winX-winW,winX+winW,0,.028,h+.45,Math.min(h+1.47,high-.12),'#596367','glass');
     for(const s of [x+.015,-.015])box(s-.07/len,s+.07/len,d,d+.053,0,high,trim);
     box(x,0,d-.04,d+.10,high-.16,high,trim);
+    // Chaminé clara junto ao extremo direito na vista oblíqua do largo (foto 02).
+    masonryChimney(.84,-dep*.68,.48,.42,.88,'#ddd7c8',{cap:false});
     graniteSetts(x-.10,1.12,0,depth+2.65);
    },
    montesinhoAlpendre(){ // Habitação reabilitada da Rua do Cimo, Montesinho.
@@ -395,6 +413,10 @@
      line(P(s,.077,z+.19),P(s,.077,head-.12),.027,beams);
     };
     door(.32,.88,0);door(.66,1.66,0);door(.68,.82,floor);
+    // A fotografia de tardoz mostra dois remates de alvenaria de alturas distintas.
+    out.noChimney=true;
+    masonryChimney(.22,-dep*.72,.49,.42,.68,'#b1a594');
+    masonryChimney(.63,-dep*.69,.42,.40,.48,'#a99d88');
     graniteSetts(-.12,1.12,0,stairWidth+bottomSteps*.25+2.05);
    },
    guardaAlpendre(){ // Casa do Alpendre, Largo do Espírito Santo, Guarda, IPA 155667.
@@ -485,6 +507,8 @@
      const a=-(4-i)*.28/len,b=-(3-i)*.28/len;
      box(a,b,sideD-sideDoor*.8,sideD+sideDoor*.8,0,sideRise*(i+1)/4,i%2?stone:cap);
     }
+    // O fuste branco visível por trás da cumeeira na fotografia 08.
+    masonryChimney(.28,-dep*.64,.35,.34,.64,'#ddd7ca',{cap:false});
     graniteSetts(-.12,1.12,0,depth+2.45);
    },
    stair({end=-1,porch}){ // escada exterior de pedra encostada à fachada, com patamar
