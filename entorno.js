@@ -26,6 +26,7 @@ const SOLO = {
 export function entorno(layout, model) {
   const key = String(layout.archKey || ''), zona = contexto(key), group = new THREE.Group();
   group.name = 'entorno ilustrativo';
+  if (key === 'pt-coimbra-sargento-mor') return group; // a rua e o desnível fazem parte da maqueta
   let seed = 7; for (const ch of key) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) >>> 0;
   const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   const parts = new Map();

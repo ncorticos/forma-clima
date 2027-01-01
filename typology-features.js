@@ -142,9 +142,10 @@
 
  function features(layout){
   if(layout.archKey==='pt-coimbra-sargento-mor'&&root.CoimbraSargentoMor){
-   const {L,W,Z}=layout;
+   // Edifício levantado em metros: a planta não se estica com os parâmetros de estudo.
+   const {Z}=layout;
    const prims=root.CoimbraSargentoMor.groups.flatMap(([role,c,vertices,faces])=>{
-    const points=vertices.map(([u,v,z])=>[u*L/8,v*W/8,z*Z/9.24]);
+    const points=vertices.map(([u,v,z])=>[u,v,z*Z/9.24]);
     return faces.map(face=>({t:'poly',pts:face.map(i=>points[i]),c,role}));
    });
    return {style:layout.style,prims,replace:true,noChimney:true,lift:0};
