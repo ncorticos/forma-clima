@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 import { modularModel } from './gaveto-modular-renderer.js?v=2.64.0';
-import { typologyModel } from './typology-renderer.js?v=2.68.3';
-import { pombalinoPaving } from './pombalino-paving.js?v=2.68.3';
+import { typologyModel } from './typology-renderer.js?v=2.68.4';
+import { pombalinoPaving } from './pombalino-paving.js?v=2.68.4';
 
 const states=window.urbanBlockUI||(window.urbanBlockUI=new Map());
 const modelCache=new Map();let exactPromise,renderer,frame=0,request=0;
@@ -81,7 +81,7 @@ async function modularBlock(d,values){
   const id=JSON.stringify([b.key,b.L,b.W,b.Z,b.variant,b.closedRear]);
   if(!bases.has(id)){
    const descriptor=window.urbanBlockBuilding27(b);
-   bases.set(id,descriptor.modular?modularModel(descriptor.layout):Promise.resolve(typologyModel(descriptor.layout)));
+   bases.set(id,descriptor.modular?modularModel(descriptor.layout):Promise.resolve(typologyModel({...descriptor.layout,inBlock:true})));
   }
  }
  for(const [index,b] of arrangement.buildings.entries()){

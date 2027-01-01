@@ -75,7 +75,7 @@
   'pt-palheiro':[timber,['stilts'],['veranda',{s0:0,s1:1,roof:true,posts:true,floor:0}],['ladder']],
   'pt-costa-nova':[{wall:'#f4f1e8',side:'#e6e2d6',trim:'#a63d35',base:'#8c8a82'},['stilts',{h:.7}],['ladder']],
   'pt-alpendrada':[white,['porch',{low:true}],['yard',{side:'back'}]],
-  'pt-povoado':[{...blue,trim:'#8e2f2a',base:'#8e2f2a'},['yard',{side:'back'}]],
+  'pt-povoado':[{...blue,trim:'#8e2f2a',base:'#8e2f2a'},['yard',{side:'back'}],['contactNeighbours']],
   'pt-alg-pescadores':[blue,['neighbours',{flat:true}],['lookout']],
   'pt-rib-vila':[blue,['yard',{side:'back',deep:1.4}]],
   'pt-ale-a1a':[blue,['fchimney']],'pt-ale-c1':[blue],'pt-ale-b2':[{...blue,trim:'#c99a2e',base:'#c99a2e'}],'pt-ale-d':[{...blue,trim:'#c99a2e',base:'#c99a2e'},['balcony',{floor:1}]],
@@ -600,6 +600,10 @@
     const sides=single?[1]:[-1,1];for(const sg of sides)for(let i=0;i<many;i++){const a=sg<0?-(i+1):1+i,b=a+1;box(a+.004,b-.004,-dep,0,0,Z,'#d9d8d2','wall');
      if(flat)box(a,b,-dep,0,Z,Z+.15,'#c9c8c2');else gable(a+.004,b-.004,-dep,0,Z,dep*.18,'#d9d8d2','#c4bdb4');
      box(a+.3,a+.3+.8/len,0,.03,0,Math.min(2,h*.85),'#8f8a80','door');}},
+   contactNeighbours(){ // vizinhos esquemáticos junto à rua, na profundidade do contacto (wallContacts)
+    if(layout.inBlock)return; // no quarteirão os vizinhos são as próprias parcelas
+    const w=2.4/len,gap=.045/len; // a folga recebe o painel de encosto
+    for(const [a,b] of [[-w,-gap],[1+gap,1+w]]){box(a,b,-dep/3,0,0,Z,'#d9d8d2','neighbour');box(a,b,-dep/3,0,Z,Z+.15,'#c9c8c2','neighbour');}},
    lookout(){const z=Z,w=Math.min(1.8,len*.4)/len;box(.55,.55+w,-dep*.6,-dep*.6+1.8,z,z+1.9,style.wall,'wall');box(.55-.08/len,.55+w+.08/len,-dep*.6-.08,-dep*.6+1.88,z+1.9,z+2.02,style.trim);box(.55+w*.3,.55+w*.65,-dep*.6+1.8,-dep*.6+1.84,z,z+1.5,C.blue,'door');},
    flat({color,parapet}){out.flat=true;const Zt=out.lift+Z;box(-.1/len,1+.1/len,-dep-.1,.1,Zt,Zt+.14,color);if(parapet)for(const [a,b,c,d] of [[0,1,-.14,0],[0,1,-dep,-dep+.14],[0,.14/len,-dep,0],[1-.14/len,1,-dep,0]])box(a,b,c,d,Zt+.14,Zt+.6,style.wall);},
    buttress({n:count=4}){for(let i=0;i<count;i++){const s=.04+.92*i/(count-1),w=.22/len,z=Z*.78;hexa([P(s-w,0,0),P(s+w,0,0),P(s+w,.75,0),P(s-w,.75,0),P(s-w,0,z),P(s+w,0,z),P(s+w,.12,z),P(s-w,.12,z)],C.white);}},
