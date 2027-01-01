@@ -141,6 +141,14 @@
  };
 
  function features(layout){
+  if(layout.archKey==='pt-coimbra-sargento-mor'&&root.CoimbraSargentoMor){
+   const {L,W,Z}=layout;
+   const prims=root.CoimbraSargentoMor.groups.flatMap(([role,c,vertices,faces])=>{
+    const points=vertices.map(([u,v,z])=>[u*L/8,v*W/8,z*Z/9.24]);
+    return faces.map(face=>({t:'poly',pts:face.map(i=>points[i]),c,role}));
+   });
+   return {style:layout.style,prims,replace:true,noChimney:true,lift:0};
+  }
   const def=T[layout.archKey];if(!def)return null;
   const [colors,...list]=def,L=layout.L,W=layout.W,Z=layout.Z,n=Math.max(1,layout.floors),h=Z/n,prims=[];
   const style={...layout.style,...colors};
@@ -756,6 +764,7 @@
  // Perfis documentados para as ruas e largos destes modelos.
  const graniteStreet={kind:'granite-setts',stone:.12};
  const localStreets={
+  'pt-coimbra-sargento-mor':graniteStreet,
   'pt-povoa':graniteStreet, // Rua dos Ferreiros.
   'pt-castelo-mendo-largo':graniteStreet,
   'pt-guarda-alpendre':graniteStreet,
