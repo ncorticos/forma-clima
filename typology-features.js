@@ -368,12 +368,17 @@
     box(1,s1+.012/len,door3,door4,0,head,'#614348','door');
     for(let j=1;j<6;j++){const d=door3+(door4-door3)*j/6;line(P(s1+.016/len,d,.02),P(s1+.016/len,d,head-.02),.006,'#3f2b30');}
     box(1,s1+.035/len,door3-.14,door3,0,head+.16,trim);box(1,s1+.035/len,door4,door4+.14,0,head+.16,trim);box(1,s1+.035/len,door3,door4,head,head+.16,trim);
-    // Lateral esquerda do corpo rebocado: cunhal, cornija, quatro janelas, porta e lampião.
+    // Ala posterior ao longo da rua lateral (vista de satélite): volume estimado, só desenho.
+    // Sem fotografia do tardoz nem do quintal, essas faces ficam cegas.
+    const wingE=12,wingW=7.5,wingR=x+wingW/len,total=dep+wingE;
+    box(x,wingR,-total,-dep+.02,0,Z,render,'wall');
+    // Lateral esquerda, em todo o comprimento: cunhais, cornija, quatro janelas, porta e lampião.
     const lft=q=>x-q/len;
     box(lft(.06),x+.30/len,-.30,.06,0,Z,trim);
     box(lft(.10),x+.34/len,-.34,.10,0,.30,trim);
-    box(lft(.09),x,-dep,0,Z-.16,Z,trim);
-    box(lft(.025),x,-dep,-.30,0,.34,'#84715b');
+    box(lft(.09),x,-total,0,Z-.16,Z,trim);
+    box(lft(.06),x+.30/len,-total-.06,-total+.30,0,Z,trim);
+    box(lft(.025),x,-total,-.30,0,.34,'#84715b');
     const opening=(d,z0,z1,half,isDoor)=>{
      box(lft(.06),x,d-half-.12,d-half,isDoor?0:z0-.12,z1+.13,trim);box(lft(.06),x,d+half,d+half+.12,isDoor?0:z0-.12,z1+.13,trim);
      box(lft(.06),x,d-half,d+half,z1,z1+.13,trim);
@@ -383,8 +388,8 @@
      for(const v of [d-half,d-.02,d+half-.045])box(lft(.04),lft(.025),v,v+.045,z0,z1,'#ece8df');
      for(const z of [z0,z0+(z1-z0)/3,z0+(z1-z0)*2/3,z1-.045])box(lft(.04),lft(.025),d-half,d+half,z,z+.045,'#ece8df');
     };
-    for(const k of [.15,.39,.63,.86])opening(-dep*k,h+.45,Math.min(h+1.55,Z-.28),.36,false);
-    opening(-dep*.51,0,Math.min(1.95,h*.83),.42,true);
+    for(const k of [.12,.37,.62,.87])opening(-total*k,h+.45,Math.min(h+1.55,Z-.28),.36,false);
+    opening(-total*.495,0,Math.min(1.95,h*.83),.42,true);
     const lz=h+1.15,lm='#2f3d38';
     line(P(lft(0),-.12,lz-.30),P(lft(.42),-.12,lz),.019,lm);
     box(lft(.52),lft(.32),-.22,-.02,lz,lz+.28,'#748b80');
@@ -415,11 +420,20 @@
      const left=out_roof.find(f=>f.main&&f.points.every(q=>along2(q)<cut+(dep/2)/len)&&f.points.filter(q=>Math.abs(q[2]-Z)<.02).length>1&&f.points.some(q=>deep(q)<-dep+.02)&&f.points.some(q=>Math.abs(deep(q))<.02));
      const points=[cheek,push(cheek),apex];if(left)out_roof.push({...left,points,normal:normal(points)});
     }
+    // Águas da ala: a esquerda prolonga a da casa; a direita forma o larós com o tardoz.
+    {const model=(layout.roof||[]).find(face=>face.main),half=wingW/2,hr=rise/(dep/2),top=Z+half*hr,mid=x+half/len;
+     const far=-total,join=-dep+half,add=points=>out_roof.push({...model,points,normal:normal(points)});
+     if(model){
+      // O beiral entra até ao fim do larós para as fiadas de telha cobrirem a junção (a sobra fica sob a água da casa).
+      add([P(x,far,Z),P(x,join,Z),P(mid,join,top),P(mid,far+half,top)].map(([u,v,z])=>[u,v,z-.004]));
+      add([P(wingR,join,Z),P(wingR,far,Z),P(mid,far+half,top),P(mid,join,top)]);
+      add([P(wingR,far,Z),P(x,far,Z),P(mid,far+half,top)]);
+     }}
     if(cheek){const low=P(cut,0,Z),tip=P(cut,depth,Z);poly([low,tip,push(cheek),cheek],wood,'wall');}
     for(let j=0,nr=Math.round((right-left)*len/.42);j<=nr;j++){const q=left+.06/len+(right-left-.12/len)*j/nr;line(P(q,.03,roofAt(.03)-.07),P(q,depth+.12,roofAt(depth+.12)-.07),.032,wood);}
     out.roof=out_roof;
     // Calçada também na rua lateral esquerda.
-    graniteSetts(x-1.9/len,x,-dep,0);
+    graniteSetts(x-1.9/len,x,-total,0);
 
     // Chaminé clara junto ao extremo direito na vista oblíqua do largo (foto 02).
     masonryChimney(.84,-dep*.68,.48,.42,.88,'#ddd7c8',{cap:false});
