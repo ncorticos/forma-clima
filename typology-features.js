@@ -155,7 +155,9 @@
   const style={...layout.style,...colors};
   const out={style,prims,lift:0,replace:false,flat:false,noChimney:!!colors.texture&&colors.texture==='thatch'};
   // Fachada principal: a que tem porta.
-  const front=layout.edges.find(e=>e.windows.some(w=>w.door)&&Math.abs(e.du)>=Math.abs(e.dv))||layout.edges.find(e=>e.windows.some(w=>w.door))||layout.edges[0];
+  // Na casa de Vale de Juncal há porta nas duas fachadas: a da escada é a que a tem também em cima.
+  const stairFront=layout.archKey==='pt-tm-alpendrada'&&layout.edges.find(e=>e.windows.some(w=>w.door&&w.bottom>0));
+  const front=stairFront||layout.edges.find(e=>e.windows.some(w=>w.door)&&Math.abs(e.du)>=Math.abs(e.dv))||layout.edges.find(e=>e.windows.some(w=>w.door))||layout.edges[0];
   const along=Math.abs(front.du)>=Math.abs(front.dv),len=along?L:W,dep=along?W:L,N=front.normal;
   const T0=along?[1,0]:[0,1];
   // s: fração ao longo da fachada; d: metros para fora dela (negativo = para dentro).
@@ -623,6 +625,9 @@
     graniteSetts(-.12,1.12,0,depth+2.45);
    },
    juncal(){ // Casas 42 e 43 de Vale de Juncal (Pinto 2016, p. 117): proporções lidas em fotografias, sem levantamento.
+    // A implantação dos indicadores é o retângulo com a área real (dois corpos e vão recuado);
+    // o envelope da maqueta é 0,65 m mais fundo.
+    const dep=layout.W+.65;
     out.replace=true;
     out.noChimney=true;
     const left=.33,right=.64,set=.34,wall=.36,depth=Math.min(1.75,dep*.3),e=wall/len;
@@ -980,11 +985,16 @@
   2:{rows:[[[.7,1,2.05,0,true]],[[.35,1,1.2,.55],[.65,1,1.2,.55]],[[.35,1,1.2,.55],[.65,1,1.2,.55]],[[.55,.6,.75,.6]]]},
   3:{wide:3.54,from:'end',rows:[[[.3,.9,2,0,true],[.72,.9,2,0,true]],[[.65,.9,1.1,.62]],[[.65,.9,1.05,.62]],[[.25,.6,.75,.62]]]}
  };
+ // Casas 42 e 43 de Vale de Juncal, como na maqueta. Face 2 é a da escada (sul), face 0 o tardoz.
+ const JUNCAL={
+  0:{rows:[[[.82,.88,1.95,0,true]],[[.82,.74,1,.85]]]},
+  2:{rows:[[[.475,.8,1.88,0,true]],[[.475,.8,1.88,0,true]]]}
+ };
  function surveyedRows(key,face,len,floors,Z){
-  const def=key===SARGENTO&&SURVEY[face],h=Z/floors;
+  const def=key===SARGENTO?SURVEY[face]:key==='pt-tm-alpendrada'&&JUNCAL[face],h=Z/floors;
   const rows=Array.from({length:floors},(_,m)=>(def&&def.rows[m]||[]).map(([c,width,height,sill,door])=>{
    const wide=Math.min(def.wide||len,len),x=(def.from==='end'?len-wide:0)+c*wide;
-   return {cx:x,width:Math.min(width,wide*.9),height:Math.min(height,h*.9),bottom:m*h+(door?0:Math.min(sill,h*.3)),door:!!door,story:m};
+   return {cx:x,width:Math.min(width,wide*.9),height:Math.min(height,h*.9),bottom:m*h+(door?0:Math.min(sill,h*(key===SARGENTO?.3:.35))),door:!!door,story:m};
   }));
   return {rows,units:def?Math.max(...def.rows.slice(1).map(r=>r.length)):0,entry:!!def};
  }
