@@ -4,17 +4,8 @@ import './encosto-letras.js?v=2.64.0';
 
 const cache=new Map();
 const world=([u,v,z])=>new THREE.Vector3(-v,z,u);
-function extendRoof(faces,length,extension){
- if(!extension)return faces;
- const scale=1+extension/length;
- return faces.map(face=>{
-  const [u,v,z]=face.normal,normal=new THREE.Vector3(u/scale,v,z).normalize().toArray();
-  const points=face.points.map(([x,y,height])=>[length/2+(x-length/2)*scale,y,height]);
-  return {...face,points,normal};
- });
-}
 function build(layout){
- const extra=globalThis.TypologyFeatures?.features(layout),{Z,floors,edges:allEdges,rects:allRects,roof:allRoof}=layout,style=extra?.style||layout.style,edges=extra?.replace?[]:allEdges,rects=extra?.replace?[]:allRects,roof=extra?.replace||extra?.flat?[]:extendRoof(allRoof,layout.L,extra?.roofExtension),groups=new Map(),materials=new Map(),h=Z/floors;
+ const extra=globalThis.TypologyFeatures?.features(layout),{Z,floors,edges:allEdges,rects:allRects,roof:allRoof}=layout,style=extra?.style||layout.style,edges=extra?.replace?[]:allEdges,rects=extra?.replace?[]:allRects,roof=extra?.replace||extra?.flat?[]:extra?.roof||allRoof,groups=new Map(),materials=new Map(),h=Z/floors;
  // The same finish can occur on a primary surface and on its trim. Keep the
  // physical role independent of its colour so the analysis can preserve details.
  function mat(color,metal=0,role='detail'){

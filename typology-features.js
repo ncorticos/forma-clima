@@ -295,30 +295,22 @@
       poly([q(-.11,w,z),q(.11,w,z),q(.11,v,y),q(-.11,v,y)],trim);
      }
     }
-    const far=depth+.19,over=.13/len,up=roofTop+.31;
-    const roofPoly=([a,b,c,d])=>poly([a,b,c,d],style.roof,'roof');
-    roofPoly([P(left-over,far,roofTop),P(right+over,far,roofTop),P(right+over,-.05,up),P(left+.10,-.05,up)]);
-    roofPoly([P(left-over,back-.12,roofTop),P(left-over,far,roofTop),P(left+.10,-.05,up),P(left+.10,back-.12,up)]);
-    const rafters=Math.max(6,Math.round((right-left)*len/.20));
-    for(let j=0;j<=rafters;j++){
-     const s=left+(right-left)*j/rafters,r=Math.max(s,left+.10);
-     line(P(s,far,roofTop+.014),P(r,-.05,up+.014),.022,style.roof);
-    }
     // Parede da galeria em reboco; o embasamento, o parapeito e as colunas ficam em cantaria.
-    box(left,right,-.022,.028,floor,Z,'#c0ab83','wall');
+    const rise=(layout.roof||[]).filter(f=>f.main).reduce((m,f)=>Math.max(m,...f.points.map(q=>q[2]-Z)),0),roofAt=d=>Z+(depth-d)*rise/(depth+dep/2);
+    box(left,right,-.022,.028,floor,roofAt(0)-.02,'#c0ab83','wall');
     // Banco de cantaria e lanterna junto à porta, nas fotografias do largo.
     const bench=.60,benchHalf=Math.min(.71,len*.07)/len;
-    box(bench-benchHalf,bench+benchHalf,.11,.46,.43,.52,trim);
+    box(bench-benchHalf,bench+benchHalf,baseDepth+.11,baseDepth+.46,.43,.52,trim);
     for(const s of [bench-benchHalf+.025,bench+benchHalf-.025])
-     box(s-.045/len,s+.045/len,.15,.41,0,.43,stone);
+     box(s-.045/len,s+.045/len,baseDepth+.15,baseDepth+.41,0,.43,stone);
     const lamp=.90,iron='#384d45',lampZ=h+Math.min(1.15,h*.48);
-    line(P(lamp,.025,lampZ-.55),P(lamp,.31,lampZ-.27),.019,iron);
-    line(P(lamp,.31,lampZ-.27),P(lamp,.31,lampZ),.022,iron);
-    box(lamp-.085/len,lamp+.085/len,.23,.39,lampZ,lampZ+.24,'#748b80');
-    for(const x of [lamp-.085/len,lamp+.085/len])for(const d of [.23,.39])
+    line(P(lamp,baseDepth+.025,lampZ-.55),P(lamp,baseDepth+.31,lampZ-.27),.019,iron);
+    line(P(lamp,baseDepth+.31,lampZ-.27),P(lamp,baseDepth+.31,lampZ),.022,iron);
+    box(lamp-.085/len,lamp+.085/len,baseDepth+.23,baseDepth+.39,lampZ,lampZ+.24,'#748b80');
+    for(const x of [lamp-.085/len,lamp+.085/len])for(const d of [baseDepth+.23,baseDepth+.39])
      line(P(x,d,lampZ-.025),P(x,d,lampZ+.26),.013,iron);
-    box(lamp-.105/len,lamp+.105/len,.20,.42,lampZ+.24,lampZ+.29,iron);
-    cyl(P(lamp,.31,0),lampZ+.29,lampZ+.43,.123,.03,iron,4);
+    box(lamp-.105/len,lamp+.105/len,baseDepth+.20,baseDepth+.42,lampZ+.24,lampZ+.29,iron);
+    cyl(P(lamp,baseDepth+.31,0),lampZ+.29,lampZ+.43,.123,.03,iron,4);
 
     // Três portas da galeria. A central recebe moldura de arco conopial.
     for(const [s,ogee] of [[.11,false],[.28,true],[.45,false]]){
@@ -339,13 +331,96 @@
     const w=Math.min(.24,3.0/len),x=-w,d=0,render='#c0ab83';
     const high=Z;
     box(x,0,-dep,d,0,high,render,'wall');
-    // O corpo rebocado partilha a cobertura principal, prolongada pelo renderer.
-    out.roofExtension=w*len;
+    // O corpo rebocado partilha a cobertura principal, prolongada mais abaixo.
     const doorX=x+w*.33,doorW=w*.13,winX=x+w*.67,winW=w*.14;
     box(doorX-doorW,doorX+doorW,0,.026,0,Math.min(1.98,h*.84),wood,'door');
     box(winX-winW,winX+winW,0,.028,h+.45,Math.min(h+1.47,high-.12),'#596367','glass');
     for(const s of [x+.015,-.015])box(s-.07/len,s+.07/len,d,d+.053,0,high,trim);
     box(x,0,d-.04,d+.10,high-.16,high,trim);
+    // Pano de cantaria à direita, no plano da base da varanda (fotos do largo).
+    const courses=(a,b,place)=>{ // fiadas irregulares, como no resto da cantaria; a e b em metros
+     const pitch=.35,tones=['#aa9072','#b79a78','#a68764','#a58b6f','#9a7e61'];
+     for(let row=0;row*pitch<Z;row++){
+      const lo=row*pitch+.006,hi=Math.min(Z,(row+1)*pitch-.005),shift=(row*13%18)*.035;
+      for(let i=Math.floor((a-shift)/.63);i*.63+shift<b;i++){
+       const x=Math.max(a,i*.63+shift+.007),y=Math.min(b,(i+1)*.63+shift-.005);
+       if(y>x)place(x,y,lo,hi,.011+((i+60)%3)*.003,tones[((row+i+60)%5+5)%5]);
+      }
+     }
+    };
+    box(right,1,0,baseDepth,0,Z,'#a48c6e','wall');
+    courses(right*len,len,(a,b,z0,z1,t,c)=>box(a/len,b/len,baseDepth,baseDepth+t,z0,z1,c,'wall'));
+    courses(0,baseDepth,(a,b,z0,z1,t,c)=>box(1,1+t/len,a,b,z0,z1,c,'wall'));
+    const sAt=t=>((front.A[0]+front.du*t)*T0[0]+(front.A[1]+front.dv*t)*T0[1])/len+.5,F=baseDepth;
+    for(const o of front.A?front.windows:[]){
+     const [a,b]=[sAt(o.t),sAt(o.r)].sort((q,r)=>q-r),z0=o.bottom,z1=o.top;
+     if((a+b)/2<right)continue;
+     const m=(a+b)/2,jamb=.11/len;
+     box(a-jamb,a,F,F+.06,o.door?0:z0-.12,z1+.12,trim);box(b,b+jamb,F,F+.06,o.door?0:z0-.12,z1+.12,trim);box(a,b,F,F+.06,z1,z1+.12,trim);
+     if(o.door){box(a,b,F,F+.035,0,z1,'#614348','door');continue;}
+     box(a-jamb,b+jamb,F,F+.11,z0-.12,z0,trim);
+     box(a,b,F,F+.03,z0,z1,'#526369','glass');
+     for(const x of [a,m-.02/len,b-.05/len])box(x,x+.05/len,F+.03,F+.045,z0,z1,'#ece8df');
+     for(const z of [z0,z0+(z1-z0)/3,z0+(z1-z0)*2/3,z1-.05])box(a,b,F+.03,F+.045,z,z+.045,'#ece8df');
+    }
+    // Porta lateral direita junto ao cunhal da frente (porta n.º 3).
+    const s1=1+.022/len,door3=F-1.45,door4=F-.50,head=Math.min(2.15,h*.9);
+    box(1,s1+.012/len,door3,door4,0,head,'#614348','door');
+    for(let j=1;j<6;j++){const d=door3+(door4-door3)*j/6;line(P(s1+.016/len,d,.02),P(s1+.016/len,d,head-.02),.006,'#3f2b30');}
+    box(1,s1+.035/len,door3-.14,door3,0,head+.16,trim);box(1,s1+.035/len,door4,door4+.14,0,head+.16,trim);box(1,s1+.035/len,door3,door4,head,head+.16,trim);
+    // Lateral esquerda do corpo rebocado: cunhal, cornija, quatro janelas, porta e lampião.
+    const lft=q=>x-q/len;
+    box(lft(.06),x+.30/len,-.30,.06,0,Z,trim);
+    box(lft(.10),x+.34/len,-.34,.10,0,.30,trim);
+    box(lft(.09),x,-dep,0,Z-.16,Z,trim);
+    box(lft(.025),x,-dep,-.30,0,.34,'#84715b');
+    const opening=(d,z0,z1,half,isDoor)=>{
+     box(lft(.06),x,d-half-.12,d-half,isDoor?0:z0-.12,z1+.13,trim);box(lft(.06),x,d+half,d+half+.12,isDoor?0:z0-.12,z1+.13,trim);
+     box(lft(.06),x,d-half,d+half,z1,z1+.13,trim);
+     if(isDoor){box(lft(.03),x,d-half,d+half,0,z1,wood,'door');return;}
+     box(lft(.10),x,d-half-.12,d+half+.12,z0-.12,z0,trim);
+     box(lft(.025),x,d-half,d+half,z0,z1,'#596367','glass');
+     for(const v of [d-half,d-.02,d+half-.045])box(lft(.04),lft(.025),v,v+.045,z0,z1,'#ece8df');
+     for(const z of [z0,z0+(z1-z0)/3,z0+(z1-z0)*2/3,z1-.045])box(lft(.04),lft(.025),d-half,d+half,z,z+.045,'#ece8df');
+    };
+    for(const k of [.15,.39,.63,.86])opening(-dep*k,h+.45,Math.min(h+1.55,Z-.28),.36,false);
+    opening(-dep*.51,0,Math.min(1.95,h*.83),.42,true);
+    const lz=h+1.15,lm='#2f3d38';
+    line(P(lft(0),-.12,lz-.30),P(lft(.42),-.12,lz),.019,lm);
+    box(lft(.52),lft(.32),-.22,-.02,lz,lz+.28,'#748b80');
+    box(lft(.55),lft(.29),-.25,.01,lz+.28,lz+.34,lm);
+    // Cobertura: a água da frente desce, sem degrau, até cobrir a varanda e o pano de pedra.
+    // O beirado fica à cota do resto da casa; sobre o corpo rebocado mantém-se a água original.
+    const grow=w*len,k=(depth+dep/2)/(dep/2),cut=left;
+    const along2=q=>(q[0]*T0[0]+q[1]*T0[1])/len+.5,deep=q=>q[0]*N[0]+q[1]*N[1]-dep/2;
+    const wide=q=>{const t=1+grow/len,sv=1+(along2(q)-1)*t;return P(sv,deep(q),q[2]);};
+    const push=q=>deep(q)>-dep/2?P(along2(q),-dep/2+(deep(q)+dep/2)*k,q[2]):q;
+    const clip=(pts,sign)=>{const r=[],side=q=>(along2(q)-cut)*sign;
+     pts.forEach((q,i)=>{const p=pts[(i+1)%pts.length],a=side(q),b=side(p);if(a>=0)r.push(q);if(a*b<0)r.push(q.map((v,j)=>v+(p[j]-v)*a/(a-b)));});return r;};
+    const normal=p=>{for(let i=2;i<p.length;i++){const a=p[1].map((v,j)=>v-p[0][j]),b=p[i].map((v,j)=>v-p[0][j]),c=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],l=Math.hypot(...c);if(l>1e-6)return c.map(v=>v*(c[2]<0?-1:1)/l);}return [0,0,1];};
+    let cheek,apex;
+    const out_roof=[];
+    for(const face of layout.roof||[]){
+     if(!face.main){out_roof.push(face);continue;}
+     const pts=face.points.map(wide),low=pts.filter(q=>Math.abs(q[2]-Z)<.02);
+     const add=p=>{if(p.length>2)out_roof.push({...face,points:p,normal:normal(p)});};
+     if(low.length>1&&low.every(q=>Math.abs(deep(q))<.02)){ // água da frente
+      const keep=clip(pts,-1),move=clip(pts,1);add(keep);add(move.map(push));
+      apex=move.filter(q=>Math.abs(deep(q)+dep/2)<.02).sort((q,r)=>along2(q)-along2(r))[0];
+      cheek=keep.filter(q=>Math.abs(along2(q)-cut)<1e-6).sort((q,r)=>r[2]-q[2])[0];
+     }else add(pts.every(q=>along2(q)>cut)?pts.map(push):pts);
+    }
+    if(cheek&&apex){
+     // A água lateral prolonga-se até ao pano novo; por baixo fica o remate de madeira.
+     const left=out_roof.find(f=>f.main&&f.points.every(q=>along2(q)<cut+(dep/2)/len)&&f.points.filter(q=>Math.abs(q[2]-Z)<.02).length>1&&f.points.some(q=>deep(q)<-dep+.02)&&f.points.some(q=>Math.abs(deep(q))<.02));
+     const points=[cheek,push(cheek),apex];if(left)out_roof.push({...left,points,normal:normal(points)});
+    }
+    if(cheek){const low=P(cut,0,Z),tip=P(cut,depth,Z);poly([low,tip,push(cheek),cheek],wood,'wall');}
+    for(let j=0,nr=Math.round((right-left)*len/.42);j<=nr;j++){const q=left+.06/len+(right-left-.12/len)*j/nr;line(P(q,.03,roofAt(.03)-.07),P(q,depth+.12,roofAt(depth+.12)-.07),.032,wood);}
+    out.roof=out_roof;
+    // Calçada também na rua lateral esquerda.
+    graniteSetts(x-1.9/len,x,-dep,0);
+
     // Chaminé clara junto ao extremo direito na vista oblíqua do largo (foto 02).
     masonryChimney(.84,-dep*.68,.48,.42,.88,'#ddd7c8',{cap:false});
     graniteSetts(x-.10,1.12,0,depth+2.65);
