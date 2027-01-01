@@ -34,6 +34,7 @@ medidas['pt-soajo']=(H,inq+'plantas 1/200 e alçado 1/75 da casa do Soajo: propo
 medidas['pt-lavoura-escada']=(H,inq+'Casa do Ribeiro, plantas 1/200 e alçado 1/75: proporção da planta (cerca de 2,4:1), eixo sudoeste-nordeste e varanda envidraçada; os metros são estimados')
 medidas['pt-lavoura-sequeiro']=(H,inq+'casa-sequeiro de Sobreira (p. 53), planta 1/200: proporção da planta conferida; os metros são estimados')
 forma={
+ 'pt-tm-alpendrada':(D,'dois corpos de pedra, escada e varanda recuada: casas 42–43 de Vale de Juncal, Pinto (2016), p. 117; proporções lidas em fotografias'),
  'pt-torre-porto60':(D,'tijolo vermelho, lajes e coroamento de betão à vista: CDH 007; o desenho é interpretativo'),
  'pt-bloco-porto60':(D,'alçados e planta tipo: CDH 007; o desenho é interpretativo'),
  'pt-bloco-porto50':(D,'tijolo, varandas e pilares do piso térreo: Open House Porto; o desenho é interpretativo'),

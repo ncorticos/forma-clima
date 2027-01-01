@@ -101,7 +101,7 @@
   'pt-castelo-mendo-largo':[{},['casteloMendo']],
   'pt-montesinho-alpendre':[{},['montesinhoAlpendre']],
   'pt-guarda-alpendre':[{},['guardaAlpendre']],
-  'pt-tm-alpendrada':[schist,['stair',{end:-1}],['recess',{floor:1}]],
+  'pt-tm-alpendrada':[{...schist,wall:'#776b58',side:'#756956',roof:'#9b694f',texture:'tile'},['juncal']],
   'pt-sado-taipa':[blue,['buttress',{n:4}]],
   'pt-forno-comum':[{...granite,...slate}],'pt-cardenha':[{...granite,roof:'#77764a',texture:'thatch'}],
   'pt-eira':[granite,['eira']],
@@ -607,6 +607,112 @@
     // O fuste branco visível por trás da cumeeira na fotografia 08.
     masonryChimney(.28,-dep*.64,.35,.34,.64,'#ddd7ca',{cap:false});
     graniteSetts(-.12,1.12,0,depth+2.45);
+   },
+   juncal(){ // Casas 42 e 43 de Vale de Juncal (Pinto 2016, p. 117): proporções lidas em fotografias, sem levantamento.
+    out.replace=true;
+    out.noChimney=true;
+    const left=.33,right=.64,set=.34,wall=.36,depth=Math.min(1.75,dep*.3),e=wall/len;
+    const wood='#514031',woodL='#6b5238',green='#418574',tile='#9b694f',tileD='#7f523d',granite='#a69d8c',mortar=style.wall;
+    const stones=['#817562','#746954','#8b7c65','#6e6453','#938570','#7c705d'];
+    // Alvenaria de pedra miúda em fiadas irregulares, numa face paralela à fachada (d fixo, virada para out).
+    function face(a,b,d,z0,z1,dir,top){
+     const rows=Math.ceil((z1-z0)/.115),hr=(z1-z0)/rows;
+     for(let r=0;r<rows;r++){const z=z0+r*hr;
+      for(let x=a*len,i=0;x<b*len-.03;i++){const k=(r*31+i*19)%17,next=Math.min(b*len,x+.15+k*.018);
+       if(!top||z+hr<=top((x+next)/2/len))box((x+.004)/len,(next-.004)/len,d,d+dir*(.012+k*.001),z+.007,z+hr-.005,stones[(r+i*7)%stones.length],'wall');
+       x=next;}
+     }
+    }
+    // O mesmo numa face perpendicular à fachada (s fixo).
+    function flank(x,dir,d0,d1,z0,z1,top){
+     const rows=Math.ceil((z1-z0)/.125),hr=(z1-z0)/rows;
+     for(let r=0;r<rows;r++){const z=z0+r*hr;
+      for(let d=d0,i=0;d<d1-.03;i++){const k=(r*17+i*29)%19,next=Math.min(d1,d+.16+k*.018),o=x+dir*(.012+k*.001)/len;
+       if(!top||z+hr<=top((d+next)/2))box(Math.min(x,o),Math.max(x,o),d+.004,next-.004,z+.007,z+hr-.005,stones[(r+i*5)%stones.length],'wall');
+       d=next;}
+     }
+    }
+    function quoins(x,dir,d,z1){ // cunhais: blocos grandes alternados
+     for(let i=0,z=0;z<z1-.05;i++,z+=.27){const w=(i%2?.3:.52)/len,t=Math.min(z1,z+.25);
+      box(dir>0?x-.018/len:x-w,dir>0?x+w:x+.018/len,d-.04,d+.035,z+.008,t,i%3?'#978b76':'#857a67','wall');}
+    }
+    // Cada corpo tem as suas paredes e o seu telhado de duas águas.
+    function body(a,b,front,eave){
+     const back=-dep,mid=(front+back)/2,rise=(front-back)/2*Math.tan(22*Math.PI/180),ridge=eave+rise;
+     const roofZ=d=>eave+rise*(1-Math.abs(d-mid)/((front-back)/2));
+     box(a,b,front-wall,front,0,eave,mortar,'wall');box(a,b,back,back+wall,0,eave,mortar,'wall');
+     box(a,a+e,back+wall,front-wall,0,eave,style.side,'wall');box(b-e,b,back+wall,front-wall,0,eave,style.side,'wall');
+     face(a,b,front,0,eave,1);face(a,b,back,0,eave,-1);
+     for(const [x,dir] of [[a,-1],[b,1]]){
+      const inner=x-dir*e;
+      const tri=[[x,back,eave],[x,front,eave],[x,mid,ridge]],tri2=tri.map(([,d,z])=>[inner,d,z]);
+      poly(tri.map(v=>P(...v)),style.side,'wall');poly(tri2.map(v=>P(...v)),style.side,'wall');
+      flank(x,dir,back,front,0,eave);flank(x,dir,back,front,eave,ridge,roofZ);
+     }
+     const oa=a-(a<.01?.14/len:0),ob=b+(b>.99?.14/len:0),o=.24;
+     for(const [d0,z0] of [[front+o,eave-o*rise/((front-back)/2)],[back-o,eave-o*rise/((front-back)/2)]]){
+      poly([P(oa,d0,z0+.06),P(ob,d0,z0+.06),P(ob,mid,ridge+.06),P(oa,mid,ridge+.06)],tile,'roof');
+      for(let x=oa*len+.1;x<ob*len;x+=.22)line(P(x/len,d0,z0+.09),P(x/len,mid,ridge+.09),.05,tileD);
+     }
+     line(P(oa,mid,ridge+.11),P(ob,mid,ridge+.11),.11,tileD);
+    }
+    const stone=(a,b,d,z0,z1,color=granite,dir=1)=>box(a,b,d,d+dir*.06,z0,z1,color,'wall');
+    const back=-dep;
+    function window43(c,w,z0,z1,d,dir){ // janela com peitoril, ombreiras e verga de granito
+     const u=w/len/2,g=.12/len;
+     stone(c-u-g,c+u+g,d,z0-.14,z0,granite,dir);stone(c-u-g,c+u+g,d,z1,z1+.17,granite,dir);
+     for(const x of [c-u-g,c+u])stone(x,x+g,d,z0,z1,granite,dir);
+     box(c-u,c+u,d,d+dir*.045,z0,z1,'#c9cdca','glass');box(c-.012/len,c+.012/len,d,d+dir*.065,z0,z1,'#eeeae0');
+    }
+    function door43(c,d,dir){
+     const u=.44/len,g=.17/len;
+     box(c-u,c+u,d,d+dir*.045,0,1.95,'#8d928f','door');
+     for(const x of [c-u-g,c+u])stone(x,x+g,d,0,1.95,granite,dir);
+     stone(c-u-g*2,c+u+g*2,d,1.95,2.35,granite,dir);
+     for(let i=1;i<4;i++)box(c-u,c+u,d,d+dir*.055,i*.48,i*.48+.03,'#6f7572','door');
+    }
+    if(n<2){body(0,1,0,Z);door43(.5,0,1);return;}
+    body(0,left,-set,Z-.08);
+    body(right,1,0,Z+.22);
+    // Corpo central recuado: rés do chão, sobrado e cobertura de trás.
+    body(left,right,-depth,Z-.3);
+    quoins(left,-1,-set,Z-.08);quoins(right,1,0,Z+.22);quoins(1,-1,0,Z+.22);quoins(0,1,-set,Z-.08);
+    const inL=left,inR=right;
+    // Janela entaipada e buracos de andaime no corpo da direita; porta e janela da casa 43 no tardoz.
+    stone(.79,.87,0,h+1.25,h+1.92,'#b4ad9c');
+    for(const [x,z] of [[.69,2.1],[.76,h+.75],[.93,h+.4],[.72,h+1.8]])box(x,x+.13/len,0,.032,z,z+.14,'#2c2822','detail');
+    door43(.82,back,-1);window43(.82,.74,h+.85,h+1.85,back,-1);
+    // Portas no vão, ao nível do terreno e da varanda.
+    const doorL=inL+(inR-inL)*.5,doorR=doorL+.8/len;
+    for(const z of [0,h]){box(doorL,doorR,-depth,-depth+.05,z,z+1.88,wood,'door');stone(doorL-.1/len,doorR+.1/len,-depth,z+1.88,z+2.08);}
+    // Escada de pedra encostada ao corpo da esquerda, da rua para dentro do vão.
+    const sw=Math.min(1.05/len,(inR-inL)*.46),landing=-depth+.75,start=.75;
+    const steps=Math.ceil(h/.19),tread=(start-landing)/(steps-1);
+    for(let i=0;i<steps-1;i++){
+     const near=start-(i+1)*tread,wide=i<3?(3-i)*.13/len:0;
+     box(inL,inL+sw+wide,near,near+tread,0,(i+1)*h/steps,i%2?'#a8a495':'#9c988a');
+    }
+    box(inL,inL+sw,-depth,landing,h-h/steps,h,'#a8a495');
+    // Varanda de madeira, ao lado do patamar, com resguardo pintado de verde.
+    const edge=-.12,va=inL+sw;
+    box(va,inR,-depth,edge,h-.12,h,woodL);
+    box(inL,va,-depth,landing,h-.14,h-.02,woodL);
+    for(let i=0;i<=4;i++){const x=va+(inR-va)*i/4;box(x-.04/len,x+.04/len,-depth,edge+.06,h-.24,h-.12,wood);}
+    box(va,inR,edge-.05,edge,h+.18,h+.94,green);
+    for(let i=1;i<8;i++){const x=va+(inR-va)*i/8;line(P(x,edge+.012,h+.18),P(x,edge+.012,h+.94),.012,'#2f6256');}
+    box(va,inR,edge-.08,edge+.025,h+.96,h+1.03,wood);
+    for(const x of [va+.02/len,inR-.04/len])line(P(x,edge-.03,h),P(x,edge-.03,h+1),.07,wood);
+    // Guarda lateral entre a varanda e a escada: deixa a passagem livre no patamar.
+    for(const d of [edge-.03,(edge+landing)/2,landing])line(P(va,d,h),P(va,d,h+.98),.05,wood);
+    line(P(va,edge-.03,h+.98),P(va,landing,h+.98),.06,wood);
+    // Telheiro próprio, mais baixo que os beirados, sobre prumos de madeira.
+    const front=.16,low=Z-.62,high=Z-.22,roofAt=d=>high+(low-high)*(d+depth)/(front+depth);
+    line(P(va,edge+.05,0),P(va,edge+.05,roofAt(edge+.05)-.1),.12,woodL);
+    line(P(inL,edge+.05,roofAt(edge)-.12),P(inR,edge+.05,roofAt(edge)-.12),.11,wood);
+    for(let x=inL*len+.12;x<inR*len;x+=.42)line(P(x/len,-depth,high-.05),P(x/len,front+.06,low-.07),.07,wood);
+    poly([P(inL,-depth,high),P(inR,-depth,high),P(inR,front,low),P(inL,front,low)],tile,'roof');
+    for(let x=inL*len+.1;x<inR*len;x+=.22)line(P(x/len,-depth,high+.035),P(x/len,front+.05,low+.015),.05,tileD);
+    graniteSetts(-.08,1.08,0,2.2,.11);
    },
    stair({end=-1,porch}){ // escada exterior de pedra encostada à fachada, com patamar
     if(hasVeranda)end=end||1; // com varanda, a escada vem de um topo
