@@ -78,7 +78,7 @@
   'pt-povoado':[{...blue,trim:'#8e2f2a',base:'#8e2f2a'},['yard',{side:'back'}],['contactNeighbours']],
   'pt-alg-pescadores':[blue,['neighbours',{flat:true}],['lookout']],
   'pt-rib-vila':[blue,['yard',{side:'back',deep:1.4}]],
-  'pt-ale-a1a':[blue,['fchimney']],'pt-ale-c1':[blue],'pt-ale-b2':[{...blue,trim:'#c99a2e',base:'#c99a2e'}],'pt-ale-d':[{...blue,trim:'#c99a2e',base:'#c99a2e'},['balcony',{floor:1}]],
+  'pt-ale-a1a':[blue,['fchimney',{at:.915}]],'pt-ale-c1':[blue],'pt-ale-b2':[{...blue,trim:'#c99a2e',base:'#c99a2e'}],'pt-ale-d':[{...blue,trim:'#c99a2e',base:'#c99a2e'},['balcony',{floor:1}]],
   'pt-monte-patio':[blue,['fchimney'],['wings',{n:2,len:.9}],['yard',{side:'back',deep:.9}]],
   'pt-pinhal':[granite,['stair',{end:1}],['veranda',{s0:.15,s1:.7,roof:true}]],
   'pt-candeeiros':[blue,['porch',{low:true}]],
@@ -982,6 +982,8 @@
    return [span(0,0,1,L),span(1,Math.min(1,3.64/W),1,W),span(3,0,Math.max(0,1-3.54/W),W)];
   }
   if(key==='pt-povoado')return [[0,0,1/3],[2,2/3,1]].map(([face,start,end])=>({face,start,end,height:Z,area:(end-start)*L*Z}));
+  // Casa urbana linear (A1a): lote mais fundo que largo, empenas em meação (Rosado, A casa urbana no Alentejo).
+  if(key==='pt-ale-a1a')return [1,3].map(face=>({face,start:0,end:1,height:Z,area:W*Z}));
   const single=wallContact(key,W,Z);
   return single?[single]:[];
  }

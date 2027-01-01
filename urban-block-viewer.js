@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 import { modularModel } from './gaveto-modular-renderer.js?v=2.64.0';
-import { typologyModel } from './typology-renderer.js?v=2.68.7';
-import { pombalinoPaving } from './pombalino-paving.js?v=2.68.7';
+import { typologyModel } from './typology-renderer.js?v=2.68.8';
+import { pombalinoPaving } from './pombalino-paving.js?v=2.68.8';
 
 const states=window.urbanBlockUI||(window.urbanBlockUI=new Map());
 const modelCache=new Map();let exactPromise,renderer,frame=0,request=0;
