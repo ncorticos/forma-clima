@@ -774,11 +774,32 @@
  const streetPavement=key=>localStreets[key]||null;
  // Garcia Peres 79: contacto visível nos dois lados à face da rua.
  // O primeiro terço de cada empena é uma estimativa preliminar para revisão.
+ // Vãos por face e piso: [centro na face exposta (0–1), largura, altura, peitoril, porta].
+ const SARGENTO='pt-coimbra-sargento-mor';
+ const SURVEY={
+  1:{wide:3.64,from:'start',rows:[[[.5,.72,2.05,0,true]],[[.5,.7,1.15,.6]],[[.5,.8,1.45,.3]],[[.5,.55,.7,.6]]]},
+  2:{rows:[[[.7,1,2.05,0,true]],[[.35,1,1.2,.55],[.65,1,1.2,.55]],[[.35,1,1.2,.55],[.65,1,1.2,.55]],[[.55,.6,.75,.6]]]},
+  3:{wide:3.54,from:'end',rows:[[[.3,.9,2,0,true],[.72,.9,2,0,true]],[[.65,.9,1.1,.62]],[[.65,.9,1.05,.62]],[[.25,.6,.75,.62]]]}
+ };
+ function surveyedRows(key,face,len,floors,Z){
+  const def=key===SARGENTO&&SURVEY[face],h=Z/floors;
+  const rows=Array.from({length:floors},(_,m)=>(def&&def.rows[m]||[]).map(([c,width,height,sill,door])=>{
+   const wide=Math.min(def.wide||len,len),x=(def.from==='end'?len-wide:0)+c*wide;
+   return {cx:x,width:Math.min(width,wide*.9),height:Math.min(height,h*.9),bottom:m*h+(door?0:Math.min(sill,h*.3)),door:!!door,story:m};
+  }));
+  return {rows,units:def?Math.max(...def.rows.slice(1).map(r=>r.length)):0,entry:!!def};
+ }
  function wallContacts(key,L,W,Z){
+  // Casa Medieval de Coimbra: meação a poente e no resto das faces norte e sul.
+  // Faces: 0 poente, 1 norte, 2 nascente (curva), 3 sul (frente da loja).
+  if(key===SARGENTO){
+   const span=(face,start,end,len)=>({face,start,end,height:Z,area:(end-start)*len*Z});
+   return [span(0,0,1,L),span(1,Math.min(1,3.64/W),1,W),span(3,0,Math.max(0,1-3.54/W),W)];
+  }
   if(key==='pt-povoado')return [[0,0,1/3],[2,2/3,1]].map(([face,start,end])=>({face,start,end,height:Z,area:(end-start)*L*Z}));
   const single=wallContact(key,W,Z);
   return single?[single]:[];
  }
- const api={features,wallContacts,streetPavement,keys:Object.keys(T)};
+ const api={features,wallContacts,surveyedRows,streetPavement,keys:Object.keys(T)};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TypologyFeatures=api;
 })(typeof window==='undefined'?globalThis:window);
