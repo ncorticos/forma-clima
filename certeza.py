@@ -50,7 +50,7 @@ forma={
  'pt-alg-serra':(D,'frente caiada e pátio: Fonseca (ISCTE), Serra do Caldeirão; o resto é hipótese'),
  'pt-alg-trave':(D,'frente caiada e pátio: Fonseca (ISCTE), Serra do Caldeirão; o resto é hipótese'),
  'pt-alentejo':(D,'chaminé de fachada: Rosado, casa tradicional no Alentejo; o resto é hipótese'),
- 'pt-lisboa-arco-cego':(D,'R. Xavier Cordeiro 26: fachada lida em fotografias e tipo E de Pinto e Almeida (2013); as cotas são estimadas'),
+ 'pt-lisboa-arco-cego':(D,'R. Xavier Cordeiro 26: fachada lida em fotografias e tipo E de Pinto e Almeida (2013); as cotas são estimadas; os vãos do tardoz são hipótese'),
  'pt-ale-a1a':(D,'chaminé de fachada: Rosado, casa tradicional no Alentejo; o resto é hipótese'),
  'pt-monte-patio':(D,'chaminé de fachada: Rosado, casa tradicional no Alentejo; o resto é hipótese'),
 }

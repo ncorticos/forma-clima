@@ -998,10 +998,12 @@
   0:{rows:[[[.82,.88,1.95,0,true]],[[.82,.74,1,.85]]]},
   2:{rows:[[[.475,.8,1.88,0,true]],[[.475,.8,1.88,0,true]]]}
  };
- // R. Xavier Cordeiro 26: frente a sul (face 3), vãos lidos em fotografias; restantes faces sem vãos.
+ // R. Xavier Cordeiro 26: frente a sul (face 3), vãos lidos em fotografias. Tardoz (face 1): vãos HIPOTÉTICOS.
  const ARCO='pt-lisboa-arco-cego';
  const XC26={
-  0:{rows:[[],[]]},1:{rows:[[],[]]},2:{rows:[[],[]]},
+  0:{rows:[[],[]]},
+  1:{rows:[[[.164,.9,2.15,0,true],[.453,1.2,1.25,.95],[.828,.8,2.1,0,true]],[[.18,1,1.3,.85],[.461,1,1.3,.85],[.828,.8,1.2,.75]]]},
+  2:{rows:[[],[]]},
   3:{rows:[[[.76,1.2,2,0,true],[.528,1.2,1.35,.75],[.125,.9,1.95,0,true]],[[.914,.32,.78,1.1],[.692,.86,1.28,1.1],[.18,1,1.9,.15]]]}
  };
  function surveyedRows(key,face,len,floors,Z){
@@ -1019,10 +1021,10 @@
    const span=(face,start,end,len)=>({face,start,end,height:Z,area:(end-start)*len*Z});
    return [span(0,0,1,L),span(1,Math.min(1,3.64/W),1,W),span(3,0,Math.max(0,1-3.54/W),W)];
   }
-  // Moradia do Arco do Cego: encostada a poente, a nascente (ao longo do anexo) e atrás do corpo principal.
+  // Moradia do Arco do Cego: encostada a poente e a nascente (ao longo do anexo); tardoz para o logradouro.
   if(key===ARCO){
    const span=(face,start,end,len)=>({face,start,end,height:Z,area:(end-start)*len*Z});
-   return [span(0,0,1,L),span(1,0,4.2/6.4,W),span(2,1-6.4/8.8,1,L)];
+   return [span(0,0,1,L),span(2,1-6.4/8.8,1,L)];
   }
   if(key==='pt-povoado')return [[0,0,1/3],[2,2/3,1]].map(([face,start,end])=>({face,start,end,height:Z,area:(end-start)*L*Z}));
   // Casas urbanas alentejanas: em banda, empenas em meação (Rosado, A casa urbana no Alentejo; hipótese tipo a tipo).
