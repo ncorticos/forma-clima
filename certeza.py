@@ -57,6 +57,8 @@ forma={
 medidas['pt-lisboa-encarnacao']=(H,'Casa do Poço: frente 10,55 m, fundo 8,2 m e beirado 5,9 m estimados nos desenhos 1:100 publicados por [i]da arquitectos, sem levantamento')
 forma['pt-lisboa-encarnacao']=(D,'cobertura de quatro águas partilhada e fachada nordeste: Casa do Poço, [i]da arquitectos; tardoz, empenas e fundo das chaminés são hipótese')
 medidas['pt-lisboa-arco-cego']=(H,'R. Xavier Cordeiro 26: planta 8,8 × 6,4 m e alturas estimadas por fotografias e vista aérea, sem levantamento')
+medidas['pt-coimbra-sargento-mor']=(H,'planta do OpenStreetMap reduzida a um retângulo de 36 m²; alturas e desnível estimados por fotografias, sem levantamento')
+forma['pt-coimbra-sargento-mor']=(D,'vãos e ressaltos contados em fotografias do próprio edifício: Google Street View (2014), Tripadvisor e Câmara de Coimbra; coberturas e parte da casa contígua são hipótese')
 dados={}
 for k,r in tipos.items():
     m=medidas.get(k,(H,CAT))
