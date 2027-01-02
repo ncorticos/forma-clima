@@ -1,10 +1,9 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 import { modularModel } from './gaveto-modular-renderer.js?v=2.64.0';
-import { typologyModel } from './typology-renderer.js?v=2.68.25';
-import { pombalinoPaving, disposePaving } from './pombalino-paving.js?v=2.68.25';
-import { dress, skyLight, refine } from './realce.js?v=2.68.25';
-import { entorno } from './entorno.js?v=2.68.25';
+import { typologyModel } from './typology-renderer.js?v=2.68.26';
+import { pombalinoPaving, disposePaving } from './pombalino-paving.js?v=2.68.26';
+import { entorno } from './entorno.js?v=2.68.26';
 
 const modelPromises=new Map();
 function loadModel(key='reference') {
@@ -75,10 +74,7 @@ function typologyScene(model) {
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 4;
   Object.assign(sun.shadow.camera, {left: -radius * 1.5, right: radius * 1.5, top: radius * 1.5, bottom: -radius * 1.5, near: .5, far: radius * 6});
   sun.shadow.normalBias = 0; sun.shadow.bias = -.0016;
-  const hemisphere = new THREE.HemisphereLight(linear(.8, .82, .85), linear(.5, .49, .45), Math.PI * .55);
-  dress(renderer, model, ground);
-  Object.assign(scene.userData.studio, {hemisphere, sky: skyLight(scene, centre, radius)});
-  scene.add(model, ground, sun, sun.target, hemisphere);
+  scene.add(model, ground, sun, sun.target, new THREE.HemisphereLight(linear(.8, .82, .85), linear(.5, .49, .45), Math.PI * .55));
   return scene;
 }
 
@@ -102,7 +98,7 @@ async function previewFor(key){
   if(studio){const around=entorno(window.getTypologyLayout27(key),model);around.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(around);}
   if(studio)box.expandByVector(new THREE.Vector3(1.8,0,1.8)); // folga para se ver o entorno
   modularPreviews.set(key,{scene,bounds:box,shadows:false,studio});
-  if(modularPreviews.size>4){const old=modularPreviews.keys().next().value;disposePaving(modularPreviews.get(old).scene);modularPreviews.get(old).scene.traverse(o=>{if(o.isLight){o.shadow?.map?.dispose();o.shadow?.mapPass?.dispose();}if(o.isMesh&&o.material.userData.realce)o.material.dispose();});modularPreviews.delete(old);}
+  if(modularPreviews.size>4){const old=modularPreviews.keys().next().value;disposePaving(modularPreviews.get(old).scene);modularPreviews.get(old).scene.traverse(o=>{if(o.isLight){o.shadow?.map?.dispose();o.shadow?.mapPass?.dispose();}});modularPreviews.delete(old);}
  }
  return modularPreviews.get(key);
 }
@@ -138,12 +134,11 @@ export async function redraw(yaw, pitch) {
       if(!views.has(viewKey))views.set(viewKey,{key,angle,canvases:[]});
       views.get(viewKey).canvases.push(canvas);
     }
-    const later = [];
     for (const {key,angle,canvases} of views.values()) {
       const width = Math.min(1400, Math.max(320, ...canvases.map(canvas => Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2)))));
       const height = Math.round(width * 226 / 320);
       const pending = canvases.filter(canvas => canvas.dataset.renderLayout!==key||canvas.dataset.renderYaw !== String(angle) || canvas.dataset.renderPitch !== String(pitch) || canvas.width !== width || canvas.height !== height || !canvas.parentElement.classList.contains('gavetoReady'));
-      if (!pending.length && canvases.every(canvas => canvas.dataset.refined || !key.startsWith('typology:'))) continue;
+      if (!pending.length) continue;
       const view=await previewFor(key);if(id!==request)return;
       const bounds=view.bounds,centre=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
       const theta = THREE.MathUtils.degToRad(angle);
@@ -166,11 +161,8 @@ export async function redraw(yaw, pitch) {
       if (view.reference?!previewShadows:!view.shadows) { renderer.shadowMap.needsUpdate=true;if(view.reference)previewShadows=true;else view.shadows=true; }
       renderer.toneMapping = view.studio ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
       if (view.studio) { studioSun(view.scene, direction); renderer.shadowMap.needsUpdate = true; }
-      if (view.studio) later.push({view, direction, frame: camera.clone(), width, height, canvases});
-      if (!pending.length) continue;
       renderer.render(view.scene, camera);
       for (const canvas of pending) {
-        delete canvas.dataset.refined;
         if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
         const context = canvas.getContext('2d');
         context.clearRect(0, 0, width, height);
@@ -179,16 +171,6 @@ export async function redraw(yaw, pitch) {
         canvas.dataset.renderPitch = String(pitch);
         canvas.parentElement.classList.add('gavetoReady');
       }
-    }
-    // Com o modelo parado, substitui a imagem rápida pela versão com sombra suave.
-    await new Promise(resolve => setTimeout(resolve, 350));
-    for (const {view, direction, frame, width, height, canvases} of later) {
-      if (id !== request) return;
-      if (canvases.every(canvas => !canvas.clientWidth)) continue; // escondidos: ficam com a imagem rápida
-      studioSun(view.scene, direction);
-      const image = await refine(renderer, view.scene, frame, width, height, () => id !== request);
-      if (!image) return;
-      for (const canvas of canvases) { canvas.getContext('2d').drawImage(image, 0, 0); canvas.dataset.refined = '1'; canvas.dataset.refineMs = image.dataset.ms; }
     }
   } catch (error) {
     console.warn('Modelo Blender indisponível:', error);
