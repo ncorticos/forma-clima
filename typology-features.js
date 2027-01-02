@@ -1006,8 +1006,8 @@
    return [span(0,0,1,L),span(1,Math.min(1,3.64/W),1,W),span(3,0,Math.max(0,1-3.54/W),W)];
   }
   if(key==='pt-povoado')return [[0,0,1/3],[2,2/3,1]].map(([face,start,end])=>({face,start,end,height:Z,area:(end-start)*L*Z}));
-  // Casa urbana linear (A1a): lote mais fundo que largo, empenas em meação (Rosado, A casa urbana no Alentejo).
-  if(key==='pt-ale-a1a')return [1,3].map(face=>({face,start:0,end:1,height:Z,area:W*Z}));
+  // Casas urbanas alentejanas: em banda, empenas em meação (Rosado, A casa urbana no Alentejo; hipótese tipo a tipo).
+  if(/^pt-ale-(a1a|b2|c1|d)$/.test(key))return [1,3].map(face=>({face,start:0,end:1,height:Z,area:W*Z,party:true}));
   const single=wallContact(key,W,Z);
   return single?[single]:[];
  }
