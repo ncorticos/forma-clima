@@ -449,96 +449,107 @@
     masonryChimney(.84,-dep*.68,.48,.42,.88,'#ddd7c8',{cap:false});
     graniteSetts(x-.10,1.12,0,depth+2.65);
    },
-   montesinhoAlpendre(){ // Habitação reabilitada da Rua do Cimo, Montesinho.
+   montesinhoAlpendre(){ // Casa do Alpendre, Rua do Cimo, 19, Montesinho.
+    // Lido de fotografias da Rota da Terra Fria e do Viaje Comigo: frente, interior da varanda e tardoz.
+    // Medidas, profundidade dos volumes e partes não fotografadas são hipótese.
     if(n<2){graniteSetts(-.12,1.12,0,3.8);return;}
-    const floor=h, depth=Math.min(1.86,dep*.33), a=.11,b=.76;
-    const oak='#ae8455',beams='#866040',stone='#928676',slate='#4e5053';
-    const stairWidth=Math.min(1.02,len*.15);
-    const landingZ=floor*.42,outerX=1,landingX=outerX-stairWidth/len;
-    const returnLength=(landingX-b)*len;
-    const slab=.13;
-    box(a,b,0,depth,-.05,.09,stone);
-    box(a,b,0,depth,floor-slab,floor,oak);
-    box(a-.018,b+.018,depth-.17,depth,floor-.34,floor-.17,beams);
-    // Soalho e vigamento exposto sob a varanda.
-    const joists=Math.max(6,Math.round((b-a)*len/.36));
-    for(let i=0;i<=joists;i++){
-     const x=a+(b-a)*i/joists;
-     box(x-.038/len,x+.038/len,.01,depth+.025,floor-.22,floor-.105,beams);
-     if(i<joists)line(P(x,.02,floor+.003),P(x,depth-.02,floor+.003),.005,'#64452e');
-    }
-    const postDepth=depth-.07,middle=(a+b)*.5,roofFront=2*h-.23;
-    for(const s of [a,middle,b]){
-     box(s-.064/len,s+.064/len,postDepth-.065,postDepth+.065,floor,roofFront,oak);
-    }
-    box(a-.06/len,b+.06/len,postDepth-.08,postDepth+.08,roofFront-.14,roofFront-.018,beams);
-    for(const s of [middle,b]){
-     box(s-.10/len,s+.10/len,postDepth-.09,postDepth+.10,.12,floor-.32,beams);
-     box(s-.105/len,s+.105/len,postDepth-.095,postDepth+.105,.08,.92,slate);
-    }
-    rail(a,b,postDepth,floor,oak);
-    // Remate lateral da guarda, mantendo livre a largura útil da escada.
-    if(postDepth>stairWidth){
-     line(P(b,stairWidth,floor+.95),P(b,postDepth,floor+.95),.04,oak);
-     const bars=Math.max(2,Math.ceil((postDepth-stairWidth)/.13));
-     for(let i=0;i<bars;i++){
-      const d=stairWidth+(postDepth-stairWidth)*i/bars;
-      line(P(b,d,floor),P(b,d,floor+.95),i===0?.033:.018,oak);
-     }
-    }
-    line(P(a,.06,floor+.94),P(a,postDepth,floor+.94),.034,oak);
-    line(P(a,.06,floor+.08),P(a,postDepth,floor+.08),.024,oak);
-    const endBars=Math.max(2,Math.ceil((postDepth-.06)/.13));
-    for(let i=0;i<endBars;i++){
-     const d=.06+(postDepth-.06)*i/endBars;
-     line(P(a,d,floor+.08),P(a,d,floor+.94),.018,oak);
-    }
-    box(a-.16/len,a+.13/len,0,depth,.08,floor-.13,stone,'wall');
-    // Lanço inferior voltado para a rua. O patamar vira para o lanço junto à empena.
-    const bottomSteps=Math.max(3,Math.round(landingZ/.20));
-    for(let i=0;i<bottomSteps;i++){
-     const d=stairWidth+(bottomSteps-i-1)*.25,z=landingZ*(i+1)/bottomSteps;
-     box(landingX,outerX,d,d+.25,0,z,stone);
-    }
-    box(landingX,outerX,0,stairWidth,0,landingZ,stone);
-    rail(landingX,outerX,stairWidth-.035,landingZ,oak);
-    const upperSteps=Math.max(3,Math.round((floor-landingZ)/.20));
-    for(let i=0;i<upperSteps;i++){
-     const x=landingX-returnLength*i/(upperSteps*len),w=returnLength/(upperSteps*len);
-     box(x-w,x,0,stairWidth,0,landingZ+(floor-landingZ)*(i+1)/upperSteps,stone);
-    }
-    line(P(outerX,stairWidth-.04,landingZ+.93),P(outerX,0,landingZ+.93),.034,oak);
-    line(P(landingX,stairWidth-.04,landingZ+.92),P(b,stairWidth-.04,floor+.92),.034,oak);
-    // A água do alpendre sobrepõe-se à cobertura principal, junto ao beirado.
-    const left=a-.18/len,right=b+.23/len,tip=depth+.23,join=-Math.min(.70,dep*.13);
+    const floor=h,depth=Math.min(1.86,dep*.33),postDepth=depth-.07,roofFront=2*h-.23;
+    const oak='#ae8455',beams='#866040',stone='#a3998a',dark='#8d8476',schist='#55565a',slate='#484b4f',mortar='#b4aa98';
+    const m=v=>v/len,a=.012,mid=.245,b=.725;
     const mainRoof=layout.roof?.filter(face=>face.main)||[];
-    function slopePoint(s,t){
-     const [u,v]=P(s,join,0);
-     const ridge=root.TypologyModules?.roofHeight(mainRoof,u,v,Z)??Z;
-     return P(s,join+(tip-join)*t,(ridge+.035)*(1-t)+roofFront*t);
+    const heightAt=(s,d)=>{const [u,v]=P(s,d,0);return root.TypologyModules?.roofHeight(mainRoof,u,v,Z)??Z;};
+    // Pedra irregular sobre os panos salientes (frente e topo visíveis).
+    const rubble=(s0,s1,d,z0,z1,out=1)=>{for(let row=0,z=z0;z<z1-.05;row++){const hh=Math.min(z1-z,.19+(row*7%3)*.05);let x=s0*len;for(let k=0;x<s1*len-.02;k++){const w=Math.min(s1*len-x,.24+((row*5+k*3)%4)*.09);box(m(x+.012),m(x+w-.012),d,d+out*.014,z+.012,z+hh-.012,['#b0a593','#9d9485','#a99a82','#968f84'][(row+k*3)%4],'cladding');x+=w;}z+=hh;}};
+    // Varanda: soalho, viga mestra e vigamento à vista.
+    box(0,b+m(.08),0,depth+.10,-.04,.12,'#b9b6ae');
+    box(0,b,0,depth,floor-.11,floor,oak);
+    box(0,b+m(.06),depth-.17,depth,floor-.34,floor-.17,beams);
+    const joists=Math.max(6,Math.round(b*len/.36));
+    for(let i=0;i<=joists;i++){const x=m(.05)+(b-m(.10))*i/joists;box(x-m(.038),x+m(.038),.01,depth+.03,floor-.22,floor-.105,beams);}
+    for(let d=.16;d<depth;d+=.16)line(P(0,d,floor+.004),P(b,d,floor+.004),.004,'#64452e');
+    // Três prumos; guarda de prumos finos e remate lateral junto à escada.
+    for(const x of [a,mid,b-m(.07)])box(x-m(.07),x+m(.07),postDepth-.07,postDepth+.07,floor,roofFront,oak);
+    box(0,b,postDepth-.08,postDepth+.08,roofFront-.14,roofFront-.018,beams);
+    rail(a,mid,postDepth,floor,oak);rail(mid,b-m(.07),postDepth,floor,oak);
+    for(const z of [floor+.95,floor+.09])line(P(b-m(.07),.62,z),P(b-m(.07),postDepth,z),.032,oak);
+    for(let i=0;i<=8;i++){const d=.62+(postDepth-.62)*i/8;line(P(b-m(.07),d,floor),P(b-m(.07),d,floor+.95),i?.018:.045,oak);}
+    // Apoio intermédio: pedra de xisto a pino com prumo de madeira.
+    box(mid-m(.15),mid+m(.15),postDepth-.09,postDepth+.09,.12,1.35,schist);
+    box(mid-m(.08),mid+m(.08),postDepth-.07,postDepth+.07,1.35,floor-.30,oak);
+    // Pilar de alvenaria no canto da escada.
+    const pierEnd=.80;
+    box(b-m(.08),pierEnd,depth-.48,depth+.04,0,floor-.10,stone,'wall');
+    rubble(b-m(.08),pierEnd,depth+.04,0,floor-.10);
+    // Escada a direito, da rua para a porta do piso superior.
+    const s0=pierEnd,s1=.992,top=.55,foot=depth+.95,steps=12;
+    box(b,s1,0,top,floor-.18,floor,stone);
+    for(let i=0;i<steps;i++){
+     const d0=top+(foot-top)*(steps-1-i)/steps,d1=top+(foot-top)*(steps-i)/steps;
+     box(s0,s1,d0,d1,0,floor*(i+1)/(steps+1),stone);
+     box(s0,s1,d0,d1+.025,floor*(i+1)/(steps+1)-.07,floor*(i+1)/(steps+1),mortar);
     }
-    const skin=[slopePoint(left,0),slopePoint(right,0),slopePoint(right,1),slopePoint(left,1)];
-    hexa([...skin.map(([u,v,z])=>[u,v,z-.07]),...skin],slate,'roof');
-    for(let i=0;i<=joists;i++){
-     const s=a+(b-a)*i/joists;
-     const underside=t=>{const [u,v,z]=slopePoint(s,t);return [u,v,z-.105];};
-     line(underside(-join/(tip-join)),underside(.97),.037,beams);
+    // Cancela de duas folhas.
+    const gateZ=floor*3/(steps+1),gateD=top+(foot-top)*(steps-3)/steps,half=(s1-s0)/2;
+    for(const [x,y] of [[s0+m(.03),s0+half-m(.04)],[s0+half+m(.04),s1-m(.03)]]){
+     for(const z of [gateZ+.14,gateZ+1.02])box(x,y,gateD,gateD+.05,z,z+.07,oak);
+     for(let i=0;i<=5;i++){const q=x+(y-x)*i/5;line(P(q,gateD+.025,gateZ+.04),P(q,gateD+.025,gateZ+1.12),i%5?.017:.035,oak);}
     }
-    for(let row=1;row<=7;row++){
-     const t=row/8,raised=s=>{const [u,v,z]=slopePoint(s,t);return [u,v,z+.014];};
-     line(raised(left),raised(right),.012,'#393c40');
-    }
-    const door=(s,width,z)=>{const u=width/len/2,head=z+Math.min(1.92,h*.79);
-     box(s-u,s+u,.012,.055,z,head,'#5e4936','door');
-     box(s-u*.76,s+u*.76,.055,.073,z+.19,head-.12,'#617476','glass');
-     line(P(s,.077,z+.19),P(s,.077,head-.12),.027,beams);
+    // Água do alpendre: prolongamento da água principal, em ardósia, com barrotes.
+    const left=-m(.42),right=1,tip=depth+.24,join=-Math.min(.70,dep*.13);
+    const slope=(s,t)=>P(s,join+(tip-join)*t,(heightAt(Math.max(0,s),join)+.03)*(1-t)+roofFront*t);
+    const skin=[slope(left,0),slope(right,0),slope(right,1),slope(left,1)];
+    hexa([...skin.map(([u,v,z])=>[u,v,z-.08]),...skin],slate,'roof');
+    for(let row=1;row<14;row++){const t=row/14,lift=q=>[q[0],q[1],q[2]+.012];line(lift(slope(left,t)),lift(slope(right,t)),.009,'#383a3f');}
+    const rafters=Math.round(right*len/.55);
+    for(let i=0;i<=rafters;i++){const x=m(.04)+(right-m(.08))*i/rafters,under=t=>{const [u,v,z]=slope(x,t);return [u,v,z-.13];};line(under(-join/(tip-join)),under(.985),.042,beams);}
+    // Topo esquerdo da varanda: parede de pedra até à cobertura, com vão envidraçado.
+    const wl=-m(.30),under=d=>(heightAt(0,join)+.03)*(1-(d-join)/(tip-join))+roofFront*(d-join)/(tip-join)-.09;
+    const slab=(d0,d1,z0,f0,f1,c,role)=>hexa([P(wl,d0,z0),P(0,d0,z0),P(0,d1,z0),P(wl,d1,z0),P(wl,d0,f0),P(0,d0,f0),P(0,d1,f1),P(wl,d1,f1)],c,role);
+    slab(0,depth,0,floor+1.05,floor+1.05,stone,'wall');
+    slab(0,.28,floor+1.05,under(0),under(.28),stone,'wall');
+    slab(depth-.22,depth,floor+1.05,under(depth-.22),under(depth),stone,'wall');
+    box(wl*.55,wl*.45,.28,depth-.22,floor+1.05,under(depth-.22)-.04,'#7d95a0','glass');
+    rubble(wl,0,depth,0,floor+1.05);
+    // Vizinho à esquerda, em contacto: volume neutro de um piso e meio (forma e fundo: hipótese).
+    const neighbour=(x,y,d0,d1,eave,rise,c)=>{
+     box(x,y,d0,d1,0,eave,c,'wall');
+     const dm=(d0+d1)/2;
+     for(const [p0,p1] of [[d0-.14,dm],[d1+.14,dm]]){const q=[P(x-m(.14),p0,eave-.05),P(y,p0,eave-.05),P(y,p1,eave+rise),P(x-m(.14),p1,eave+rise)];hexa([...q,...q.map(([u,v,z])=>[u,v,z+.08])],slate,'roof');}
+     poly([P(x,d0,eave),P(x,dm,eave+rise),P(x,d1,eave)],c,'wall');
     };
-    door(.32,.88,0);door(.66,1.66,0);door(.68,.82,floor);
-    // A fotografia de tardoz mostra dois remates de alvenaria de alturas distintas.
+    neighbour(-m(3.2),wl,-dep,depth-.25,3.25,.75,'#9b968d');
+    box(wl,0,-dep,0,0,3.25,'#9b968d','wall');
+    // Corpo mais alto à direita: maciço saliente na frente, empena e chaminé.
+    const e0=1,e1=1+m(4.1),mass=1+m(1.05),low=5.55,peak=6.55,apex=1+m(.85);
+    const tall=(x,y,d0,d1,z0,z1,c,role)=>hexa([P(x,d0,0),P(y,d0,0),P(y,d1,0),P(x,d1,0),P(x,d0,z0),P(y,d0,z1),P(y,d1,z1),P(x,d1,z0)],c,role);
+    tall(e0,apex,-dep,0,5.75,peak,stone,'wall');tall(apex,e1,-dep,0,peak,low,stone,'wall');
+    tall(e0,apex,0,depth,5.75,peak,stone,'wall');tall(apex,mass,0,depth,peak,peak-(peak-low)*(mass-apex)/(e1-apex),stone,'wall');
+    const deck=(x,y,d0,d1,z0,z1)=>{const q=[P(x,d0,z0),P(y,d0,z1),P(y,d1,z1),P(x,d1,z0)];hexa([...q,...q.map(([u,v,z])=>[u,v,z+.09])],slate,'roof');};
+    deck(e0-m(.06),apex,-dep-.16,depth+.12,5.75,peak);
+    deck(apex,mass,-dep-.16,depth+.12,peak,peak-(peak-low)*(mass-apex)/(e1-apex));
+    deck(mass,e1+m(.14),-dep-.16,.12,peak-(peak-low)*(mass-apex)/(e1-apex),low-.03);
+    rubble(e0,mass,depth,0,5.5);
+    box(mass-m(.02),e1,-dep,0,0,.01,dark);
+    const stack=(x,d,base,high)=>{box(x-m(.22),x+m(.22),d-.2,d+.2,base-.1,high,stone,'roof-detail');box(x-m(.29),x+m(.29),d-.27,d+.27,high+.07,high+.14,'#776b59','roof-detail');box(x-m(.17),x+m(.17),d-.15,d+.15,high,high+.07,'#4a453d','roof-detail');};
+    stack(1+m(1.35),-dep*.5,6.35,7.25);
+    // Anexo à direita, na frente, com telheiro de ardósia.
+    box(mass,mass+m(1.5),0,depth*.72,0,2.25,stone,'wall');
+    {const q=[P(mass,0,2.85),P(mass+m(1.65),0,2.85),P(mass+m(1.65),depth*.72+.18,2.25),P(mass,depth*.72+.18,2.25)];hexa([...q,...q.map(([u,v,z])=>[u,v,z+.08])],slate,'roof');}
+    box(mass+m(.75),mass+m(1.35),depth*.72,depth*.72+.04,.7,1.6,'#4b3929','door');
+    // Tardoz do corpo alto: telheiro baixo com porta e tubo de fumo em inox.
+    box(1+m(.15),1+m(2.65),-dep-1.0,-dep,0,2.2,stone,'wall');
+    {const q=[P(1,-dep,2.85),P(1+m(2.8),-dep,2.85),P(1+m(2.8),-dep-1.18,2.25),P(1,-dep-1.18,2.25)];hexa([...q,...q.map(([u,v,z])=>[u,v,z+.08])],slate,'roof');}
+    box(1+m(.3),1+m(.95),-dep-1.04,-dep-1.0,0,2.0,'#5e4430','door');
+    cyl(P(1+m(1.85),-dep-.35,0),2.5,7.6,.11,.11,'#c3c8ca',14);
+    cyl(P(1+m(1.85),-dep-.35,0),7.6,7.75,.15,.15,'#a8adaf',14);
+    // Pano inferior do tardoz, ligeiramente saliente e com remate inclinado.
+    {const q=[P(0,-dep,0),P(1,-dep,0),P(1,-dep-.22,0),P(0,-dep-.22,0)],cap=[P(0,-dep,2.95),P(1,-dep,2.45),P(1,-dep-.22,2.4),P(0,-dep-.22,2.9)];hexa([...q,...cap],stone,'wall');}
+    rubble(0,1,-dep-.22,0,2.38,-1);
+    // Chaminés da água baixa: par junto à cumeeira, como na fotografia de tardoz.
     out.noChimney=true;
-    masonryChimney(.22,-dep*.72,.49,.42,.68,'#b1a594');
-    masonryChimney(.63,-dep*.69,.42,.40,.48,'#a99d88');
-    graniteSetts(-.12,1.12,0,stairWidth+bottomSteps*.25+2.05);
+    masonryChimney(.47,-dep*.5+.42,.40,.38,.55,'#b1a594');
+    masonryChimney(.49,-dep*.5-.48,.40,.38,.55,'#a99d88');
+    graniteSetts(-.35,1.35,depth+.10,depth+2.1);
    },
    guardaAlpendre(){ // Casa do Alpendre, Largo do Espírito Santo, Guarda, IPA 155667.
     const z=n>1?h:Math.min(1.7,Z*.48), depth=Math.min(1.95,dep*.24);
@@ -966,12 +977,11 @@
   return out;
  }
  // Empena direita vista da frente. Intervalos medidos em frações desde o tardoz.
- // Profundidades e cotas estimadas pelas fotos Mendo 02/07 e Montesinho 04.
+ // Profundidades e cotas estimadas pelas fotos Mendo 02/07.
  function wallContact(key,W,Z){
-  const mendo=key==='pt-castelo-mendo-largo';
-  if(!mendo&&key!=='pt-montesinho-alpendre')return null;
-  const [start,end]=mendo?[.10,.79]:[.02,.76];
-  const height=mendo?Math.min(Z*.62,2.95):Math.min(Z,4.8);
+  if(key!=='pt-castelo-mendo-largo')return null;
+  const [start,end]=[.10,.79];
+  const height=Math.min(Z*.62,2.95);
   return {face:1,start,end,height,area:(end-start)*W*height};
  }
  // Perfis documentados para as ruas e largos destes modelos.
@@ -1006,8 +1016,16 @@
   2:{rows:[[],[]]},
   3:{rows:[[[.76,1.2,2,0,true],[.528,1.2,1.35,.75],[.125,.9,1.95,0,true]],[[.914,.32,.78,1.1],[.692,.86,1.28,1.1],[.18,1,1.9,.15]]]}
  };
+ // Casa do Alpendre de Montesinho. Face 2 frente (t=0 à direita), face 0 tardoz (t=0 à esquerda).
+ // Empenas em contacto: sem vãos. Tardoz: três janelas só no piso superior, como na fotografia.
+ const MONTESINHO={
+  0:{rows:[[],[[.24,1.35,1.05,.7],[.66,1.15,.75,.9],[.89,1.1,.95,.75]]]},
+  1:{rows:[[],[]]},
+  2:{rows:[[[.63,.95,1.95,0,true],[.39,1.15,1.95,0,true]],[[.72,.55,.85,.9],[.63,.85,1.95,0,true],[.34,1.05,1.05,.85],[.12,.85,1.95,0,true]]]},
+  3:{rows:[[],[]]}
+ };
  function surveyedRows(key,face,len,floors,Z){
-  const def=key===SARGENTO?SURVEY[face]:key===ARCO?XC26[face]:key==='pt-tm-alpendrada'&&JUNCAL[face],h=Z/floors;
+  const def=key===SARGENTO?SURVEY[face]:key===ARCO?XC26[face]:key==='pt-montesinho-alpendre'?MONTESINHO[face]:key==='pt-tm-alpendrada'&&JUNCAL[face],h=Z/floors;
   const rows=Array.from({length:floors},(_,m)=>(def&&def.rows[m]||[]).map(([c,width,height,sill,door])=>{
    const wide=Math.min(def.wide||len,len),x=(def.from==='end'?len-wide:0)+c*wide;
    return {cx:x,width:Math.min(width,wide*.9),height:Math.min(height,h*.9),bottom:m*h+(door?0:Math.min(sill,h*(key===SARGENTO?.3:.35))),door:!!door,story:m};
@@ -1029,6 +1047,8 @@
   if(key==='pt-povoado')return [[0,0,1/3],[2,2/3,1]].map(([face,start,end])=>({face,start,end,height:Z,area:(end-start)*L*Z}));
   // Casas urbanas alentejanas: em banda, empenas em meação (Rosado, A casa urbana no Alentejo; hipótese tipo a tipo).
   if(/^pt-ale-(a1a|b2|c1|d)$/.test(key))return [1,3].map(face=>({face,start:0,end:1,height:Z,area:W*Z,party:true}));
+  // Montesinho: corpo alto em contacto à direita (toda a altura) e vizinho mais baixo à esquerda.
+  if(key==='pt-montesinho-alpendre')return [[1,Z],[3,Math.min(Z,3.4)]].map(([face,height])=>({face,start:0,end:1,height,area:W*height}));
   const single=wallContact(key,W,Z);
   return single?[single]:[];
  }
