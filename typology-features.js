@@ -150,6 +150,14 @@
    });
    return {style:layout.style,prims,replace:true,noChimney:true,lift:0};
   }
+  if(layout.archKey===ARCO&&root.ArcoDoCego26){
+   // Moradia levantada em metros (beirado a 6 m): só a altura acompanha o estudo.
+   const prims=root.ArcoDoCego26.groups.flatMap(([role,c,vertices,faces])=>{
+    const points=vertices.map(([u,v,z])=>[u,v,z*layout.Z/6]);
+    return faces.map(face=>({t:'poly',pts:face.map(i=>points[i]),c,role}));
+   });
+   return {style:layout.style,prims,replace:true,noChimney:true,lift:0};
+  }
   const def=T[layout.archKey];if(!def)return null;
   const [colors,...list]=def,L=layout.L,W=layout.W,Z=layout.Z,n=Math.max(1,layout.floors),h=Z/n,prims=[];
   const style={...layout.style,...colors};
@@ -990,8 +998,14 @@
   0:{rows:[[[.82,.88,1.95,0,true]],[[.82,.74,1,.85]]]},
   2:{rows:[[[.475,.8,1.88,0,true]],[[.475,.8,1.88,0,true]]]}
  };
+ // R. Xavier Cordeiro 26: frente a sul (face 3), vãos lidos em fotografias; restantes faces sem vãos.
+ const ARCO='pt-lisboa-arco-cego';
+ const XC26={
+  0:{rows:[[],[]]},1:{rows:[[],[]]},2:{rows:[[],[]]},
+  3:{rows:[[[.76,1.2,2,0,true],[.528,1.2,1.35,.75],[.125,.9,1.95,0,true]],[[.914,.32,.78,1.1],[.692,.86,1.28,1.1],[.18,1,1.9,.15]]]}
+ };
  function surveyedRows(key,face,len,floors,Z){
-  const def=key===SARGENTO?SURVEY[face]:key==='pt-tm-alpendrada'&&JUNCAL[face],h=Z/floors;
+  const def=key===SARGENTO?SURVEY[face]:key===ARCO?XC26[face]:key==='pt-tm-alpendrada'&&JUNCAL[face],h=Z/floors;
   const rows=Array.from({length:floors},(_,m)=>(def&&def.rows[m]||[]).map(([c,width,height,sill,door])=>{
    const wide=Math.min(def.wide||len,len),x=(def.from==='end'?len-wide:0)+c*wide;
    return {cx:x,width:Math.min(width,wide*.9),height:Math.min(height,h*.9),bottom:m*h+(door?0:Math.min(sill,h*(key===SARGENTO?.3:.35))),door:!!door,story:m};
@@ -1004,6 +1018,11 @@
   if(key===SARGENTO){
    const span=(face,start,end,len)=>({face,start,end,height:Z,area:(end-start)*len*Z});
    return [span(0,0,1,L),span(1,Math.min(1,3.64/W),1,W),span(3,0,Math.max(0,1-3.54/W),W)];
+  }
+  // Moradia do Arco do Cego: encostada a poente, a nascente (ao longo do anexo) e atrás do corpo principal.
+  if(key===ARCO){
+   const span=(face,start,end,len)=>({face,start,end,height:Z,area:(end-start)*len*Z});
+   return [span(0,0,1,L),span(1,0,4.2/6.4,W),span(2,1-6.4/8.8,1,L)];
   }
   if(key==='pt-povoado')return [[0,0,1/3],[2,2/3,1]].map(([face,start,end])=>({face,start,end,height:Z,area:(end-start)*L*Z}));
   // Casas urbanas alentejanas: em banda, empenas em meação (Rosado, A casa urbana no Alentejo; hipótese tipo a tipo).

@@ -50,9 +50,11 @@ forma={
  'pt-alg-serra':(D,'frente caiada e pátio: Fonseca (ISCTE), Serra do Caldeirão; o resto é hipótese'),
  'pt-alg-trave':(D,'frente caiada e pátio: Fonseca (ISCTE), Serra do Caldeirão; o resto é hipótese'),
  'pt-alentejo':(D,'chaminé de fachada: Rosado, casa tradicional no Alentejo; o resto é hipótese'),
+ 'pt-lisboa-arco-cego':(D,'R. Xavier Cordeiro 26: fachada lida em fotografias e tipo E de Pinto e Almeida (2013); as cotas são estimadas'),
  'pt-ale-a1a':(D,'chaminé de fachada: Rosado, casa tradicional no Alentejo; o resto é hipótese'),
  'pt-monte-patio':(D,'chaminé de fachada: Rosado, casa tradicional no Alentejo; o resto é hipótese'),
 }
+medidas['pt-lisboa-arco-cego']=(H,'R. Xavier Cordeiro 26: planta 8,8 × 6,4 m e alturas estimadas por fotografias e vista aérea, sem levantamento')
 dados={}
 for k,r in tipos.items():
     m=medidas.get(k,(H,CAT))
