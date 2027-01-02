@@ -1,10 +1,10 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 import { modularModel } from './gaveto-modular-renderer.js?v=2.64.0';
-import { typologyModel } from './typology-renderer.js?v=2.68.22';
-import { pombalinoPaving, disposePaving } from './pombalino-paving.js?v=2.68.22';
-import { dress, skyLight, refine } from './realce.js?v=2.68.22';
-import { entorno } from './entorno.js?v=2.68.22';
+import { typologyModel } from './typology-renderer.js?v=2.68.23';
+import { pombalinoPaving, disposePaving } from './pombalino-paving.js?v=2.68.23';
+import { dress, skyLight, refine } from './realce.js?v=2.68.23';
+import { entorno } from './entorno.js?v=2.68.23';
 
 const modelPromises=new Map();
 function loadModel(key='reference') {

@@ -158,6 +158,14 @@
    });
    return {style:layout.style,prims,replace:true,noChimney:true,lift:0};
   }
+  if(layout.archKey===ENCARNACAO&&root.Encarnacao){
+   // Par de geminadas levantado em metros (beirado a 5,9 m): só a altura acompanha o estudo.
+   const prims=root.Encarnacao.groups.flatMap(([role,c,vertices,faces])=>{
+    const points=vertices.map(([u,v,z])=>[u,v,z*layout.Z/5.9]);
+    return faces.map(face=>({t:'poly',pts:face.map(i=>points[i]),c,role}));
+   });
+   return {style:layout.style,prims,replace:true,noChimney:true,lift:0};
+  }
   const def=T[layout.archKey];if(!def)return null;
   const [colors,...list]=def,L=layout.L,W=layout.W,Z=layout.Z,n=Math.max(1,layout.floors),h=Z/n,prims=[];
   const style={...layout.style,...colors};
@@ -1024,8 +1032,16 @@
   2:{rows:[[[.63,.95,1.95,0,true],[.39,1.15,1.95,0,true]],[[.72,.55,.85,.9],[.63,.85,1.95,0,true],[.34,1.05,1.05,.85],[.12,.85,1.95,0,true]]]},
   3:{rows:[[],[]]}
  };
+ // Casa do Poço (Encarnação): frente (face 3) lida no alçado publicado; tardoz (face 1) em parte HIPOTÉTICO.
+ const ENCARNACAO='pt-lisboa-encarnacao';
+ const v=(s,door)=>door?[s/10.55,.8,1.83,0,true]:[s/10.55,1.1,1.05,.9];
+ const POCO={
+  0:{rows:[[],[]]},2:{rows:[[],[]]},
+  1:{rows:[[v(1.98),v(5.55,true),v(8.58)],[v(1.98),v(5.53),v(8.58)]]},
+  3:{rows:[[v(1.92),v(4.69),v(5.94,true),v(7.23,true),v(8.54)],[v(1.92),v(4.69),v(8.54)]]}
+ };
  function surveyedRows(key,face,len,floors,Z){
-  const def=key===SARGENTO?SURVEY[face]:key===ARCO?XC26[face]:key==='pt-montesinho-alpendre'?MONTESINHO[face]:key==='pt-tm-alpendrada'&&JUNCAL[face],h=Z/floors;
+  const def=key===SARGENTO?SURVEY[face]:key===ARCO?XC26[face]:key===ENCARNACAO?POCO[face]:key==='pt-montesinho-alpendre'?MONTESINHO[face]:key==='pt-tm-alpendrada'&&JUNCAL[face],h=Z/floors;
   const rows=Array.from({length:floors},(_,m)=>(def&&def.rows[m]||[]).map(([c,width,height,sill,door])=>{
    const wide=Math.min(def.wide||len,len),x=(def.from==='end'?len-wide:0)+c*wide;
    return {cx:x,width:Math.min(width,wide*.9),height:Math.min(height,h*.9),bottom:m*h+(door?0:Math.min(sill,h*(key===SARGENTO?.3:.35))),door:!!door,story:m};

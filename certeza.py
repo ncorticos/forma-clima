@@ -54,6 +54,8 @@ forma={
  'pt-ale-a1a':(D,'chaminé de fachada: Rosado, casa tradicional no Alentejo; o resto é hipótese'),
  'pt-monte-patio':(D,'chaminé de fachada: Rosado, casa tradicional no Alentejo; o resto é hipótese'),
 }
+medidas['pt-lisboa-encarnacao']=(H,'Casa do Poço: frente 10,55 m, fundo 8,2 m e beirado 5,9 m estimados nos desenhos 1:100 publicados por [i]da arquitectos, sem levantamento')
+forma['pt-lisboa-encarnacao']=(D,'cobertura de quatro águas partilhada e fachada nordeste: Casa do Poço, [i]da arquitectos; tardoz, empenas e fundo das chaminés são hipótese')
 medidas['pt-lisboa-arco-cego']=(H,'R. Xavier Cordeiro 26: planta 8,8 × 6,4 m e alturas estimadas por fotografias e vista aérea, sem levantamento')
 dados={}
 for k,r in tipos.items():
